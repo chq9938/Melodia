@@ -15,10 +15,12 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Build and validate
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon -PreleaseVersionName=car-audio-0.1
+          ./gradlew :app:assembleDebug --no-daemon -PreleaseVersionName=0.1.0
           APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
           test -n "$APK"
           cp "$APK" Melodia-Car-Audio-0.1-debug.apk
