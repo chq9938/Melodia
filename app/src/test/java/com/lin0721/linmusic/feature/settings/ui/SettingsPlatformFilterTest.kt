@@ -43,7 +43,7 @@ class SettingsPlatformFilterTest {
 
     @Test
     fun searchFiltersOnlineOnlyEntriesInLocalMode() {
-        val hiddenInLocal = listOf("热搜榜", "自动播放推荐新歌", "下载目录", "使用国内 IP 地址", "启用远程 UNM 服务", "启用酷狗音乐平台", "自动识别剪贴板链接")
+        val hiddenInLocal = listOf("热搜榜", "自动播放推荐新歌", "下载目录", "使用国内 IP 地址", "启用远程 UNM 服务", "启用酷狗音乐平台")
         hiddenInLocal.forEach { title ->
             assertTrue(title, SettingsSearchIndex.search(title, localMode = false).entries.any { it.title == title })
             assertFalse(title, SettingsSearchIndex.search(title, localMode = true).entries.any { it.title == title })
@@ -53,6 +53,22 @@ class SettingsPlatformFilterTest {
         keptInLocal.forEach { title ->
             assertTrue(title, SettingsSearchIndex.search(title, localMode = true).entries.any { it.title == title })
         }
+    }
+
+    @Test
+    fun carEditionHidesPhoneOnlySettingsInSearch() {
+        val hidden = listOf(
+            "预见式返回动画（测试）", "启用系统锁屏显示", "自动识别剪贴板链接",
+            "卡片延伸至手势条", "状态栏歌词胶囊（测试）", "魅族状态栏歌词（测试）", "通知栏按钮"
+        )
+        for (localMode in listOf(false, true)) {
+            hidden.forEach { title ->
+                assertFalse(title, SettingsSearchIndex.search(title, localMode).entries.any { it.title == title })
+            }
+            assertFalse(SettingsPlatformFilter.isSectionVisible(SettingsSubMenu.SYSTEM, 0, localMode))
+        }
+        assertTrue(SettingsSearchIndex.search("均衡器").entries.any { it.id == "playback_equalizer" })
+        assertTrue(SettingsSearchIndex.search("车载蓝牙歌词").entries.any { it.id == "lyrics_bluetooth" })
     }
 
     @Test

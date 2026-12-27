@@ -1,5 +1,6 @@
 package com.lin0721.linmusic.feature.player.ui
 
+import com.lin0721.linmusic.core.preferences.PlayerButton
 import android.media.AudioDeviceInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -197,7 +198,9 @@ fun LazyListScope.fullPlayerPlaybackSection(
                 onToggleSubscribe = onToggleSubscribe,
                 isPersonalFm = playContext == PlaybackController.CONTEXT_PERSONAL_FM,
                 personalFmMode = personalFmMode,
-                onPersonalFmModeClick = onPersonalFmModeClick
+                onPersonalFmModeClick = onPersonalFmModeClick,
+                showSongLike = playContext == PlaybackController.CONTEXT_PERSONAL_FM ||
+                    (playerButtonLayout.leftSlot != PlayerButton.LIKE && playerButtonLayout.rightSlot != PlayerButton.LIKE)
             )
         }
     }

@@ -20,8 +20,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lin0721.linmusic.LocalBottomOverlayInset
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.i18n.strings.SettingsLyricsStrings
-import com.lin0721.linmusic.core.player.external.FlymeStatusBarLyric
-import com.lin0721.linmusic.core.player.external.FluidCloudLyricNotifier
 import com.lin0721.linmusic.core.player.floatinglyric.FloatingLyricAlign
 import com.lin0721.linmusic.core.player.floatinglyric.FloatingLyricPalette
 import com.lin0721.linmusic.core.player.floatinglyric.FloatingLyricSecondary
@@ -53,8 +51,6 @@ fun LyricsSettingsView(viewModel: SettingsViewModel) {
     val fullScreenKaraokeAdvancedEffect by viewModel.fullScreenKaraokeAdvancedEffect.collectAsStateWithLifecycle()
     val fullScreenLyricSpringScroll by viewModel.fullScreenLyricSpringScroll.collectAsStateWithLifecycle()
     val fullScreenLyricKeepScreenOn by viewModel.fullScreenLyricKeepScreenOn.collectAsStateWithLifecycle()
-    val fluidCloudLyricEnabled by viewModel.fluidCloudLyricEnabled.collectAsStateWithLifecycle()
-    val flymeStatusBarLyricEnabled by viewModel.flymeStatusBarLyricEnabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var floatingSheet by remember { mutableStateOf<FloatingSheet?>(null) }
@@ -226,37 +222,6 @@ fun LyricsSettingsView(viewModel: SettingsViewModel) {
                         checked = lyriconEnabled,
                         onCheckedChange = { viewModel.updateLyriconEnabled(it) }
                     )
-                    HorizontalDivider(color = MelodiaColors.Divider)
-                    SettingsSwitchRow(
-                        title = lyricsStrings.statusBarCapsuleTitle,
-                        subtitle = lyricsStrings.statusBarCapsuleSubtitle,
-                        checked = fluidCloudLyricEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled && !FluidCloudLyricNotifier.isSupported()) {
-                                android.widget.Toast.makeText(
-                                    context,
-                                    lyricsStrings.requiresAndroid16Toast,
-                                    android.widget.Toast.LENGTH_SHORT
-                                ).show()
-                                return@SettingsSwitchRow
-                            }
-                            viewModel.updateFluidCloudLyricEnabled(enabled)
-                            if (enabled && !FluidCloudLyricNotifier.canPostPromoted(context)) {
-                                FluidCloudLyricNotifier.buildManagePromotedIntent(context)?.let { intent ->
-                                    runCatching { context.startActivity(intent) }
-                                }
-                            }
-                        }
-                    )
-                    if (FlymeStatusBarLyric.isSupported) {
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = lyricsStrings.meizuStatusBarTitle,
-                            subtitle = lyricsStrings.meizuStatusBarSubtitle,
-                            checked = flymeStatusBarLyricEnabled,
-                            onCheckedChange = { viewModel.updateFlymeStatusBarLyricEnabled(it) }
-                        )
-                    }
                 }
             }
 

@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.sp
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
-import com.lin0721.linmusic.core.ui.components.CollectToggleIcon
 import com.lin0721.linmusic.core.ui.components.PersonalFmModeOrb
 import com.lin0721.linmusic.core.ui.interaction.copyOnLongClick
 import com.lin0721.linmusic.core.ui.interaction.pressable
@@ -69,7 +68,7 @@ fun PersonalFmModePill(
     }
 }
 
-// 封面下方的歌名歌手行，右侧带收藏按钮；私人FM 上下文时在歌名上方展示模式胶囊
+// 封面下方的歌名歌手行；已有播控红心时不显示重复收藏入口。
 @Composable
 fun SongInfo(
     title: String,
@@ -83,7 +82,8 @@ fun SongInfo(
     onToggleSubscribe: () -> Unit = {},
     isPersonalFm: Boolean = false,
     personalFmMode: PersonalFmMode = PersonalFmMode.DEFAULT,
-    onPersonalFmModeClick: (() -> Unit)? = null
+    onPersonalFmModeClick: (() -> Unit)? = null,
+    showSongLike: Boolean = true
 ) {
     Row(
         modifier = Modifier
@@ -93,7 +93,7 @@ fun SongInfo(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = MelodiaSpacing.md)) {
+        Column(modifier = Modifier.weight(1f).then(if (podcast.isPodcast || showSongLike) Modifier.padding(end = MelodiaSpacing.md) else Modifier)) {
             if (isPersonalFm && onPersonalFmModeClick != null) {
                 PersonalFmModePill(
                     mode = personalFmMode,
@@ -105,7 +105,9 @@ fun SongInfo(
             Spacer(modifier = Modifier.height(4.dp))
             SongArtistText(artist, onArtistClick)
         }
-        SongLikeButton(isLiked, onToggleLike, podcast, onToggleSubscribe, Modifier.offset(x = 10.dp))
+        if (podcast.isPodcast || showSongLike) {
+            SongLikeButton(isLiked, onToggleLike, podcast, onToggleSubscribe, Modifier.offset(x = 10.dp))
+        }
     }
 }
 
@@ -169,11 +171,11 @@ fun SongLikeButton(
             }
         }
     } else MelodiaIconButton(onClick = onToggleLike, modifier = modifier) {
-        CollectToggleIcon(
-            collected = isLiked,
-            size = 28.dp,
-            tint = MelodiaColors.TextPrimary,
-            collectedTint = MelodiaColors.OnCoverAccent
+        Icon(
+            if (isLiked) MelodiaIcons.FavoriteFilled else MelodiaIcons.Favorite,
+            contentDescription = if (isLiked) coreStrings.unlikeActionDesc else coreStrings.likeActionDesc,
+            tint = if (isLiked) MelodiaColors.OnCoverAccent else MelodiaColors.TextPrimary,
+            modifier = Modifier.size(28.dp)
         )
     }
 }

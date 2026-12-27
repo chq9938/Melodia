@@ -42,7 +42,7 @@ data class PlayerActionButtonSetting(
 )
 
 data class PlayerButtonLayoutConfig(
-    val leftSlot: PlayerButton = PlayerButton.SHUFFLE,
+    val leftSlot: PlayerButton = PlayerButton.LIKE,
     val rightSlot: PlayerButton = PlayerButton.REPEAT,
     val actionButtons: List<PlayerActionButtonSetting> = PlayerButtonLayout.DEFAULT_ACTIONS
 )
@@ -61,7 +61,7 @@ object PlayerButtonLayout {
     }
 
     val DEFAULT: PlayerButtonLayoutConfig = PlayerButtonLayoutConfig(
-        leftSlot = PlayerButton.SHUFFLE,
+        leftSlot = PlayerButton.LIKE,
         rightSlot = PlayerButton.REPEAT,
         actionButtons = DEFAULT_ACTIONS
     )
@@ -76,7 +76,7 @@ object PlayerButtonLayout {
 
     fun decode(raw: String?): PlayerButtonLayoutConfig {
         if (raw.isNullOrBlank()) return DEFAULT
-        var left = PlayerButton.SHUFFLE
+        var left = PlayerButton.LIKE
         var right = PlayerButton.REPEAT
         var actions: List<PlayerActionButtonSetting> = emptyList()
 
@@ -108,7 +108,7 @@ object PlayerButtonLayout {
 
     // 校验槽位合法性，并对工具行去重与补齐缺失项
     fun normalize(config: PlayerButtonLayoutConfig): PlayerButtonLayoutConfig {
-        val left = config.leftSlot.takeIf { it.allowInSlot } ?: PlayerButton.SHUFFLE
+        val left = config.leftSlot.takeIf { it.allowInSlot } ?: PlayerButton.LIKE
         val right = config.rightSlot.takeIf { it.allowInSlot } ?: PlayerButton.REPEAT
         val distinct = config.actionButtons
             .filter { it.item.allowInActionRow }

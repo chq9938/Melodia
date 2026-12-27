@@ -9,6 +9,13 @@ import com.lin0721.linmusic.feature.settings.ui.SettingsSubMenu.*
 // 按当前浏览平台过滤设置：本地模式隐藏在线专属项，仅本地模式显示本地专属分类
 object SettingsPlatformFilter {
 
+    private val carHiddenEntryIds = setOf(
+        "appearance_predictive_back", "system_lockscreen", "system_clipboard_link",
+        "system_edge_to_edge_cards", "lyrics_fluid_cloud", "lyrics_flyme_status_bar",
+        "playback_notification_buttons"
+    )
+    private val carHiddenSections = mapOf(SYSTEM to setOf(0))
+
     private val onlineOnlySubMenus = setOf(QUALITY_SOURCES)
     private val localOnlySubMenus = setOf(LOCAL_SCAN)
 
@@ -58,15 +65,15 @@ object SettingsPlatformFilter {
 
     fun isSectionVisible(subMenu: SettingsSubMenu, sectionIndex: Int, localMode: Boolean): Boolean =
         isSubMenuVisible(subMenu, localMode) &&
+            sectionIndex !in carHiddenSections[subMenu].orEmpty() &&
             !(localMode && sectionIndex in onlineOnlySectionIndices[subMenu].orEmpty())
 
     fun isSectionVisible(subMenu: SettingsSubMenu, section: String, localMode: Boolean): Boolean {
         if (!isSubMenuVisible(subMenu, localMode)) return false
-        if (!localMode) return true
         val index = subMenu.text(AppI18n.current.settings).sectionTitles.indexOf(section).takeIf { it >= 0 }
             ?: subMenu.text(ZhCnStrings.settings).sectionTitles.indexOf(section).takeIf { it >= 0 }
             ?: subMenu.text(EnStrings.settings).sectionTitles.indexOf(section)
-        return index < 0 || index !in onlineOnlySectionIndices[subMenu].orEmpty()
+        return index < 0 || isSectionVisible(subMenu, index, localMode)
     }
 
     fun isItemVisible(subMenu: SettingsSubMenu, title: String, localMode: Boolean): Boolean =
@@ -87,5 +94,6 @@ object SettingsPlatformFilter {
 
     fun isEntryVisible(entry: SettingsSearchEntry, localMode: Boolean): Boolean =
         isSectionVisible(entry.subMenu, entry.sectionIndex, localMode) &&
+            entry.id !in carHiddenEntryIds &&
             !(localMode && entry.id in onlineOnlyEntryIds)
 }

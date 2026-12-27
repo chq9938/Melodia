@@ -110,7 +110,6 @@ fun PlaybackSettingsView(
     val mvBackgroundEnabled by viewModel.mvBackgroundEnabled.collectAsStateWithLifecycle()
     val mvBackgroundResolution by viewModel.mvBackgroundResolution.collectAsStateWithLifecycle()
     val mvBackgroundDisplayMode by viewModel.mvBackgroundDisplayMode.collectAsStateWithLifecycle()
-    val notificationButtons by viewModel.notificationButtons.collectAsStateWithLifecycle()
     val playerButtonLayout by viewModel.playerButtonLayout.collectAsStateWithLifecycle()
     val playbackController: com.lin0721.linmusic.core.player.PlaybackController = koinInject()
     val equalizerRepository: EqualizerRepository = koinInject()
@@ -122,14 +121,12 @@ fun PlaybackSettingsView(
     val decryptState by viewModel.decryptComponentState.collectAsStateWithLifecycle()
     val decryptCatalogInfo by viewModel.decryptCatalogInfo.collectAsStateWithLifecycle()
     val decryptLoadFailureReason by viewModel.decryptLoadFailureReason.collectAsStateWithLifecycle()
-    var showNotificationButtonsSheet by remember { mutableStateOf(false) }
     var showPlayerButtonsSheet by remember { mutableStateOf(false) }
     var showFfmpegDialog by remember { mutableStateOf(false) }
     var showDecryptDialog by remember { mutableStateOf(false) }
     var showMvResolutionSheet by remember { mutableStateOf(false) }
     var showMvDisplayModeSheet by remember { mutableStateOf(false) }
     val pd = S.settingsDetail.playbackDownload
-    val sys = S.system
     val listSeparator = S.settings.listSeparator
     val sectionTitles = SettingsSubMenu.PLAYBACK.localizedSectionTitles()
 
@@ -142,17 +139,6 @@ fun PlaybackSettingsView(
     SettingsPageColumn {
         item {
             SettingsGroupCard(sectionTitles[0]) {
-                val enabledButtonsSummary = remember(notificationButtons, pd, sys, listSeparator) {
-                    val titles = notificationButtons.filter { it.visible }.map { notificationButtonTitle(it.item, sys) }
-                    if (titles.isEmpty()) pd.onlyFixedNotificationButtons
-                    else pd.notificationButtonsEnabledSummary(titles.joinToString(listSeparator))
-                }
-                SettingsRow(
-                    title = pd.notificationButtonsTitle,
-                    subtitle = enabledButtonsSummary,
-                    onClick = { showNotificationButtonsSheet = true }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
                 val playerButtonsSummary = remember(playerButtonLayout, pd, listSeparator) {
                     val actionTitles = playerButtonLayout.actionButtons.filter { it.visible }.map { pd.playerButtonTitle(it.item) }
                     pd.playerButtonsSummary(
@@ -330,14 +316,6 @@ fun PlaybackSettingsView(
                 )
             }
         }
-    }
-
-    if (showNotificationButtonsSheet) {
-        NotificationButtonsSheet(
-            layout = notificationButtons,
-            onLayoutChange = { viewModel.updateNotificationButtons(it) },
-            onDismiss = { showNotificationButtonsSheet = false }
-        )
     }
 
     if (showPlayerButtonsSheet) {

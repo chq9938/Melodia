@@ -21,7 +21,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
-import com.lin0721.linmusic.core.ui.components.CollectToggleIcon
 import com.lin0721.linmusic.core.ui.components.MiniPlayerProgress
 import com.lin0721.linmusic.core.ui.skin.CoverGroup
 import com.lin0721.linmusic.core.ui.skin.isCoverBackdrop
@@ -45,7 +44,7 @@ fun FullPlayerTopBar(
     isPlaying: Boolean = false,
     onTogglePlay: () -> Unit = {},
     isLiked: Boolean = false,
-    // 电台节目显示订阅红心，歌曲显示 ⊕/✓
+    // 歌曲与电台均使用红心
     isPodcast: Boolean = false,
     onToggleLike: () -> Unit = {},
     backgroundColor: Color = Color.Transparent,
@@ -117,11 +116,11 @@ fun FullPlayerTopBar(
                                 modifier = Modifier.size(26.dp)
                             )
                         } else {
-                            CollectToggleIcon(
-                                collected = isLiked,
-                                size = 26.dp,
-                                tint = MelodiaColors.TextPrimary,
-                                collectedTint = MelodiaColors.OnCoverAccent
+                            Icon(
+                                if (isLiked) MelodiaIcons.FavoriteFilled else MelodiaIcons.Favorite,
+                                contentDescription = null,
+                                tint = if (isLiked) MelodiaColors.OnCoverAccent else MelodiaColors.TextPrimary,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                     }

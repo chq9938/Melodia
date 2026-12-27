@@ -17,7 +17,7 @@ class PlayerButtonLayoutTest {
     fun `空值解码返回默认配置且左右槽位与工具行与现状一致`() {
         assertEquals(PlayerButtonLayout.DEFAULT, PlayerButtonLayout.decode(null))
         assertEquals(PlayerButtonLayout.DEFAULT, PlayerButtonLayout.decode("   "))
-        assertEquals(PlayerButton.SHUFFLE, PlayerButtonLayout.DEFAULT.leftSlot)
+        assertEquals(PlayerButton.LIKE, PlayerButtonLayout.DEFAULT.leftSlot)
         assertEquals(PlayerButton.REPEAT, PlayerButtonLayout.DEFAULT.rightSlot)
 
         val visibleActions = PlayerButtonLayout.DEFAULT.actionButtons
@@ -48,7 +48,7 @@ class PlayerButtonLayoutTest {
         val raw = "left=device;right=unknown;actions=more:1,invalid:1,more:0,share:0"
         val decoded = PlayerButtonLayout.decode(raw)
 
-        assertEquals(PlayerButton.SHUFFLE, decoded.leftSlot)
+        assertEquals(PlayerButton.LIKE, decoded.leftSlot)
         assertEquals(PlayerButton.REPEAT, decoded.rightSlot)
         assertEquals(PlayerButton.ACTION_CANDIDATES.size, decoded.actionButtons.size)
         assertEquals(PlayerButton.MORE, decoded.actionButtons[0].item)

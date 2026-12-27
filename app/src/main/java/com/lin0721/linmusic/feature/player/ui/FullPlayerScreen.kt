@@ -1,5 +1,6 @@
 package com.lin0721.linmusic.feature.player.ui
 
+import com.lin0721.linmusic.core.preferences.PlayerButton
 import android.widget.Toast
 import com.lin0721.linmusic.core.aiguide.AiGuideConfig
 import com.lin0721.linmusic.core.aiguide.AiGuideConfigStore
@@ -1529,7 +1530,9 @@ private fun FullPlayerScreenContent(
                         onToggleSubscribe = viewModel::toggleSubscribe,
                         isPersonalFm = isPersonalFm,
                         personalFmMode = personalFmMode,
-                        onPersonalFmModeClick = { showPersonalFmModeSheet = true }
+                        onPersonalFmModeClick = { showPersonalFmModeSheet = true },
+                        showSongLike = isPersonalFm ||
+                            (playerButtonLayout.leftSlot != PlayerButton.LIKE && playerButtonLayout.rightSlot != PlayerButton.LIKE)
                     )
                     ProgressSection(
                         currentPositionProvider = currentPositionProvider,

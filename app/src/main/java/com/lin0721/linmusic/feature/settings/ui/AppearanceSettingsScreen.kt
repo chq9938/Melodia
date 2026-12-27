@@ -1,6 +1,5 @@
 package com.lin0721.linmusic.feature.settings.ui
 
-import android.os.Build
 import com.lin0721.linmusic.core.plugin.PluginRepository
 import org.koin.compose.koinInject
 import androidx.compose.foundation.clickable
@@ -54,7 +53,6 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
     val uiScalePercent by viewModel.uiScalePercent.collectAsStateWithLifecycle()
     val themeSettings by viewModel.themeSettings.collectAsStateWithLifecycle()
     val uiAnimationsEnabled by viewModel.uiAnimationsEnabled.collectAsStateWithLifecycle()
-    val predictiveBackEnabled by viewModel.predictiveBackEnabled.collectAsStateWithLifecycle()
     val playlistTrackIndexEnabled by viewModel.playlistTrackIndexEnabled.collectAsStateWithLifecycle()
     val alwaysShowLikedBadge by viewModel.alwaysShowLikedBadge.collectAsStateWithLifecycle()
     val homeRecentPlayEnabled by viewModel.homeRecentPlayEnabled.collectAsStateWithLifecycle()
@@ -167,15 +165,6 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
                         checked = uiAnimationsEnabled,
                         onCheckedChange = { viewModel.updateUiAnimationsEnabled(it) }
                     )
-                    if (Build.VERSION.SDK_INT >= 34) {
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = settingsStrings.predictiveBackTitle,
-                            subtitle = settingsStrings.predictiveBackSubtitle,
-                            checked = predictiveBackEnabled,
-                            onCheckedChange = { viewModel.updatePredictiveBackEnabled(it) }
-                        )
-                    }
                     HorizontalDivider(color = MelodiaColors.Divider)
                     SettingsSwitchRow(
                         title = settingsStrings.playlistTrackIndexTitle,
@@ -361,27 +350,12 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
 fun SystemSettingsView(viewModel: SettingsViewModel) {
     val settingsStrings = S.settings
     val sectionTitles = SettingsSubMenu.SYSTEM.localizedSectionTitles()
-    val showLockscreen by viewModel.showLockscreen.collectAsStateWithLifecycle()
     val carMode by viewModel.carMode.collectAsStateWithLifecycle()
-    val clipboardLinkEnabled by viewModel.clipboardLinkEnabled.collectAsStateWithLifecycle()
-    val localMode by viewModel.isLocalMode.collectAsStateWithLifecycle()
     val tabletImmersiveMode by viewModel.tabletImmersiveMode.collectAsStateWithLifecycle()
-    val tabletEdgeToEdgeCards by viewModel.tabletEdgeToEdgeCards.collectAsStateWithLifecycle()
     val isExpanded = LocalMelodiaWindowSizeClass.current == MelodiaWindowSizeClass.Expanded
     val pluginRepository = koinInject<PluginRepository>()
 
     SettingsPageColumn {
-            item {
-                SettingsGroupCard(sectionTitles[0]) {
-                    SettingsSwitchRow(
-                        title = settingsStrings.systemLockscreenTitle,
-                        subtitle = settingsStrings.systemLockscreenSubtitle,
-                        checked = showLockscreen,
-                        onCheckedChange = { viewModel.updateShowLockscreen(it) }
-                    )
-                }
-            }
-
             item {
                 SettingsGroupCard(sectionTitles[1]) {
                     SettingsSwitchRow(
@@ -390,15 +364,6 @@ fun SystemSettingsView(viewModel: SettingsViewModel) {
                         checked = carMode,
                         onCheckedChange = { viewModel.updateCarMode(it) }
                     )
-                    if (SettingsPlatformFilter.isItemVisible(SettingsSubMenu.SYSTEM, settingsStrings.systemClipboardLinkTitle, localMode)) {
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = settingsStrings.systemClipboardLinkTitle,
-                            subtitle = settingsStrings.systemClipboardLinkSubtitle,
-                            checked = clipboardLinkEnabled,
-                            onCheckedChange = { viewModel.updateClipboardLinkEnabled(it) }
-                        )
-                    }
                 }
             }
 
@@ -410,13 +375,6 @@ fun SystemSettingsView(viewModel: SettingsViewModel) {
                             subtitle = settingsStrings.systemImmersiveSubtitle,
                             checked = tabletImmersiveMode,
                             onCheckedChange = { viewModel.updateTabletImmersiveMode(it) }
-                        )
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = settingsStrings.systemEdgeToEdgeCardsTitle,
-                            subtitle = settingsStrings.systemEdgeToEdgeCardsSubtitle,
-                            checked = tabletEdgeToEdgeCards,
-                            onCheckedChange = { viewModel.updateTabletEdgeToEdgeCards(it) }
                         )
                     }
                 }
