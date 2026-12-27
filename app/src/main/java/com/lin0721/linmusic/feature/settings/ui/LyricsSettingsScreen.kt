@@ -49,6 +49,8 @@ fun LyricsSettingsView(viewModel: SettingsViewModel) {
     val fullScreenLyricTextSize by viewModel.fullScreenLyricTextSize.collectAsStateWithLifecycle()
     val fullScreenLyricAlignment by viewModel.fullScreenLyricAlignment.collectAsStateWithLifecycle()
     val fullScreenKaraokeAdvancedEffect by viewModel.fullScreenKaraokeAdvancedEffect.collectAsStateWithLifecycle()
+    val lyricsHighFrameRate by viewModel.lyricsHighFrameRate.collectAsStateWithLifecycle()
+    val settingsStrings = S.settings
     val fullScreenLyricSpringScroll by viewModel.fullScreenLyricSpringScroll.collectAsStateWithLifecycle()
     val fullScreenLyricKeepScreenOn by viewModel.fullScreenLyricKeepScreenOn.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -116,6 +118,13 @@ fun LyricsSettingsView(viewModel: SettingsViewModel) {
                         title = lyricsStrings.alignTitle,
                         subtitle = alignmentLabel,
                         onClick = { showAlignmentSheet = true }
+                    )
+                    HorizontalDivider(color = MelodiaColors.Divider)
+                    SettingsSwitchRow(
+                        title = settingsStrings.lyricsHighFrameRateTitle,
+                        subtitle = settingsStrings.lyricsHighFrameRateSubtitle,
+                        checked = lyricsHighFrameRate,
+                        onCheckedChange = { viewModel.updateLyricsHighFrameRate(it) }
                     )
                     HorizontalDivider(color = MelodiaColors.Divider)
                     SettingsSwitchRow(

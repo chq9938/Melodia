@@ -174,14 +174,14 @@ fun FullScreenLyricsList(
         }
     }
 
-    LaunchedEffect(springAnimating) {
+    val highFrameRate = LocalLyricsHighFrameRate.current
+    LaunchedEffect(springAnimating, highFrameRate) {
         if (!springAnimating) return@LaunchedEffect
+        var lastFrameNanos = 0L
         while (true) {
-            val active = withFrameNanos { frameNanos ->
-                val stillActive = springEngine.step(frameNanos)
-                springFrameTick++
-                stillActive
-            }
+            lastFrameNanos = awaitLyricFrame(highFrameRate, lastFrameNanos)
+            val active = springEngine.step(lastFrameNanos)
+            springFrameTick++
             if (!active) {
                 springAnimating = false
                 break

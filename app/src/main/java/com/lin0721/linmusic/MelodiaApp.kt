@@ -280,6 +280,7 @@ fun MelodiaApp() {
         .collectAsStateWithLifecycle(initialValue = SettingsPreferences.SIDE_PLAYER_POSITION_RIGHT)
     val isPanelAtStart = sidePlayerPosition == SettingsPreferences.SIDE_PLAYER_POSITION_LEFT
     val tabletImmersiveMode by settingsPreferences.tabletImmersiveMode.collectAsStateWithLifecycle(initialValue = false)
+    val tabletExtendStatusBar by settingsPreferences.tabletExtendStatusBar.collectAsStateWithLifecycle(initialValue = false)
     val tabletEdgeToEdgeCards by settingsPreferences.tabletEdgeToEdgeCards.collectAsStateWithLifecycle(initialValue = false)
     val sidebarMessageEnabled by settingsPreferences.sidebarMessageEnabled.collectAsStateWithLifecycle(initialValue = true)
     val showSongVipBadge by settingsPreferences.showSongVipBadge.collectAsStateWithLifecycle(initialValue = true)
@@ -1159,6 +1160,7 @@ fun MelodiaApp() {
                         .width(if (isPanelAtStart) panelGap else edgeGap)
                 )
                 val edgeToEdgeCards = isPanelDocked && tabletEdgeToEdgeCards
+                val edgeToEdgeStatus = isPanelDocked && tabletExtendStatusBar
                 CompositionLocalProvider(
                     LocalBottomOverlayInset provides bottomOverlayHeight,
                     LocalMiniPlayerSuppressor provides miniPlayerSuppressor,
@@ -1170,23 +1172,20 @@ fun MelodiaApp() {
                             .fillMaxHeight()
                             .then(
                                 if (isPanelDocked) {
-                                    val cardShape = if (edgeToEdgeCards) {
-                                        RoundedCornerShape(topStart = InfoCardRadius, topEnd = InfoCardRadius)
-                                    } else {
-                                        RoundedCornerShape(InfoCardRadius)
-                                    }
-                                    val consumedInsets = if (edgeToEdgeCards) {
-                                        WindowInsets.statusBars
-                                    } else {
-                                        WindowInsets.statusBars.union(WindowInsets.navigationBars)
-                                    }
-                                    // 卡片避开已让出的系统栏，内部修饰符式的系统栏留白随之归零
+                                    val cardShape = RoundedCornerShape(
+                                        topStart = if (edgeToEdgeStatus) 0.dp else InfoCardRadius,
+                                        topEnd = if (edgeToEdgeStatus) 0.dp else InfoCardRadius,
+                                        bottomStart = if (edgeToEdgeCards) 0.dp else InfoCardRadius,
+                                        bottomEnd = if (edgeToEdgeCards) 0.dp else InfoCardRadius
+                                    )
+                                    // 背景独立延伸；内部控件保留系统栏安全距离
                                     Modifier
                                         .padding(
-                                            top = statusBarTop,
+                                            top = if (edgeToEdgeStatus) 0.dp else statusBarTop,
                                             bottom = if (edgeToEdgeCards) 0.dp else navigationBarBottom
                                         )
-                                        .consumeWindowInsets(consumedInsets)
+                                        .then(if (!edgeToEdgeStatus) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+                                        .then(if (!edgeToEdgeCards) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
                                         .clip(cardShape)
                                         .background(MelodiaColors.ShellFill)
                                 } else {
@@ -1200,7 +1199,7 @@ fun MelodiaApp() {
                             reservedWidth = if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp
                         ) {
                             CompositionLocalProvider(
-                                LocalMelodiaStatusBarConsumed provides isPanelDocked,
+                                LocalMelodiaStatusBarConsumed provides (isPanelDocked && !edgeToEdgeStatus),
                                 LocalMelodiaNavigationBarConsumed provides (isPanelDocked && !edgeToEdgeCards)
                             ) {
                                 MelodiaNavHost(
@@ -1328,6 +1327,7 @@ fun MelodiaApp() {
                 val panelEdgePadding = if (isLyricsFullScreen) 0.dp else MelodiaSpacing.sm
                 val panelRadius = InfoCardRadius
                 val panelEdgeToEdge = tabletEdgeToEdgeCards
+                val panelExtendStatusBar = tabletExtendStatusBar
                 Box(
                     modifier = Modifier
                         .align(if (isPanelAtStart) Alignment.TopStart else Alignment.TopEnd)
@@ -1335,7 +1335,7 @@ fun MelodiaApp() {
                         .then(if (isPanelShown) Modifier else Modifier.layout { _, _ -> layout(0, 0) {} })
                         .padding(
                             start = if (isPanelAtStart) panelEdgePadding else 0.dp,
-                            top = if (isLyricsFullScreen) 0.dp else statusBarTop,
+                            top = if (isLyricsFullScreen || panelExtendStatusBar) 0.dp else statusBarTop,
                             end = if (isPanelAtStart) 0.dp else panelEdgePadding,
                             bottom = if (isLyricsFullScreen || panelEdgeToEdge) 0.dp else navigationBarBottom
                         )
@@ -1364,11 +1364,11 @@ fun MelodiaApp() {
                                 val miniBottom = size.height - miniBottomInset - MelodiaSpacing.sm.toPx()
                                 val miniTop = miniBottom - ExpandedBottomBarHeight.toPx()
                                 val topRadius = PanelRiseStartRadius.toPx() +
-                                    (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
+                                    ((if (panelExtendStatusBar) 0f else panelRadius.toPx()) - PanelRiseStartRadius.toPx()) * progress
                                 val bottomRadius = if (panelEdgeToEdge) {
                                     PanelRiseStartRadius.toPx() * (1f - progress)
                                 } else {
-                                    topRadius
+                                    PanelRiseStartRadius.toPx() + (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 }
                                 clip = true
                                 shape = PanelRevealShape(
@@ -1443,6 +1443,7 @@ fun MelodiaApp() {
                         fullscreenWidth = contentLayerWidth - MelodiaSpacing.sm * 2,
                         isPlayerVisible = isPanelVisible && !showRecognition && !showSidebarWebLogin,
                         edgeToEdgeCards = panelEdgeToEdge,
+                        extendIntoStatusBar = panelExtendStatusBar && !isLyricsFullScreen,
                         onLyricsFullScreenChange = { isLyricsFullScreen = it }
                     )
                 }

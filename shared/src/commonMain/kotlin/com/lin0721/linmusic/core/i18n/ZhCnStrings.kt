@@ -439,8 +439,12 @@ object ZhCnStrings : MelodiaStrings {
         override val systemClipboardLinkSubtitle = "切回应用时识别剪贴板中的网易云歌曲、歌单、专辑或歌手链接"
         override val systemImmersiveTitle = "全局沉浸"
         override val systemImmersiveSubtitle = "隐藏系统状态栏与导航栏，边缘滑动呼出"
-        override val systemEdgeToEdgeCardsTitle = "卡片延伸至手势条"
-        override val systemEdgeToEdgeCardsSubtitle = "播放面板展开时，内容延伸到底部小白条下方"
+        override val systemEdgeToEdgeCardsTitle = "界面延伸至底部导航栏"
+        override val systemEdgeToEdgeCardsSubtitle = "播放面板展开时，卡片背景延伸至底部导航栏下方，操作按钮避开系统栏"
+        override val systemExtendStatusBarTitle = "界面延伸至状态栏"
+        override val systemExtendStatusBarSubtitle = "播放面板展开时，卡片背景延伸至顶部状态栏下方"
+        override val lyricsHighFrameRateTitle = "歌词高帧率动画"
+        override val lyricsHighFrameRateSubtitle = "开启后跟随屏幕帧率；关闭后约30 FPS，保留逐字歌词"
 
         override val searchEntries: List<SettingsSearchEntryText> = listOf(
             SettingsSearchEntryText("account_accounts", "ACCOUNT", 0, "账号", "网易云 酷狗 kugou 多平台 账号 切换 添加 退出登录 游客"),
@@ -511,6 +515,7 @@ object ZhCnStrings : MelodiaStrings {
             SettingsSearchEntryText("lyrics_font_size", "LYRICS", 0, "歌词字号大小", "全屏歌词 字体 字体大小 字号"),
             SettingsSearchEntryText("lyrics_alignment", "LYRICS", 0, "歌词对齐方式", "居中 左对齐"),
             SettingsSearchEntryText("lyrics_karaoke_effect", "LYRICS", 0, "逐字歌词流光动效", "卡拉ok 渐变"),
+            SettingsSearchEntryText("lyrics_high_frame_rate", "LYRICS", 0, "歌词高帧率动画", "歌词 30帧 60帧 FPS 性能 CPU 动画"),
             SettingsSearchEntryText("lyrics_spring_scroll", "LYRICS", 0, "弹簧歌词", "歌词 弹簧 滚动 物理 动画"),
             SettingsSearchEntryText("lyrics_keep_screen_on", "LYRICS", 0, "歌词界面保持屏幕常亮", "常亮 息屏 熄屏 屏幕 休眠 锁定"),
             SettingsSearchEntryText("lyrics_desktop", "LYRICS", 1, "启用桌面悬浮歌词", "悬浮窗 桌面 锁定 阴影 粗体"),
@@ -557,7 +562,8 @@ object ZhCnStrings : MelodiaStrings {
             SettingsSearchEntryText("system_car_mode", "SYSTEM", 1, "车载模式蓝牙自动启动", "蓝牙 车机 自动播放"),
             SettingsSearchEntryText("system_clipboard_link", "SYSTEM", 1, "自动识别剪贴板链接", "剪贴板 链接 外链 网易云 歌曲 歌单 专辑 歌手"),
             SettingsSearchEntryText("system_immersive", "SYSTEM", 2, "全局沉浸", "状态栏 导航栏 全屏 平板"),
-            SettingsSearchEntryText("system_edge_to_edge_cards", "SYSTEM", 2, "卡片延伸至手势条", "小白条 手势条 导航栏 底部 延伸 平板"),
+            SettingsSearchEntryText("system_edge_to_edge_cards", "SYSTEM", 2, "界面延伸至底部导航栏", "卡片延伸至手势条 小白条 手势条 导航栏 底部 延伸 平板"),
+            SettingsSearchEntryText("system_extend_status_bar", "SYSTEM", 2, "界面延伸至状态栏", "顶部 状态栏 沉浸 延伸"),
             SettingsSearchEntryText("system_plugins", "SYSTEM", 3, "插件", "扩展 命令 插件页面 目录"),
 
             SettingsSearchEntryText("about_check_update", "ABOUT", 0, "检查更新", "版本 github 测试版 beta 自动检查"),

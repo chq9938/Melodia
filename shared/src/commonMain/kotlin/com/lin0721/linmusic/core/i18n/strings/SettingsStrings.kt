@@ -201,6 +201,10 @@ interface SettingsStrings {
     val systemImmersiveSubtitle: String
     val systemEdgeToEdgeCardsTitle: String
     val systemEdgeToEdgeCardsSubtitle: String
+    val systemExtendStatusBarTitle: String
+    val systemExtendStatusBarSubtitle: String
+    val lyricsHighFrameRateTitle: String
+    val lyricsHighFrameRateSubtitle: String
 
     val searchEntries: List<SettingsSearchEntryText>
 

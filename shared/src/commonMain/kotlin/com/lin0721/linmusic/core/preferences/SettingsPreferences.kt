@@ -157,6 +157,7 @@ class SettingsPreferences(
         private val KEY_TABLET_IMMERSIVE_MODE = booleanPreferencesKey("tablet_immersive_mode")
         // 平板双卡片延伸至手势条，默认 false
         private val KEY_TABLET_EDGE_TO_EDGE_CARDS = booleanPreferencesKey("tablet_edge_to_edge_cards")
+        private val KEY_TABLET_EXTEND_STATUS_BAR = booleanPreferencesKey("tablet_extend_status_bar")
         // 界面缩放百分比，默认 100
         private val KEY_UI_SCALE_PERCENT = intPreferencesKey("ui_scale_percent")
         private val KEY_PLAYER_PANEL_SIZE_PERCENT = intPreferencesKey("player_panel_size_percent")
@@ -222,6 +223,7 @@ class SettingsPreferences(
         private val KEY_FULL_SCREEN_LYRIC_SECONDARY_MODE = stringPreferencesKey("full_screen_lyric_secondary_mode")
         // 逐字歌词流光动效，默认 true
         private val KEY_FULL_SCREEN_KARAOKE_ADVANCED_EFFECT = booleanPreferencesKey("full_screen_karaoke_advanced_effect")
+        private val KEY_LYRICS_HIGH_FRAME_RATE = booleanPreferencesKey("lyrics_high_frame_rate")
         // 全屏歌词弹簧滚动效果，默认 false
         private val FULL_SCREEN_LYRIC_SPRING_SCROLL = booleanPreferencesKey("full_screen_lyric_spring_scroll")
         private val KEY_AMLL_LYRICS_ENABLED = booleanPreferencesKey("amll_lyrics_enabled")
@@ -847,6 +849,14 @@ class SettingsPreferences(
         }
     }
 
+    val tabletExtendStatusBar: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_TABLET_EXTEND_STATUS_BAR] ?: false
+    }
+
+    suspend fun saveTabletExtendStatusBar(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_TABLET_EXTEND_STATUS_BAR] = enabled }
+    }
+
     // 界面缩放百分比 Flow
     val uiScalePercent: Flow<Int> = dataStore.data.map { prefs ->
         UiScale.normalizePercent(prefs[KEY_UI_SCALE_PERCENT] ?: UiScale.DEFAULT_PERCENT)
@@ -1248,6 +1258,15 @@ class SettingsPreferences(
 
     suspend fun saveSidebarMessageEnabled(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[KEY_SIDEBAR_MESSAGE_ENABLED] = enabled }
+    }
+
+    // 高帧率歌词动画：默认保持原有行为，关闭后仅限制主动动画刷新。
+    val lyricsHighFrameRate: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_LYRICS_HIGH_FRAME_RATE] ?: true
+    }.distinctUntilChanged()
+
+    suspend fun saveLyricsHighFrameRate(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_LYRICS_HIGH_FRAME_RATE] = enabled }
     }
 
     // 逐字歌词流光动效 Flow

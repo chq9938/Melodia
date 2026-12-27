@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -45,26 +44,23 @@ fun PlayerDockPanel(
     fullscreenWidth: Dp,
     isPlayerVisible: Boolean = true,
     edgeToEdgeCards: Boolean = false,
+    extendIntoStatusBar: Boolean = false,
     onLyricsFullScreenChange: (Boolean) -> Unit = {},
     onNavigateToPrivateChat: (Long) -> Unit = {},
     onOpenAiGuideSettings: () -> Unit = {}
 ) {
     if (currentTrack == null) return
 
-    val consumedInsets = if (edgeToEdgeCards) {
-        WindowInsets.statusBars
-    } else {
-        WindowInsets.statusBars.union(WindowInsets.navigationBars)
-    }
 
     // 宽度由外层容器决定（侧栏宽或全屏宽）；侧栏态内容列按侧栏宽度排版，全屏排版的切换由 FullPlayerScreen 按铺开进度处理
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .consumeWindowInsets(consumedInsets)
+            .then(if (!extendIntoStatusBar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+            .then(if (!edgeToEdgeCards) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
     ) {
         CompositionLocalProvider(
-            LocalMelodiaStatusBarConsumed provides true,
+            LocalMelodiaStatusBarConsumed provides !extendIntoStatusBar,
             LocalMelodiaNavigationBarConsumed provides !edgeToEdgeCards
         ) {
             FullPlayerScreen(

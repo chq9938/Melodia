@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.compositionLocalOf
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -590,6 +592,18 @@ internal fun layoutRubyUnits(
 // ────────────────────────────────────────────────────────────────────────────
 // 逐字高亮（卡拉OK式）歌词行
 // ────────────────────────────────────────────────────────────────────────────
+internal val LocalLyricsHighFrameRate = compositionLocalOf { true }
+
+/** Normal mode follows the frame clock; low-load mode sleeps between animation ticks. */
+internal suspend fun awaitLyricFrame(highFrameRate: Boolean, previousFrameNanos: Long): Long {
+    if (!highFrameRate) delay(30L)
+    var frame = withFrameNanos { it }
+    while (!highFrameRate && previousFrameNanos > 0L && frame - previousFrameNanos < 33_000_000L) {
+        frame = withFrameNanos { it }
+    }
+    return frame
+}
+
 @Composable
 fun KaraokeLyricRow(
     line: LyricLine,
@@ -673,12 +687,13 @@ private fun NormalKaraokeLyricRow(
     // 没有它的话，重绘只能被 50ms 一次的播放器进度轮询触发，逐字扫色会掉到 20Hz。
     var frameTick by remember(line) { mutableLongStateOf(0L) }
 
-    LaunchedEffect(isPlaying, line, isActive, advancedEffect) {
+    val highFrameRate = LocalLyricsHighFrameRate.current
+    LaunchedEffect(isPlaying, line, isActive, advancedEffect, highFrameRate) {
         if (isPlaying && isActive) {
             // 用 while(true) 而非 kotlinx.coroutines.isActive：后者会被同名参数 isActive 遮蔽。
             // withFrameNanos 在协程取消时会抛出 CancellationException，循环自然退出。
             while (true) {
-                withFrameNanos { frameNano -> frameTick = frameNano }
+                frameTick = awaitLyricFrame(highFrameRate, frameTick)
             }
         }
     }
@@ -835,10 +850,11 @@ private fun RubyKaraokeLyricRow(
 ) {
     val positionState = rememberUpdatedState(currentPositionProvider)
     var frameTick by remember(line) { mutableLongStateOf(0L) }
-    LaunchedEffect(isPlaying, isActive, line) {
+    val highFrameRate = LocalLyricsHighFrameRate.current
+    LaunchedEffect(isPlaying, isActive, line, highFrameRate) {
         if (isPlaying && isActive) {
             while (true) {
-                withFrameNanos { frameNano -> frameTick = frameNano }
+                frameTick = awaitLyricFrame(highFrameRate, frameTick)
             }
         }
     }

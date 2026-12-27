@@ -58,6 +58,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import com.lin0721.linmusic.feature.player.ui.LocalAppliedMainUiScale
+import com.lin0721.linmusic.feature.player.ui.LocalLyricsHighFrameRate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -200,6 +201,7 @@ class MainActivity : ComponentActivity() {
             val activeSkinFlow = remember { skinRepository.activeSkin.withBackdrop(skinImageCodec) }
             val activeSkin by activeSkinFlow.collectAsState(initial = ActiveSkin(initialSkin, null))
             val uiAnimationsEnabled by settingsPreferences.uiAnimationsEnabled.collectAsState(initial = true)
+            val lyricsHighFrameRate by settingsPreferences.lyricsHighFrameRate.collectAsState(initial = true)
             val predictiveBackEnabled by settingsPreferences.predictiveBackEnabled.collectAsState(initial = false)
             val isPredictiveBackEnabled = predictiveBackEnabled && uiAnimationsEnabled && Build.VERSION.SDK_INT >= 34
             val uiMotion = remember { UiMotion() }
@@ -234,6 +236,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalStrings provides currentStrings,
                 LocalAppliedMainUiScale provides appliedUiScalePercent,
+                LocalLyricsHighFrameRate provides lyricsHighFrameRate,
                 LocalCurrentAccountPlatform provides currentAccountPlatform,
                 LocalUiMotion provides uiMotion,
                 LocalPredictiveBackEnabled provides isPredictiveBackEnabled,

@@ -446,8 +446,12 @@ object EnStrings : MelodiaStrings {
         override val systemClipboardLinkSubtitle = "Detect NetEase song, playlist, album, or artist links from the clipboard on resume"
         override val systemImmersiveTitle = "Immersive Mode"
         override val systemImmersiveSubtitle = "Hide system status and navigation bars; swipe from edges to reveal"
-        override val systemEdgeToEdgeCardsTitle = "Extend Cards to Gesture Bar"
-        override val systemEdgeToEdgeCardsSubtitle = "Extend cards behind the bottom gesture bar when the player panel is expanded"
+        override val systemEdgeToEdgeCardsTitle = "Extend UI to Navigation Bar"
+        override val systemEdgeToEdgeCardsSubtitle = "Extend the card background behind the navigation bar while keeping controls clear"
+        override val systemExtendStatusBarTitle = "Extend UI to Status Bar"
+        override val systemExtendStatusBarSubtitle = "Extend the card background behind the status bar when the player panel is expanded"
+        override val lyricsHighFrameRateTitle = "High Frame Rate Lyrics"
+        override val lyricsHighFrameRateSubtitle = "On: follow display refresh rate; off: about 30 FPS, retaining word-by-word lyrics"
 
         override val searchEntries: List<SettingsSearchEntryText> = listOf(
             SettingsSearchEntryText("account_accounts", "ACCOUNT", 0, "Accounts", "netease kugou account switch add sign out guest"),
@@ -518,6 +522,7 @@ object EnStrings : MelodiaStrings {
             SettingsSearchEntryText("lyrics_font_size", "LYRICS", 0, "Lyric Font Size", "fullscreen lyrics font size"),
             SettingsSearchEntryText("lyrics_alignment", "LYRICS", 0, "Lyric Alignment", "center left align"),
             SettingsSearchEntryText("lyrics_karaoke_effect", "LYRICS", 0, "Word-by-Word Glow", "karaoke gradient animation"),
+            SettingsSearchEntryText("lyrics_high_frame_rate", "LYRICS", 0, "High Frame Rate Lyrics", "30 fps 60 fps CPU lyrics animation performance"),
             SettingsSearchEntryText("lyrics_spring_scroll", "LYRICS", 0, "Spring Physics Scrolling", "lyrics spring physics scroll animation"),
             SettingsSearchEntryText("lyrics_keep_screen_on", "LYRICS", 0, "Keep Screen On in Lyrics", "screen wake lock"),
             SettingsSearchEntryText("lyrics_desktop", "LYRICS", 1, "Desktop Floating Lyrics", "overlay lock shadow bold"),
@@ -564,7 +569,8 @@ object EnStrings : MelodiaStrings {
             SettingsSearchEntryText("system_car_mode", "SYSTEM", 1, "Car Mode Auto-Play", "bluetooth car auto play"),
             SettingsSearchEntryText("system_clipboard_link", "SYSTEM", 1, "Detect Clipboard Links", "clipboard link url netease song playlist album artist"),
             SettingsSearchEntryText("system_immersive", "SYSTEM", 2, "Immersive Mode", "status bar navigation bar fullscreen tablet"),
-            SettingsSearchEntryText("system_edge_to_edge_cards", "SYSTEM", 2, "Extend Cards to Gesture Bar", "gesture bar navigation bar bottom edge to edge tablet"),
+            SettingsSearchEntryText("system_edge_to_edge_cards", "SYSTEM", 2, "Extend UI to Navigation Bar", "gesture bar navigation bar bottom edge to edge tablet"),
+            SettingsSearchEntryText("system_extend_status_bar", "SYSTEM", 2, "Extend UI to Status Bar", "top status bar edge to edge tablet"),
             SettingsSearchEntryText("system_plugins", "SYSTEM", 3, "Plugins", "extensions commands plugin directory"),
 
             SettingsSearchEntryText("about_check_update", "ABOUT", 0, "Check for Updates", "version github beta prerelease auto"),

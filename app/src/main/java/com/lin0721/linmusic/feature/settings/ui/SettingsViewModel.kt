@@ -241,6 +241,7 @@ class SettingsViewModel(
     val tabletImmersiveMode = settingsPreferences.tabletImmersiveMode.asState(false)
 
     val tabletEdgeToEdgeCards = settingsPreferences.tabletEdgeToEdgeCards.asState(false)
+    val tabletExtendStatusBar = settingsPreferences.tabletExtendStatusBar.asState(false)
 
     val uiScalePercent = settingsPreferences.uiScalePercent.asState(UiScale.DEFAULT_PERCENT)
     val playerPanelSizePercent = settingsPreferences.playerPanelSizePercent.asState(com.lin0721.linmusic.core.preferences.PlayerPanelSizing.DEFAULT_PERCENT)
@@ -267,6 +268,7 @@ class SettingsViewModel(
     val fullScreenLyricSecondaryMode = settingsPreferences.fullScreenLyricSecondaryMode.asState("translation")
 
     val fullScreenKaraokeAdvancedEffect = settingsPreferences.fullScreenKaraokeAdvancedEffect.asState(true)
+    val lyricsHighFrameRate = settingsPreferences.lyricsHighFrameRate.asState(true)
 
     val fullScreenLyricSpringScroll = settingsPreferences.fullScreenLyricSpringScroll.asState(false)
 
@@ -603,6 +605,7 @@ class SettingsViewModel(
     fun updateTabletImmersiveMode(enabled: Boolean) = launchSave { settingsPreferences.saveTabletImmersiveMode(enabled) }
 
     fun updateTabletEdgeToEdgeCards(enabled: Boolean) = launchSave { settingsPreferences.saveTabletEdgeToEdgeCards(enabled) }
+    fun updateTabletExtendStatusBar(enabled: Boolean) = launchSave { settingsPreferences.saveTabletExtendStatusBar(enabled) }
 
     fun updateUiScalePercent(percent: Int) = launchSave { settingsPreferences.saveUiScalePercent(percent) }
     fun updatePlayerPanelSizePercent(percent: Int) = launchSave { settingsPreferences.savePlayerPanelSizePercent(percent) }
@@ -636,6 +639,7 @@ class SettingsViewModel(
     fun updateFullScreenLyricSecondaryMode(mode: String) = launchSave { settingsPreferences.saveFullScreenLyricSecondaryMode(mode) }
     
     fun updateFullScreenKaraokeAdvancedEffect(enabled: Boolean) = launchSave { settingsPreferences.saveFullScreenKaraokeAdvancedEffect(enabled) }
+    fun updateLyricsHighFrameRate(enabled: Boolean) = launchSave { settingsPreferences.saveLyricsHighFrameRate(enabled) }
 
     fun updateFullScreenLyricSpringScroll(enabled: Boolean) = launchSave { settingsPreferences.saveFullScreenLyricSpringScroll(enabled) }
 

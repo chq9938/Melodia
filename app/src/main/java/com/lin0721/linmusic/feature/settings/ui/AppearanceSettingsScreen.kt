@@ -31,6 +31,7 @@ import com.lin0721.linmusic.feature.player.ui.LyricCapsuleSlider
 import com.lin0721.linmusic.core.ui.components.MelodiaDragHandle
 import com.lin0721.linmusic.core.ui.theme.BottomSheetShape
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaWindowSizeClass
+import com.lin0721.linmusic.core.ui.theme.rememberMelodiaWindowSizeClass
 import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
 import com.lin0721.linmusic.core.ui.theme.MelodiaWindowSizeClass
 import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
@@ -330,7 +331,9 @@ fun SystemSettingsView(viewModel: SettingsViewModel) {
     val sectionTitles = SettingsSubMenu.SYSTEM.localizedSectionTitles()
     val carMode by viewModel.carMode.collectAsStateWithLifecycle()
     val tabletImmersiveMode by viewModel.tabletImmersiveMode.collectAsStateWithLifecycle()
-    val isExpanded = LocalMelodiaWindowSizeClass.current == MelodiaWindowSizeClass.Expanded
+    val isExpanded = rememberMelodiaWindowSizeClass() == MelodiaWindowSizeClass.Expanded
+    val tabletExtendStatusBar by viewModel.tabletExtendStatusBar.collectAsStateWithLifecycle()
+    val tabletEdgeToEdgeCards by viewModel.tabletEdgeToEdgeCards.collectAsStateWithLifecycle()
     val pluginRepository = koinInject<PluginRepository>()
 
     SettingsPageColumn {
@@ -353,6 +356,20 @@ fun SystemSettingsView(viewModel: SettingsViewModel) {
                             subtitle = settingsStrings.systemImmersiveSubtitle,
                             checked = tabletImmersiveMode,
                             onCheckedChange = { viewModel.updateTabletImmersiveMode(it) }
+                        )
+                        HorizontalDivider(color = MelodiaColors.Divider)
+                        SettingsSwitchRow(
+                            title = settingsStrings.systemExtendStatusBarTitle,
+                            subtitle = settingsStrings.systemExtendStatusBarSubtitle,
+                            checked = tabletExtendStatusBar,
+                            onCheckedChange = { viewModel.updateTabletExtendStatusBar(it) }
+                        )
+                        HorizontalDivider(color = MelodiaColors.Divider)
+                        SettingsSwitchRow(
+                            title = settingsStrings.systemEdgeToEdgeCardsTitle,
+                            subtitle = settingsStrings.systemEdgeToEdgeCardsSubtitle,
+                            checked = tabletEdgeToEdgeCards,
+                            onCheckedChange = { viewModel.updateTabletEdgeToEdgeCards(it) }
                         )
                     }
                 }
