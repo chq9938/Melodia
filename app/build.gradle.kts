@@ -37,9 +37,10 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.lin0721.linmusic"
+        applicationId = "com.lin0721.linmusic.careffects"
         minSdk = 26
         targetSdk = 36
+        ndk { abiFilters += "arm64-v8a" }
         // CI 打 tag 发布时通过 -PreleaseVersionCode/-PreleaseVersionName 覆盖，本地构建保持默认值
         versionCode = (project.findProperty("releaseVersionCode") as String?)?.toIntOrNull() ?: 1
         versionName = (project.findProperty("releaseVersionName") as String?) ?: "1.0.0"

@@ -135,6 +135,7 @@ fun EqualizerScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(MelodiaSpacing.md)
         ) {
+            item { CarOfficialEffectsPanel() }
             // 顶部总开关
             item {
                 Row(

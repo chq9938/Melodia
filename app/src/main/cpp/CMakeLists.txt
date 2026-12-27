@@ -27,3 +27,6 @@ add_library(melodia_usbaudio SHARED
 target_compile_features(melodia_usbaudio PRIVATE cxx_std_17)
 target_compile_options(melodia_usbaudio PRIVATE -Wall -Wextra -fvisibility=hidden)
 target_link_libraries(melodia_usbaudio usb-1.0 log)
+
+# Open interoperability JNI bridge; vendor engine is NOT bundled.
+add_library(melodia_netease_bridge SHARED netease_pcm_bridge.c)

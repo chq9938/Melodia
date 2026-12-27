@@ -144,6 +144,8 @@ class MelodiaApplication : Application() {
             )
         }
 
+        com.lin0721.linmusic.core.player.careffects.CarEffects.initialize(this)
+
         // Koin 启动后立即同步初始化全局语言，确保首个界面及后台组件读取一致
         currentAppLanguage = runCatching {
             runBlocking { settingsPreferences.appLanguage.first() }

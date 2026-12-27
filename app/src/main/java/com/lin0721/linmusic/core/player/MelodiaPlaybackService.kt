@@ -1626,7 +1626,12 @@ private class MelodiaRenderersFactory(
 
     override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
         DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(true)
+            .setEnableFloatOutput(false)
+            .setAudioProcessors(arrayOf(io.github.currencortex.music.core.media.NeteaseOriginalAudioProcessor(
+                { com.lin0721.linmusic.core.player.careffects.CarEffects.selection() },
+                { preset, message -> com.lin0721.linmusic.core.player.careffects.CarEffects.failure(preset, message) },
+                { preset -> com.lin0721.linmusic.core.player.careffects.CarEffects.processing(preset) }
+            )))
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
             .setAudioOutputProvider(
                 TrackGainAudioOutputProvider(
@@ -1640,11 +1645,8 @@ private class MelodiaRenderersFactory(
 // 音频卸载交给 DSP 解码；格式或设备不支持时 ExoPlayer 自动回退软件解码，播放中切换会重配音频输出
 @OptIn(UnstableApi::class)
 private fun ExoPlayer.setAudioOffloadEnabled(enabled: Boolean) {
-    val mode = if (enabled) {
-        AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
-    } else {
-        AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
-    }
+    // Car audio effects require the decoded PCM path; offload bypasses processors.
+    val mode = AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
     trackSelectionParameters = trackSelectionParameters.buildUpon()
         .setAudioOffloadPreferences(AudioOffloadPreferences.Builder().setAudioOffloadMode(mode).build())
         .build()
