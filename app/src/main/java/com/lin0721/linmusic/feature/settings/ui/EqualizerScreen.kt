@@ -144,7 +144,7 @@ fun EqualizerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = audio.eqTitle,
+                        text = audio.eqManualTitle,
                         color = colorScheme.onSurface,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold

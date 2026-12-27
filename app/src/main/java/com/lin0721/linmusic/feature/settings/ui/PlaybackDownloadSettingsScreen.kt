@@ -98,7 +98,6 @@ fun PlaybackSettingsView(
     val localMode by viewModel.isLocalMode.collectAsStateWithLifecycle()
     val playWithOtherApps by viewModel.playWithOtherApps.collectAsStateWithLifecycle()
     val audioOffload by viewModel.audioOffload.collectAsStateWithLifecycle()
-    val exclusiveOutput by viewModel.exclusiveOutput.collectAsStateWithLifecycle()
     val resumeAfterExternalInterruption by viewModel.resumeAfterExternalInterruption.collectAsStateWithLifecycle()
     val autoPlayOnStartup by viewModel.autoPlayOnStartup.collectAsStateWithLifecycle()
     val previousRestartsTrack by viewModel.previousRestartsTrack.collectAsStateWithLifecycle()
@@ -176,13 +175,6 @@ fun PlaybackSettingsView(
                 )
                 HorizontalDivider(color = MelodiaColors.Divider)
                 SettingsSwitchRow(
-                    title = pd.usbExclusiveTitle,
-                    subtitle = pd.usbExclusiveSubtitle,
-                    checked = exclusiveOutput,
-                    onCheckedChange = { viewModel.updateExclusiveOutput(it) }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsSwitchRow(
                     title = pd.resumeAfterInterruptTitle,
                     subtitle = pd.resumeAfterInterruptSubtitle,
                     checked = resumeAfterExternalInterruption,
@@ -211,7 +203,10 @@ fun PlaybackSettingsView(
                 )
                 HorizontalDivider(color = MelodiaColors.Divider)
                 val eqAudio = S.player.audio
-                val eqSubtitle = if (eqConfig.enabled) {
+                val originalEffect by com.lin0721.linmusic.core.player.careffects.CarEffects.ui.collectAsStateWithLifecycle()
+                val eqSubtitle = if (originalEffect.selected != null) {
+                    eqAudio.eqEntrySubtitleOn(originalEffect.selected.orEmpty())
+                } else if (eqConfig.enabled) {
                     eqAudio.eqEntrySubtitleOn(
                         EqualizerPresets.displayName(eqProfile.presetId, eqConfig.customPresets)
                     )

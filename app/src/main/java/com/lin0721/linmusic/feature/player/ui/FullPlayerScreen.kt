@@ -79,6 +79,8 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.lin0721.linmusic.core.preferences.UiScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.isSpecified
@@ -181,6 +183,16 @@ fun FullPlayerScreen(
     onLyricsFullScreenChange: (Boolean) -> Unit = {},
     onLyricsControlsVisibilityChange: (Boolean) -> Unit = {}
 ) {
+    val mainScale = LocalAppliedMainUiScale.current
+    val playerScale by koinInject<SettingsPreferences>().playerUiScalePercent
+        .collectAsStateWithLifecycle(initialValue = UiScale.DEFAULT_PERCENT)
+    val hostDensity = LocalDensity.current
+    val relativeScale = UiScale.toFactor(playerScale) / UiScale.toFactor(mainScale)
+    val playerDensity = Density(hostDensity.density * relativeScale, hostDensity.fontScale)
+    // Preserve the physical width supplied by the host; only player content gets a new density.
+    val playerContentWidth = if (contentMaxWidth.isSpecified) contentMaxWidth / relativeScale else contentMaxWidth
+    val playerFullscreenWidth = if (fullscreenContentWidth.isSpecified) fullscreenContentWidth / relativeScale else fullscreenContentWidth
+
     // 播放区透出皮肤背景图或动态封面视频过渡过半时按深色配色渲染，保证浅色主题下的可读性
     val outerIsDark = MelodiaColors.IsDark
     val dynamicCoverProgress = remember { Animatable(0f) }
@@ -201,6 +213,7 @@ fun FullPlayerScreen(
         immersiveBackdrop = playerBackdrop,
         progressProvider = { dynamicCoverProgress.value }
     ) {
+        CompositionLocalProvider(LocalDensity provides playerDensity) {
         FullPlayerScreenContent(
             currentTrack = currentTrack,
             isPlaying = isPlaying,
@@ -223,17 +236,18 @@ fun FullPlayerScreen(
             onDragClose = onDragClose,
             fitCoverAboveNavigationBar = fitCoverAboveNavigationBar,
             fitCoverToViewport = fitCoverToViewport,
-            contentMaxWidth = contentMaxWidth,
+            contentMaxWidth = playerContentWidth,
             onToggleSidebarFullscreen = onToggleSidebarFullscreen,
             isSidebarFullscreen = isSidebarFullscreen,
             sidebarFullscreenProgress = sidebarFullscreenProgress,
-            fullscreenContentWidth = fullscreenContentWidth,
+            fullscreenContentWidth = playerFullscreenWidth,
             isPlayerVisible = isPlayerVisible,
             onLyricsFullScreenChange = onLyricsFullScreenChange,
             onLyricsControlsVisibilityChange = onLyricsControlsVisibilityChange,
             dynamicCoverProgress = dynamicCoverProgress,
             outerIsDark = outerIsDark
         )
+        }
     }
 }
 

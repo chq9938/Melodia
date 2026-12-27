@@ -530,11 +530,11 @@ private fun MiniLikeButton(
                 modifier = Modifier.size(25.dp)
             )
         } else {
-            CollectToggleIcon(
-                collected = isLiked,
-                size = 25.dp,
-                tint = MelodiaColors.OnPlayer,
-                collectedTint = accentColor
+            Icon(
+                imageVector = if (isLiked) MelodiaIcons.FavoriteFilled else MelodiaIcons.Favorite,
+                contentDescription = if (isLiked) S.player.core.unlikeActionDesc else S.player.core.likeActionDesc,
+                tint = if (isLiked) Color(0xFFE5484D) else MelodiaColors.OnPlayer,
+                modifier = Modifier.size(25.dp)
             )
         }
     }

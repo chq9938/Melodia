@@ -59,7 +59,7 @@ class SettingsPlatformFilterTest {
     fun carEditionHidesPhoneOnlySettingsInSearch() {
         val hidden = listOf(
             "预见式返回动画（测试）", "启用系统锁屏显示", "自动识别剪贴板链接",
-            "卡片延伸至手势条", "状态栏歌词胶囊（测试）", "魅族状态栏歌词（测试）", "通知栏按钮"
+            "卡片延伸至手势条", "状态栏歌词胶囊（测试）", "魅族状态栏歌词（测试）", "通知栏按钮", "USB 独占输出"
         )
         for (localMode in listOf(false, true)) {
             hidden.forEach { title ->
@@ -67,6 +67,8 @@ class SettingsPlatformFilterTest {
             }
             assertFalse(SettingsPlatformFilter.isSectionVisible(SettingsSubMenu.SYSTEM, 0, localMode))
         }
+        assertTrue(SettingsSearchIndex.search("播放器缩放").entries.any { it.id == "appearance_player_ui_scale" })
+        assertTrue(SettingsSearchIndex.search("音效").entries.any { it.id == "playback_equalizer" })
         assertTrue(SettingsSearchIndex.search("均衡器").entries.any { it.id == "playback_equalizer" })
         assertTrue(SettingsSearchIndex.search("车载蓝牙歌词").entries.any { it.id == "lyrics_bluetooth" })
     }

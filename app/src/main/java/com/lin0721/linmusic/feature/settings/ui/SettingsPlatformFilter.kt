@@ -12,7 +12,7 @@ object SettingsPlatformFilter {
     private val carHiddenEntryIds = setOf(
         "appearance_predictive_back", "system_lockscreen", "system_clipboard_link",
         "system_edge_to_edge_cards", "lyrics_fluid_cloud", "lyrics_flyme_status_bar",
-        "playback_notification_buttons"
+        "playback_notification_buttons", "playback_exclusive_usb"
     )
     private val carHiddenSections = mapOf(SYSTEM to setOf(0))
 

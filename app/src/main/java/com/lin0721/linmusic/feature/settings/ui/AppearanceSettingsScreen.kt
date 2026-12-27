@@ -51,6 +51,7 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
     val sidePlayerPinned by viewModel.sidePlayerPinned.collectAsStateWithLifecycle()
     val sidePlayerPosition by viewModel.sidePlayerPosition.collectAsStateWithLifecycle()
     val uiScalePercent by viewModel.uiScalePercent.collectAsStateWithLifecycle()
+    val playerUiScalePercent by viewModel.playerUiScalePercent.collectAsStateWithLifecycle()
     val themeSettings by viewModel.themeSettings.collectAsStateWithLifecycle()
     val uiAnimationsEnabled by viewModel.uiAnimationsEnabled.collectAsStateWithLifecycle()
     val playlistTrackIndexEnabled by viewModel.playlistTrackIndexEnabled.collectAsStateWithLifecycle()
@@ -119,45 +120,19 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
                         onSelectRoleFont = viewModel::setRoleFont
                     )
                     HorizontalDivider(color = MelodiaColors.Divider)
-                    // 松手后才应用（会重建界面）；拖动中不应用，避免滑块在手指下移位
-                    var pendingPercent by remember { mutableStateOf<Int?>(null) }
-                    LaunchedEffect(uiScalePercent) { pendingPercent = null }
-                    val displayPercent = pendingPercent ?: uiScalePercent
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(settingsStrings.uiScaleTitle, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
-                            Text(
-                                text = "$displayPercent%",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Text(
-                            text = settingsStrings.uiScaleSubtitle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        LyricCapsuleSlider(
-                            value = displayPercent,
-                            onValueChange = { pendingPercent = it },
-                            valueRange = UiScale.MIN_PERCENT.toFloat()..UiScale.MAX_PERCENT.toFloat(),
-                            startLabel = "${UiScale.MIN_PERCENT}%",
-                            endLabel = "${UiScale.MAX_PERCENT}%",
-                            onValueChangeFinished = {
-                                pendingPercent?.let { viewModel.updateUiScalePercent(it) }
-                            }
-                        )
-                    }
+                    CarScaleSetting(
+                        title = settingsStrings.mainUiScaleTitle,
+                        subtitle = settingsStrings.mainUiScaleSubtitle,
+                        percent = uiScalePercent,
+                        onCommit = viewModel::updateUiScalePercent
+                    )
+                    HorizontalDivider(color = MelodiaColors.Divider)
+                    CarScaleSetting(
+                        title = settingsStrings.playerUiScaleTitle,
+                        subtitle = settingsStrings.playerUiScaleSubtitle,
+                        percent = playerUiScalePercent,
+                        onCommit = viewModel::updatePlayerUiScalePercent
+                    )
                     HorizontalDivider(color = MelodiaColors.Divider)
                     SettingsSwitchRow(
                         title = settingsStrings.uiAnimationsTitle,
@@ -463,5 +438,34 @@ internal fun OptionPickerSheet(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun CarScaleSetting(title: String, subtitle: String, percent: Int, onCommit: (Int) -> Unit) {
+    var pendingPercent by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(percent) { pendingPercent = null }
+    val displayPercent = pendingPercent ?: percent
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
+            Text("$displayPercent%", color = MaterialTheme.colorScheme.primary,
+                fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        LyricCapsuleSlider(
+            value = displayPercent,
+            onValueChange = { pendingPercent = it },
+            valueRange = UiScale.MIN_PERCENT.toFloat()..UiScale.MAX_PERCENT.toFloat(),
+            startLabel = "${UiScale.MIN_PERCENT}%",
+            endLabel = "${UiScale.MAX_PERCENT}%",
+            onValueChangeFinished = {
+                pendingPercent?.let(onCommit)
+                if (pendingPercent == percent) pendingPercent = null
+            }
+        )
     }
 }

@@ -467,7 +467,11 @@ class MelodiaPlaybackService : MediaSessionService() {
             }
         }
         serviceScope.launch {
-            settingsPreferences.exclusiveOutput.collect { usbAudio.setEnabled(it) }
+            // 车机内置功放使用 Android 混音路径；不启用外接 USB DAC 独占模式。
+            usbAudio.setEnabled(false)
+            settingsPreferences.exclusiveOutput.collect { enabled ->
+                if (enabled) settingsPreferences.saveExclusiveOutput(false)
+            }
         }
         // 卸载会绕过输出层增益、均衡器与变速处理器，交叉淡化、音量平衡、均衡器或播客倍速时都不能卸载
         serviceScope.launch {

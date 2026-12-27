@@ -383,6 +383,7 @@ interface PlayerAudioStrings {
     val eqPresetTrebleBoost: String
     val eqPresetCustom: String
     val eqTitle: String
+    val eqManualTitle: String
     val eqEntrySubtitleOff: String
     val eqCurrentDeviceLabel: String
     val eqDefaultDeviceName: String

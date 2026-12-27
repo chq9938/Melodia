@@ -379,6 +379,10 @@ object ZhCnStrings : MelodiaStrings {
 
         override val uiScaleTitle = "界面缩放"
         override val uiScaleSubtitle = "整体缩放界面，松手后生效，界面会重新加载一次"
+        override val mainUiScaleTitle = "主界面缩放"
+        override val mainUiScaleSubtitle = "首页、歌单、设置和底栏，松手后重新加载界面"
+        override val playerUiScaleTitle = "播放器缩放"
+        override val playerUiScaleSubtitle = "独立调整展开播放器的文字和控件，松手后生效"
         override val uiAnimationsTitle = "界面过渡动画"
         override val uiAnimationsSubtitle = "关闭后切页、面板展开收起等直接切换，不影响歌词滚动"
         override val predictiveBackTitle = "预见式返回动画（测试）"
@@ -456,7 +460,7 @@ object ZhCnStrings : MelodiaStrings {
             SettingsSearchEntryText("playback_auto_play_startup", "PLAYBACK", 0, "启动时自动播放", "启动 自动播放 冷启动 恢复播放"),
             SettingsSearchEntryText("playback_previous_restarts", "PLAYBACK", 0, "上一首先回到本曲开头", "上一首 开头 重播 重新播放"),
             SettingsSearchEntryText("playback_loudness", "PLAYBACK", 0, "音量平衡（实验性）", "响度 均衡 replaygain"),
-            SettingsSearchEntryText("playback_equalizer", "PLAYBACK", 0, "均衡器", "eq 音效 系统音效 频响 调音 低音 高音 预设"),
+            SettingsSearchEntryText("playback_equalizer", "PLAYBACK", 0, "音效", "eq 均衡器 音效 系统音效 频响 调音 低音 高音 预设"),
             SettingsSearchEntryText("playback_crossfade", "PLAYBACK", 0, "切歌淡入淡出", "crossfade 交叠 过渡时长 智能过渡 静音"),
             SettingsSearchEntryText("playback_smart_crossfade", "PLAYBACK", 0, "智能过渡（实验性）", "智能过渡 淡入淡出 切歌 crossfade"),
             SettingsSearchEntryText("playback_dynamic_cover", "PLAYBACK", 0, "动态封面", "动态封面 视频封面 播放页"),
@@ -528,7 +532,8 @@ object ZhCnStrings : MelodiaStrings {
             SettingsSearchEntryText("appearance_theme", "APPEARANCE", 0, "主题与深浅色", "深色 深色模式 浅色 浅色模式 暗色 跟随系统 主色 动态色 莫奈"),
             SettingsSearchEntryText("appearance_skin", "APPEARANCE", 0, "皮肤", "主题包 换肤"),
             SettingsSearchEntryText("appearance_font", "APPEARANCE", 0, "字体", "字体 导入 全局 标题 歌词 数字"),
-            SettingsSearchEntryText("appearance_ui_scale", "APPEARANCE", 0, "界面缩放", "字体大小 显示大小"),
+            SettingsSearchEntryText("appearance_ui_scale", "APPEARANCE", 0, "主界面缩放", "界面缩放 字体大小 显示大小"),
+            SettingsSearchEntryText("appearance_player_ui_scale", "APPEARANCE", 0, "播放器缩放", "播放面板 缩放 文字 控件"),
             SettingsSearchEntryText("appearance_ui_animations", "APPEARANCE", 0, "界面过渡动画", "动画 切页"),
             SettingsSearchEntryText("appearance_predictive_back", "APPEARANCE", 0, "预见式返回动画（测试）", "返回 手势 预览 动画 测试"),
             SettingsSearchEntryText("appearance_track_index", "APPEARANCE", 0, "歌单显示序号", "编号 列表"),

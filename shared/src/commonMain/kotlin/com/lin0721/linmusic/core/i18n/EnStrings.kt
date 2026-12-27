@@ -386,6 +386,10 @@ object EnStrings : MelodiaStrings {
 
         override val uiScaleTitle = "UI Scale"
         override val uiScaleSubtitle = "Scale the interface globally. Applies on release and reloads the UI."
+        override val mainUiScaleTitle = "Main Interface Scale"
+        override val mainUiScaleSubtitle = "Home, playlists, settings and bottom bar. Reloads on release."
+        override val playerUiScaleTitle = "Player Scale"
+        override val playerUiScaleSubtitle = "Independently resize expanded player text and controls. Applies on release."
         override val uiAnimationsTitle = "UI Animations"
         override val uiAnimationsSubtitle = "Disable page and panel transitions; lyric scrolling stays smooth"
         override val predictiveBackTitle = "Predictive Back (Experimental)"
@@ -463,7 +467,7 @@ object EnStrings : MelodiaStrings {
             SettingsSearchEntryText("playback_auto_play_startup", "PLAYBACK", 0, "Auto-Play on Startup", "startup auto play launch resume"),
             SettingsSearchEntryText("playback_previous_restarts", "PLAYBACK", 0, "Previous Restarts Current Track", "previous restart beginning replay"),
             SettingsSearchEntryText("playback_loudness", "PLAYBACK", 0, "Loudness Normalization (Experimental)", "volume balance replaygain"),
-            SettingsSearchEntryText("playback_equalizer", "PLAYBACK", 0, "Equalizer", "eq system audio effect frequency curve preset bass treble"),
+            SettingsSearchEntryText("playback_equalizer", "PLAYBACK", 0, "Sound Effects", "equalizer eq system audio effect frequency curve preset bass treble"),
             SettingsSearchEntryText("playback_crossfade", "PLAYBACK", 0, "Crossfade", "crossfade transition smart silence"),
             SettingsSearchEntryText("playback_smart_crossfade", "PLAYBACK", 0, "Smart Crossfade (Experimental)", "smart crossfade transition experimental"),
             SettingsSearchEntryText("playback_dynamic_cover", "PLAYBACK", 0, "Dynamic Cover", "dynamic cover animated motion player"),
@@ -535,7 +539,8 @@ object EnStrings : MelodiaStrings {
             SettingsSearchEntryText("appearance_theme", "APPEARANCE", 0, "Theme & Color Mode", "dark light mode system accent dynamic monet"),
             SettingsSearchEntryText("appearance_skin", "APPEARANCE", 0, "Skins", "theme package skin"),
             SettingsSearchEntryText("appearance_font", "APPEARANCE", 0, "Fonts", "font import global title lyrics numbers"),
-            SettingsSearchEntryText("appearance_ui_scale", "APPEARANCE", 0, "UI Scale", "display size zoom"),
+            SettingsSearchEntryText("appearance_ui_scale", "APPEARANCE", 0, "Main Interface Scale", "UI scale display size zoom"),
+            SettingsSearchEntryText("appearance_player_ui_scale", "APPEARANCE", 0, "Player Scale", "player panel text controls zoom"),
             SettingsSearchEntryText("appearance_ui_animations", "APPEARANCE", 0, "UI Animations", "motion transition"),
             SettingsSearchEntryText("appearance_predictive_back", "APPEARANCE", 0, "Predictive Back (Experimental)", "back gesture preview animation"),
             SettingsSearchEntryText("appearance_track_index", "APPEARANCE", 0, "Show Track Numbers", "index number list"),

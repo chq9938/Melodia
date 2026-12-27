@@ -10,6 +10,7 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 import com.netease.cloudmusic.media.audiofx.effects.AudioEffects
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
@@ -25,7 +26,18 @@ internal object NeteaseEngineLibraries {
         ENGINE to "3f8e2eec659080cb8e90bbfc672d327a180e4e0b6c051818e38625c5f01fcbd1",
         RUNTIME to "3e6d529147ffd66bd31fab85c8902b526abd1c06e43554ce64b97519e255e4b3"
     )
-    private const val UPSTREAM = "https://raw.githubusercontent.com/bileizhen/CurrentMusicX/8645860ea889e6c6816216e957911ce8daa5f067"
+    private const val REPO = "bileizhen/CurrentMusicX"
+    private const val REV = "8645860ea889e6c6816216e957911ce8daa5f067"
+    private data class DownloadSource(val label: String, val base: String)
+    // Independent CDN and upstream-listed mirrors. No account cookies, no insecure TLS fallback.
+    private val sources = listOf(
+        DownloadSource("CDN 线路", "https://cdn.jsdelivr.net/gh/$REPO@$REV"),
+        DownloadSource("GitHub 原站", "https://raw.githubusercontent.com/$REPO/$REV"),
+        DownloadSource("CDN 备用", "https://fastly.jsdelivr.net/gh/$REPO@$REV"),
+        DownloadSource("流声备用线路 1", "https://gh-proxy.com/https://github.com/$REPO/raw/$REV"),
+        DownloadSource("流声备用线路 2", "https://github.tbap.top/https://github.com/$REPO/raw/$REV"),
+        DownloadSource("流声备用线路 3", "https://github.dpik.top/https://github.com/$REPO/raw/$REV")
+    )
     private data class Component(val name: String, val path: String, val size: Int)
     private val components = listOf(
         Component(ENGINE, "external/netease-original-effects/9.5.30/arm64-v8a/$ENGINE", 1_446_928),
@@ -33,8 +45,8 @@ internal object NeteaseEngineLibraries {
     )
     private val downloader = OkHttpClient.Builder()
         .followRedirects(false).followSslRedirects(false)
-        .connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS)
-        .callTimeout(90, TimeUnit.SECONDS).build()
+        .connectTimeout(7, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS)
+        .callTimeout(35, TimeUnit.SECONDS).build()
 
     @Volatile private var context: Context? = null
     @Volatile private var loaded = false
@@ -143,36 +155,63 @@ internal object NeteaseEngineLibraries {
         check(available()) { "引擎校验成功但未能加载，请重启应用后重试" }
     }
 
-    suspend fun downloadUpstream(ctx: Context, progress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun downloadUpstream(
+        ctx: Context,
+        onSource: (String) -> Unit = {},
+        progress: (Long, Long) -> Unit
+    ) = withContext(Dispatchers.IO) {
         require("arm64-v8a" in Build.SUPPORTED_ABIS) { "需要 ARM64 车机" }
         val total = components.sumOf { it.size.toLong() }
         var received = 0L
+        var preferred = 0
         progress(received, total)
         val verified = components.associate { component ->
-            val bytes = downloader.newCall(Request.Builder().url("$UPSTREAM/${component.path}").get().build())
-                .execute().use { response ->
-                    check(response.isSuccessful) { "下载失败 HTTP ${response.code}，请检查车机能否访问 GitHub" }
-                    val body = response.body ?: error("引擎下载内容为空")
-                    require(body.contentLength() < 0 || body.contentLength() == component.size.toLong()) { "文件大小不匹配" }
-                    val output = java.io.ByteArrayOutputStream(component.size)
-                    body.byteStream().use { input ->
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            require(output.size() + count <= component.size) { "下载文件过大" }
-                            output.write(buffer, 0, count)
-                            progress(received + output.size(), total)
+            var result: ByteArray? = null
+            val failures = mutableListOf<String>()
+            val order = listOf(preferred) + sources.indices.filter { it != preferred }
+            for (index in order) {
+                val source = sources[index]
+                onSource("${source.label} · 下载 ${if (component.name == ENGINE) "音效引擎" else "运行库"}")
+                progress(received, total)
+                try {
+                    val bytes = downloader.newCall(Request.Builder()
+                        .url("${source.base}/${component.path}")
+                        .header("Accept-Encoding", "identity").get().build()).execute().use { response ->
+                        check(response.isSuccessful) { "HTTP ${response.code}" }
+                        val body = response.body ?: error("下载内容为空")
+                        require(body.contentLength() < 0 || body.contentLength() == component.size.toLong()) { "文件大小不匹配" }
+                        val output = java.io.ByteArrayOutputStream(component.size)
+                        body.byteStream().use { input ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                require(output.size() + count <= component.size) { "下载文件过大" }
+                                output.write(buffer, 0, count)
+                                progress(received + output.size(), total)
+                            }
                         }
+                        output.toByteArray()
                     }
-                    output.toByteArray()
+                    require(bytes.size == component.size && digest(bytes) == hashes.getValue(component.name)) {
+                        "SHA-256 校验失败"
+                    }
+                    result = bytes
+                    preferred = index
+                    break
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (failure: Exception) {
+                    android.util.Log.w("MelodiaCarEffects", "${source.label}: ${failure.javaClass.simpleName}")
+                    failures += "${source.label}: ${failure.javaClass.simpleName}"
                 }
-            require(bytes.size == component.size && digest(bytes) == hashes.getValue(component.name)) {
-                "${component.name} 校验失败，未安装"
             }
+            val bytes = result ?: error("全部下载线路暂不可用（${failures.size} 条）。请尝试手机热点或稍后重试。")
             received += bytes.size
+            progress(received, total)
             component.name to bytes
         }
+        onSource("下载完成，正在校验并加载原版引擎")
         installVerified(ctx, verified)
     }
 

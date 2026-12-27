@@ -159,6 +159,7 @@ class SettingsPreferences(
         private val KEY_TABLET_EDGE_TO_EDGE_CARDS = booleanPreferencesKey("tablet_edge_to_edge_cards")
         // 界面缩放百分比，默认 100
         private val KEY_UI_SCALE_PERCENT = intPreferencesKey("ui_scale_percent")
+        private val KEY_PLAYER_UI_SCALE_PERCENT = intPreferencesKey("player_ui_scale_percent")
         // 主题模式与深浅两套主色，默认深色网易红
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_THEME_DARK_ACCENT = stringPreferencesKey("theme_dark_accent")
@@ -854,6 +855,17 @@ class SettingsPreferences(
     suspend fun saveUiScalePercent(percent: Int) {
         dataStore.edit { prefs ->
             prefs[KEY_UI_SCALE_PERCENT] = UiScale.normalizePercent(percent)
+        }
+    }
+
+    // Independent expanded-player scale; the mini player follows the main interface.
+    val playerUiScalePercent: Flow<Int> = dataStore.data.map { prefs ->
+        UiScale.normalizePercent(prefs[KEY_PLAYER_UI_SCALE_PERCENT] ?: UiScale.DEFAULT_PERCENT)
+    }
+
+    suspend fun savePlayerUiScalePercent(percent: Int) {
+        dataStore.edit { prefs ->
+            prefs[KEY_PLAYER_UI_SCALE_PERCENT] = UiScale.normalizePercent(percent)
         }
     }
 

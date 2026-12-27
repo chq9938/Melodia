@@ -122,7 +122,7 @@ object CarEffects {
     fun downloadEngine(ctx: Context) = runTask {
         state.update { it.copy(status = "正在下载流声仓库原版兼容引擎…", downloadProgress = 0f) }
         try {
-            NeteaseEngineLibraries.downloadUpstream(ctx) { received, total ->
+            NeteaseEngineLibraries.downloadUpstream(ctx, onSource = { line -> state.update { it.copy(status = line) } }) { received, total ->
                 state.update { it.copy(downloadProgress = (received.toDouble() / total).toFloat().coerceIn(0f, 1f)) }
             }
             state.update { it.copy(ready = true, status = "已验证并加载原版引擎") }
