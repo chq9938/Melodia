@@ -28,6 +28,7 @@
         android:maxSdkVersion="32" />
 
     <queries>
+        <package android:name="com.netease.cloudmusic" />
         <package android:name="io.github.proify.lyricon" />
         <intent>
             <action android:name="com.android.music.metachanged" />

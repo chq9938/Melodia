@@ -40,6 +40,7 @@ internal interface CarOfficialApi {
 data class CarEffectUi(
     val ready: Boolean = false,
     val busy: Boolean = false,
+    val downloadProgress: Float? = null,
     val items: List<NativeEffectTile> = emptyList(),
     val selected: String? = null,
     val status: String = "未启用原版音效"
@@ -117,6 +118,23 @@ object CarEffects {
     fun importEngine(ctx: Context, uri: Uri) = runTask {
         NeteaseEngineLibraries.importAuthorizedApk(ctx, uri)
         state.update { it.copy(ready = true, status = "已验证并加载原版引擎") }
+    }
+    fun downloadEngine(ctx: Context) = runTask {
+        state.update { it.copy(status = "正在下载流声仓库原版兼容引擎…", downloadProgress = 0f) }
+        try {
+            NeteaseEngineLibraries.downloadUpstream(ctx) { received, total ->
+                state.update { it.copy(downloadProgress = (received.toDouble() / total).toFloat().coerceIn(0f, 1f)) }
+            }
+            state.update { it.copy(ready = true, status = "已验证并加载原版引擎") }
+        } finally { state.update { it.copy(downloadProgress = null) } }
+    }
+    fun importInstalledEngine(ctx: Context) = runTask {
+        NeteaseEngineLibraries.importInstalled(ctx)
+        state.update { it.copy(ready = true, status = "已从已安装应用验证并加载原版引擎") }
+    }
+    fun importDownloadsEngine(ctx: Context) = runTask {
+        NeteaseEngineLibraries.importDownloads(ctx)
+        state.update { it.copy(ready = true, status = "已从下载目录验证并加载原版引擎") }
     }
     fun refresh() = runTask {
         val owner = account

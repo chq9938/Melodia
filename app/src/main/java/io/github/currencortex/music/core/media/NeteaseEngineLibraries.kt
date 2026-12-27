@@ -4,6 +4,10 @@ package io.github.currencortex.music.core.media
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
 import com.netease.cloudmusic.media.audiofx.effects.AudioEffects
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -13,7 +17,7 @@ import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 
-/** Local import only. Never ship or fetch a vendor binary without authorization. */
+/** User-initiated, SHA-256-pinned interoperability downloads and local authorized imports. */
 internal object NeteaseEngineLibraries {
     private const val ENGINE = "libneaudioeffects.so"
     private const val RUNTIME = "libc++_shared.so"
@@ -21,6 +25,17 @@ internal object NeteaseEngineLibraries {
         ENGINE to "3f8e2eec659080cb8e90bbfc672d327a180e4e0b6c051818e38625c5f01fcbd1",
         RUNTIME to "3e6d529147ffd66bd31fab85c8902b526abd1c06e43554ce64b97519e255e4b3"
     )
+    private const val UPSTREAM = "https://raw.githubusercontent.com/bileizhen/CurrentMusicX/8645860ea889e6c6816216e957911ce8daa5f067"
+    private data class Component(val name: String, val path: String, val size: Int)
+    private val components = listOf(
+        Component(ENGINE, "external/netease-original-effects/9.5.30/arm64-v8a/$ENGINE", 1_446_928),
+        Component(RUNTIME, "app/src/main/jniLibs/arm64-v8a/$RUNTIME", 991_912)
+    )
+    private val downloader = OkHttpClient.Builder()
+        .followRedirects(false).followSslRedirects(false)
+        .connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS).build()
+
     @Volatile private var context: Context? = null
     @Volatile private var loaded = false
     @Volatile private var attempted = false
@@ -81,28 +96,107 @@ internal object NeteaseEngineLibraries {
                     }
                 }
             } ?: error("无法读取 APK")
-            val verified = ZipFile(temp).use { zip ->
-                hashes.mapValues { (name, sha) ->
-                    val entry = zip.getEntry("lib/arm64-v8a/$name") ?: error("APK 缺少 $name")
+            installVerified(ctx, extract(listOf(temp)))
+        } finally { temp.delete() }
+    }
+
+    /** Only the exact known ARM64 binaries are accepted, regardless of import source. */
+    private fun extract(apks: List<File>): Map<String, ByteArray> {
+        val found = mutableMapOf<String, ByteArray>()
+        for (apk in apks) {
+            if (!apk.isFile) continue
+            ZipFile(apk).use { zip ->
+                for ((name, sha) in hashes) {
+                    if (name in found) continue
+                    val entry = zip.getEntry("lib/arm64-v8a/$name") ?: continue
                     val bytes = zip.getInputStream(entry).use { readBounded(it, 16_777_216) }
-                    require(digest(bytes) == sha) { "不是已验证的兼容 9.5.30 原版引擎：$name" }
-                    bytes
+                    if (digest(bytes) == sha) found[name] = bytes
                 }
             }
-            synchronized(this@NeteaseEngineLibraries) {
-                if (!loaded) {
-                    val dir = folder(ctx)
-                    verified.forEach { (name, bytes) ->
-                        val file = File(dir, name)
-                        val staged = File(dir, "$name.tmp")
+        }
+        require(found.keys.containsAll(hashes.keys)) { "未找到校验通过的网易云 9.5.30 ARM64 引擎" }
+        return found
+    }
+
+    private fun installVerified(ctx: Context, verified: Map<String, ByteArray>) {
+        configure(ctx)
+        require("arm64-v8a" in Build.SUPPORTED_ABIS) { "需要 ARM64 车机" }
+        hashes.forEach { (name, sha) ->
+            require(verified[name]?.let { digest(it) == sha } == true) { "$name SHA-256 校验失败" }
+        }
+        synchronized(this) {
+            if (!loaded) {
+                check(!attempted) { "上次引擎加载失败，请重启应用后重试" }
+                val dir = folder(ctx)
+                verified.forEach { (name, bytes) ->
+                    val file = File(dir, name)
+                    val staged = File(dir, "$name.tmp")
+                    try {
                         staged.delete()
                         staged.writeBytes(bytes)
                         check(staged.setReadOnly())
                         check(staged.renameTo(file)) { "引擎文件安装失败" }
-                    }
+                    } finally { staged.delete() }
                 }
             }
-            check(available()) { "引擎暂未成功加载；请重启应用后重试" }
-        } finally { temp.delete() }
+        }
+        check(available()) { "引擎校验成功但未能加载，请重启应用后重试" }
+    }
+
+    suspend fun downloadUpstream(ctx: Context, progress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {
+        require("arm64-v8a" in Build.SUPPORTED_ABIS) { "需要 ARM64 车机" }
+        val total = components.sumOf { it.size.toLong() }
+        var received = 0L
+        progress(received, total)
+        val verified = components.associate { component ->
+            val bytes = downloader.newCall(Request.Builder().url("$UPSTREAM/${component.path}").get().build())
+                .execute().use { response ->
+                    check(response.isSuccessful) { "下载失败 HTTP ${response.code}，请检查车机能否访问 GitHub" }
+                    val body = response.body ?: error("引擎下载内容为空")
+                    require(body.contentLength() < 0 || body.contentLength() == component.size.toLong()) { "文件大小不匹配" }
+                    val output = java.io.ByteArrayOutputStream(component.size)
+                    body.byteStream().use { input ->
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            require(output.size() + count <= component.size) { "下载文件过大" }
+                            output.write(buffer, 0, count)
+                            progress(received + output.size(), total)
+                        }
+                    }
+                    output.toByteArray()
+                }
+            require(bytes.size == component.size && digest(bytes) == hashes.getValue(component.name)) {
+                "${component.name} 校验失败，未安装"
+            }
+            received += bytes.size
+            component.name to bytes
+        }
+        installVerified(ctx, verified)
+    }
+
+    suspend fun importInstalled(ctx: Context) = withContext(Dispatchers.IO) {
+        val info = try { ctx.packageManager.getApplicationInfo("com.netease.cloudmusic", 0) }
+        catch (_: Exception) { error("未检测到网易云音乐，请使用在线下载") }
+        val files = (listOfNotNull(info.sourceDir) + info.splitSourceDirs.orEmpty()).distinct().map(::File)
+        installVerified(ctx, extract(files))
+    }
+
+    @Suppress("DEPRECATION")
+    suspend fun importDownloads(ctx: Context) = withContext(Dispatchers.IO) {
+        val dirs = listOfNotNull(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        )
+        val candidates = dirs.flatMap { dir ->
+            dir.listFiles { file -> file.isFile && file.extension.equals("apk", ignoreCase = true) }.orEmpty().toList()
+        }.distinct().sortedByDescending { it.lastModified() }.take(50)
+        for (apk in candidates) {
+            val verified = try { extract(listOf(apk)) } catch (_: Exception) { continue }
+            installVerified(ctx, verified)
+            return@withContext
+        }
+        error("下载目录没有可读取的兼容 APK；请使用在线下载（部分车机不允许读取公共目录）")
     }
 }

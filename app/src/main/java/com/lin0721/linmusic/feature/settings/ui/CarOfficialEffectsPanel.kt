@@ -20,6 +20,7 @@ internal fun CarOfficialEffectsPanel() {
     val state by CarEffects.ui.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf(false) }
     var consent by remember { mutableStateOf(false) }
+    var alternatives by remember { mutableStateOf(false) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { CarEffects.importEngine(context, it) }
     }
@@ -28,10 +29,21 @@ internal fun CarOfficialEffectsPanel() {
             Text("原版音效 · 车机增强", style = MaterialTheme.typography.titleLarge)
             Text(state.selected ?: "原声", style = MaterialTheme.typography.titleMedium)
             Text(state.status, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(if (state.ready) "兼容 ARM64 原版引擎已加载" else "需要获授权的兼容 9.5.30 ARM64 引擎")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { consent = true }, enabled = !state.busy) { Text("导入引擎") }
-                Button(onClick = { opened = true; CarEffects.refresh() }, enabled = !state.busy) { Text("官方精选音效") }
+            Text(if (state.ready) "兼容 ARM64 原版引擎已加载" else "首次使用需要下载兼容引擎，无需安装其他 APK")
+            state.downloadProgress?.let { progress ->
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                Text("${(progress * 100).toInt()}%")
+            }
+            if (!state.ready) {
+                Button(onClick = { consent = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("在线下载音效引擎 · 约 2.4 MB")
+                }
+                OutlinedButton(onClick = { alternatives = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("其他导入方式")
+                }
+            }
+            Button(onClick = { opened = true; CarEffects.refresh() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                Text("官方精选音效")
             }
             OutlinedButton(onClick = { CarEffects.disable() }, enabled = !state.busy) { Text("原声 / 关闭音效") }
             Text("音效直接处理解码 PCM；会员音效需验证网易云账号权益。", style = MaterialTheme.typography.bodySmall)
@@ -39,10 +51,31 @@ internal fun CarOfficialEffectsPanel() {
     }
     if (consent) AlertDialog(
         onDismissRequest = { consent = false },
-        title = { Text("导入授权引擎") },
-        text = { Text("仅选择你有权使用的兼容网易云 9.5.30 ARM64 APK。原版库不随本应用分发，将验证文件 SHA-256。") },
-        confirmButton = { TextButton(onClick = { consent = false; importer.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "application/zip", "*/*")) }) { Text("选择 APK") } },
+        title = { Text("下载兼容原版引擎") },
+        text = { Text("从流声音乐 CurrentMusicX 的公开 GitHub 仓库下载两个固定版本 ARM64 库（约 2.4 MB），校验 SHA-256 后直接加载，不安装 APK。请仅在有权使用这些资源时继续。网易云会员音效仍需账号实际权益。") },
+        confirmButton = { TextButton(onClick = { consent = false; CarEffects.downloadEngine(context) }) { Text("同意并下载") } },
         dismissButton = { TextButton(onClick = { consent = false }) { Text("取消") } }
+    )
+    if (alternatives) AlertDialog(
+        onDismissRequest = { alternatives = false },
+        title = { Text("导入兼容引擎") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("仅导入你有权使用的网易云 9.5.30 ARM64 引擎。所有来源均验证 SHA-256。")
+                OutlinedButton(onClick = { alternatives = false; CarEffects.importInstalledEngine(context) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("检测已安装的网易云音乐")
+                }
+                OutlinedButton(onClick = { alternatives = false; CarEffects.importDownloadsEngine(context) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("自动查找下载目录")
+                }
+                OutlinedButton(onClick = {
+                    alternatives = false
+                    try { importer.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "application/zip", "*/*")) }
+                    catch (_: android.content.ActivityNotFoundException) { consent = true }
+                }, modifier = Modifier.fillMaxWidth()) { Text("手动选择 APK") }
+            }
+        },
+        confirmButton = { TextButton(onClick = { alternatives = false }) { Text("关闭") } }
     )
     if (opened) AlertDialog(
         onDismissRequest = { opened = false },
