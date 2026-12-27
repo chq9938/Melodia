@@ -7,6 +7,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lin0721.linmusic.core.preferences.PlayerPanelSizing
+import com.lin0721.linmusic.core.preferences.UiScale
+import com.lin0721.linmusic.feature.player.ui.LocalAppliedMainUiScale
 
 // 平板适配断点：按可用宽度分两档（见平板适配设计文档第 4 节）
 enum class MelodiaWindowSizeClass {
@@ -18,7 +21,7 @@ private const val EXPANDED_MIN_WIDTH_DP = 600
 
 @Composable
 fun rememberMelodiaWindowSizeClass(): MelodiaWindowSizeClass {
-    val widthDp = LocalConfiguration.current.screenWidthDp
+    val widthDp = LocalConfiguration.current.screenWidthDp * UiScale.toFactor(LocalAppliedMainUiScale.current)
     return remember(widthDp) {
         if (widthDp >= EXPANDED_MIN_WIDTH_DP) {
             MelodiaWindowSizeClass.Expanded
@@ -70,7 +73,7 @@ fun rememberMelodiaGridColumns(
 }
 
 // 平板常驻播放面板宽度：竖屏 380dp / 横屏 440dp。
-// 收起态的迷你播放条与展开态的面板共用同一宽度，两者上下贴齐
+// 100% 时的基准宽度；展开态可独立调节，迷你条保留默认宽度。
 private val PlayerPanelWidthPortrait = 380.dp
 private val PlayerPanelWidthLandscape = 440.dp
 
@@ -78,12 +81,16 @@ private val PlayerPanelWidthLandscape = 440.dp
 val LocalMelodiaPlayerPanelAtStart = compositionLocalOf { false }
 
 @Composable
-fun rememberMelodiaPlayerPanelWidth(): Dp {
-    return if (rememberMelodiaOrientationClass() == MelodiaOrientationClass.Landscape) {
+fun rememberMelodiaPlayerPanelWidth(percent: Int = PlayerPanelSizing.DEFAULT_PERCENT): Dp {
+    val base = if (rememberMelodiaOrientationClass() == MelodiaOrientationClass.Landscape) {
         PlayerPanelWidthLandscape
     } else {
         PlayerPanelWidthPortrait
     }
+    return PlayerPanelSizing.widthInHostDp(
+        base.value, LocalConfiguration.current.screenWidthDp.toFloat(),
+        LocalAppliedMainUiScale.current, percent
+    ).dp
 }
 
 // 播放面板让位后按内容区剩余宽度重新判定断点并覆盖下发，页面密度跟着内容区实际宽度走。
@@ -94,12 +101,11 @@ fun ProvideMelodiaContentSizeClass(
     reservedWidth: Dp,
     content: @Composable () -> Unit
 ) {
-    val windowSizeClass = LocalMelodiaWindowSizeClass.current
     val orientationClass = LocalMelodiaOrientationClass.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val isReserved = reservedWidth > 0.dp
     val contentSizeClass = when {
-        !isReserved -> windowSizeClass
+        !isReserved -> if (screenWidthDp >= EXPANDED_MIN_WIDTH_DP) MelodiaWindowSizeClass.Expanded else MelodiaWindowSizeClass.Compact
         screenWidthDp - reservedWidth.value >= EXPANDED_MIN_WIDTH_DP -> MelodiaWindowSizeClass.Expanded
         else -> MelodiaWindowSizeClass.Compact
     }

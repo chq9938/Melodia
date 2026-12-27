@@ -4,6 +4,13 @@ package com.lin0721.linmusic.feature.settings.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -103,33 +110,63 @@ internal fun CarOfficialEffectsPanel() {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(state.status)
+                state.selected?.let { Text("当前音效：$it", style = MaterialTheme.typography.labelMedium) }
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(state.items, key = { it.id }) { effect ->
-                        val selected = state.selected == effect.name
-                        OutlinedButton(onClick = { CarEffects.select(effect.id) },
+                        val isSelected = state.selectedId == effect.id
+                        val accent = Color(0xFFE34A50)
+                        val surface = MaterialTheme.colorScheme.surface
+                        val onSurface = MaterialTheme.colorScheme.onSurface
+                        val selectedBackground = accent.copy(alpha = 0.15f)
+                        val cardShape = RoundedCornerShape(16.dp)
+                        OutlinedButton(
+                            onClick = { CarEffects.select(effect.id) },
                             enabled = state.ready && !state.busy && !effect.smart,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp)) {
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp)
+                                .semantics { selected = isSelected },
+                            shape = cardShape,
+                            border = BorderStroke(
+                                if (isSelected) 2.dp else 1.dp,
+                                if (isSelected) accent else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (isSelected) selectedBackground else surface,
+                                contentColor = onSurface,
+                                disabledContainerColor = if (isSelected) selectedBackground else surface,
+                                disabledContentColor = onSurface.copy(alpha = 0.7f)
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                        ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                CarEffectThumbnail(effect, Modifier.size(64.dp))
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                CarEffectThumbnail(effect, Modifier.size(56.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(effect.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (effect.description.isNotBlank()) Text(effect.description, style = MaterialTheme.typography.bodySmall,
+                                    Row(verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(effect.name, style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isSelected) accent else onSurface,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false))
+                                        CarMembershipBadge(effect.membership)
+                                    }
+                                    if (effect.description.isNotBlank()) Text(effect.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    if (effect.membership in 3..4) Text("需会员权益", style = MaterialTheme.typography.labelSmall)
                                     if (effect.smart) Text("此版本暂不支持智能音效", style = MaterialTheme.typography.labelSmall)
-                                    if (selected) Text("当前音效", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                                 }
+                                CarEffectSelectionMark(isSelected, accent)
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { opened = false }) { Text("完成") } },
+        confirmButton = {
+            TextButton(onClick = { opened = false }) { Text("完成") }
+        },
         dismissButton = { TextButton(onClick = { CarEffects.refresh() }, enabled = !state.busy) { Text("刷新") } }
     )
 }
@@ -141,15 +178,15 @@ internal fun CarOfficialEffectsPanel() {
 private fun CarEffectThumbnail(effect: NativeEffectTile, modifier: Modifier = Modifier) {
     val url = effect.image(isSystemInDarkTheme())
     if (url.isBlank()) {
-        CarEffectArt(effect.id, modifier)
+        CarEffectArt(effect.id xor effect.name.hashCode().toLong(), modifier)
     } else {
         SubcomposeAsyncImage(
             model = url,
             contentDescription = null,
             modifier = modifier.clip(RoundedCornerShape(12.dp)),
             contentScale = ContentScale.Crop,
-            loading = { CarEffectArt(effect.id, Modifier.fillMaxSize()) },
-            error = { CarEffectArt(effect.id, Modifier.fillMaxSize()) }
+            loading = { CarEffectArt(effect.id xor effect.name.hashCode().toLong(), Modifier.fillMaxSize()) },
+            error = { CarEffectArt(effect.id xor effect.name.hashCode().toLong(), Modifier.fillMaxSize()) }
         )
     }
 }
@@ -177,6 +214,58 @@ private fun CarEffectArt(seed: Long, modifier: Modifier = Modifier) {
                 if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
             drawPath(path, color = palette[2].copy(alpha = 0.27f + band * 0.11f), style = Stroke(width = 1.4.dp.toPx()))
+        }
+    }
+}
+
+
+/** Catalog type 3 = VIP, 4 = SVIP (as verified against CurrentMusicX). Unknown types are not guessed. */
+@Composable
+private fun CarMembershipBadge(membership: Int) {
+    if (membership != 3 && membership != 4) return
+    val gold = membership == 4
+    val label = if (gold) "SVIP" else "VIP"
+    val textColor = if (gold) Color(0xFFF0D8A6) else Color(0xFFEEE1E3)
+    Row(
+        modifier = Modifier.clip(CircleShape)
+            .background(if (gold) Color(0xFF3D322B) else Color(0xFF403335))
+            .padding(start = 2.dp, end = 5.dp, top = 1.dp, bottom = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        // Original small vinyl illustration, with gold disc for SVIP and dark disc for VIP.
+        Canvas(Modifier.size(15.dp)) {
+            val r = size.minDimension / 2f
+            drawCircle(brush = Brush.linearGradient(if (gold)
+                listOf(Color(0xFFFFE6A6), Color(0xFFAD7D31), Color(0xFFF2D39A))
+                else listOf(Color(0xFF535258), Color(0xFF242429), Color(0xFF424047))), radius = r)
+            val groove = if (gold) Color(0xFFA77D42) else Color(0xFF69666B)
+            drawCircle(groove, r * 0.79f, style = Stroke(0.6.dp.toPx()))
+            drawCircle(groove, r * 0.58f, style = Stroke(0.5.dp.toPx()))
+            drawCircle(Color(0xFF1E1B1D), r * 0.40f)
+            drawCircle(if (gold) Color(0xFFDAA84B) else Color(0xFFE04E5C), r * 0.29f)
+            drawCircle(Color(0xFF202024), r * 0.09f)
+        }
+        Text(label, color = textColor, fontSize = 10.sp,
+            fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun CarEffectSelectionMark(active: Boolean, accent: Color) {
+    val outline = MaterialTheme.colorScheme.outline
+    Canvas(Modifier.size(25.dp)) {
+        val radius = size.minDimension / 2f - 1.dp.toPx()
+        if (active) {
+            drawCircle(accent, radius)
+            val check = Path().apply {
+                moveTo(size.width * 0.27f, size.height * 0.50f)
+                lineTo(size.width * 0.43f, size.height * 0.66f)
+                lineTo(size.width * 0.74f, size.height * 0.34f)
+            }
+            drawPath(check, Color.White, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        } else {
+            drawCircle(outline, radius, style = Stroke(1.dp.toPx()))
         }
     }
 }

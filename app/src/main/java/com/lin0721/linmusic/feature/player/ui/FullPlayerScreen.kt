@@ -184,12 +184,11 @@ fun FullPlayerScreen(
     onLyricsControlsVisibilityChange: (Boolean) -> Unit = {}
 ) {
     val mainScale = LocalAppliedMainUiScale.current
-    val playerScale by koinInject<SettingsPreferences>().playerUiScalePercent
-        .collectAsStateWithLifecycle(initialValue = UiScale.DEFAULT_PERCENT)
     val hostDensity = LocalDensity.current
-    val relativeScale = UiScale.toFactor(playerScale) / UiScale.toFactor(mainScale)
+    // The player uses normal density regardless of the main interface or the dock-width slider.
+    val relativeScale = 1f / UiScale.toFactor(mainScale)
     val playerDensity = Density(hostDensity.density * relativeScale, hostDensity.fontScale)
-    // Preserve the physical width supplied by the host; only player content gets a new density.
+    // Convert host dimensions to normal-density dp without changing their physical width.
     val playerContentWidth = if (contentMaxWidth.isSpecified) contentMaxWidth / relativeScale else contentMaxWidth
     val playerFullscreenWidth = if (fullscreenContentWidth.isSpecified) fullscreenContentWidth / relativeScale else fullscreenContentWidth
 

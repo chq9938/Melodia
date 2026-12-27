@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.Dp
 import com.lin0721.linmusic.core.player.NowPlaying
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaNavigationBarConsumed
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarConsumed
-import com.lin0721.linmusic.core.ui.theme.rememberMelodiaPlayerPanelWidth
 
 // Expanded 断点下的播放器展开态：默认铺在固定宽度的常驻侧栏卡片里与内容区左右并排，
 // 也可切换为铺满全屏的卡片（容器结构见 MelodiaApp.kt）。内容原样复用 FullPlayerScreen，onClose/onDragClose
@@ -22,6 +21,7 @@ import com.lin0721.linmusic.core.ui.theme.rememberMelodiaPlayerPanelWidth
 // 卡片顶部已避开状态栏；底部仅在未延伸至手势条时避开导航栏
 @Composable
 fun PlayerDockPanel(
+    panelWidth: Dp,
     currentTrack: NowPlaying?,
     isPlaying: Boolean,
     currentPositionProvider: () -> Long,
@@ -51,7 +51,6 @@ fun PlayerDockPanel(
 ) {
     if (currentTrack == null) return
 
-    val panelWidth = rememberMelodiaPlayerPanelWidth()
     val consumedInsets = if (edgeToEdgeCards) {
         WindowInsets.statusBars
     } else {

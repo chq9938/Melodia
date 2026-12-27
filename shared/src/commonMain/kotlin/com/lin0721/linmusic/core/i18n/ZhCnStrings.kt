@@ -381,8 +381,8 @@ object ZhCnStrings : MelodiaStrings {
         override val uiScaleSubtitle = "整体缩放界面，松手后生效，界面会重新加载一次"
         override val mainUiScaleTitle = "主界面缩放"
         override val mainUiScaleSubtitle = "首页、歌单、设置和底栏，松手后重新加载界面"
-        override val playerUiScaleTitle = "播放器缩放"
-        override val playerUiScaleSubtitle = "独立调整展开播放器的文字和控件，松手后生效"
+        override val playerUiScaleTitle = "播放器大小"
+        override val playerUiScaleSubtitle = "调整横屏播放器面板宽度，内容自适应，松手后生效"
         override val uiAnimationsTitle = "界面过渡动画"
         override val uiAnimationsSubtitle = "关闭后切页、面板展开收起等直接切换，不影响歌词滚动"
         override val predictiveBackTitle = "预见式返回动画（测试）"
@@ -533,7 +533,7 @@ object ZhCnStrings : MelodiaStrings {
             SettingsSearchEntryText("appearance_skin", "APPEARANCE", 0, "皮肤", "主题包 换肤"),
             SettingsSearchEntryText("appearance_font", "APPEARANCE", 0, "字体", "字体 导入 全局 标题 歌词 数字"),
             SettingsSearchEntryText("appearance_ui_scale", "APPEARANCE", 0, "主界面缩放", "界面缩放 字体大小 显示大小"),
-            SettingsSearchEntryText("appearance_player_ui_scale", "APPEARANCE", 0, "播放器缩放", "播放面板 缩放 文字 控件"),
+            SettingsSearchEntryText("appearance_player_ui_scale", "APPEARANCE", 0, "播放器大小", "播放器缩放 播放面板 宽度 分栏"),
             SettingsSearchEntryText("appearance_ui_animations", "APPEARANCE", 0, "界面过渡动画", "动画 切页"),
             SettingsSearchEntryText("appearance_predictive_back", "APPEARANCE", 0, "预见式返回动画（测试）", "返回 手势 预览 动画 测试"),
             SettingsSearchEntryText("appearance_track_index", "APPEARANCE", 0, "歌单显示序号", "编号 列表"),

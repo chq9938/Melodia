@@ -24,6 +24,7 @@ import com.lin0721.linmusic.core.i18n.AppLanguage
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.preferences.UiScale
+import com.lin0721.linmusic.core.preferences.PlayerPanelSizing
 import com.lin0721.linmusic.core.ui.components.localizedTitle
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.feature.player.ui.LyricCapsuleSlider
@@ -51,7 +52,7 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
     val sidePlayerPinned by viewModel.sidePlayerPinned.collectAsStateWithLifecycle()
     val sidePlayerPosition by viewModel.sidePlayerPosition.collectAsStateWithLifecycle()
     val uiScalePercent by viewModel.uiScalePercent.collectAsStateWithLifecycle()
-    val playerUiScalePercent by viewModel.playerUiScalePercent.collectAsStateWithLifecycle()
+    val playerPanelSizePercent by viewModel.playerPanelSizePercent.collectAsStateWithLifecycle()
     val themeSettings by viewModel.themeSettings.collectAsStateWithLifecycle()
     val uiAnimationsEnabled by viewModel.uiAnimationsEnabled.collectAsStateWithLifecycle()
     val playlistTrackIndexEnabled by viewModel.playlistTrackIndexEnabled.collectAsStateWithLifecycle()
@@ -130,8 +131,10 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
                     CarScaleSetting(
                         title = settingsStrings.playerUiScaleTitle,
                         subtitle = settingsStrings.playerUiScaleSubtitle,
-                        percent = playerUiScalePercent,
-                        onCommit = viewModel::updatePlayerUiScalePercent
+                        percent = playerPanelSizePercent,
+                        minPercent = PlayerPanelSizing.MIN_PERCENT,
+                        maxPercent = PlayerPanelSizing.MAX_PERCENT,
+                        onCommit = viewModel::updatePlayerPanelSizePercent
                     )
                     HorizontalDivider(color = MelodiaColors.Divider)
                     SettingsSwitchRow(
@@ -443,7 +446,11 @@ internal fun OptionPickerSheet(
 
 
 @Composable
-private fun CarScaleSetting(title: String, subtitle: String, percent: Int, onCommit: (Int) -> Unit) {
+private fun CarScaleSetting(
+    title: String, subtitle: String, percent: Int,
+    minPercent: Int = UiScale.MIN_PERCENT, maxPercent: Int = UiScale.MAX_PERCENT,
+    onCommit: (Int) -> Unit
+) {
     var pendingPercent by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(percent) { pendingPercent = null }
     val displayPercent = pendingPercent ?: percent
@@ -459,9 +466,9 @@ private fun CarScaleSetting(title: String, subtitle: String, percent: Int, onCom
         LyricCapsuleSlider(
             value = displayPercent,
             onValueChange = { pendingPercent = it },
-            valueRange = UiScale.MIN_PERCENT.toFloat()..UiScale.MAX_PERCENT.toFloat(),
-            startLabel = "${UiScale.MIN_PERCENT}%",
-            endLabel = "${UiScale.MAX_PERCENT}%",
+            valueRange = minPercent.toFloat()..maxPercent.toFloat(),
+            startLabel = "$minPercent%",
+            endLabel = "$maxPercent%",
             onValueChangeFinished = {
                 pendingPercent?.let(onCommit)
                 if (pendingPercent == percent) pendingPercent = null

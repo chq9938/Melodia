@@ -388,8 +388,8 @@ object EnStrings : MelodiaStrings {
         override val uiScaleSubtitle = "Scale the interface globally. Applies on release and reloads the UI."
         override val mainUiScaleTitle = "Main Interface Scale"
         override val mainUiScaleSubtitle = "Home, playlists, settings and bottom bar. Reloads on release."
-        override val playerUiScaleTitle = "Player Scale"
-        override val playerUiScaleSubtitle = "Independently resize expanded player text and controls. Applies on release."
+        override val playerUiScaleTitle = "Player Panel Size"
+        override val playerUiScaleSubtitle = "Resize the docked player panel width. Content adapts automatically; applies on release."
         override val uiAnimationsTitle = "UI Animations"
         override val uiAnimationsSubtitle = "Disable page and panel transitions; lyric scrolling stays smooth"
         override val predictiveBackTitle = "Predictive Back (Experimental)"
@@ -540,7 +540,7 @@ object EnStrings : MelodiaStrings {
             SettingsSearchEntryText("appearance_skin", "APPEARANCE", 0, "Skins", "theme package skin"),
             SettingsSearchEntryText("appearance_font", "APPEARANCE", 0, "Fonts", "font import global title lyrics numbers"),
             SettingsSearchEntryText("appearance_ui_scale", "APPEARANCE", 0, "Main Interface Scale", "UI scale display size zoom"),
-            SettingsSearchEntryText("appearance_player_ui_scale", "APPEARANCE", 0, "Player Scale", "player panel text controls zoom"),
+            SettingsSearchEntryText("appearance_player_ui_scale", "APPEARANCE", 0, "Player Panel Size", "player scale panel width split view"),
             SettingsSearchEntryText("appearance_ui_animations", "APPEARANCE", 0, "UI Animations", "motion transition"),
             SettingsSearchEntryText("appearance_predictive_back", "APPEARANCE", 0, "Predictive Back (Experimental)", "back gesture preview animation"),
             SettingsSearchEntryText("appearance_track_index", "APPEARANCE", 0, "Show Track Numbers", "index number list"),

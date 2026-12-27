@@ -243,7 +243,7 @@ class SettingsViewModel(
     val tabletEdgeToEdgeCards = settingsPreferences.tabletEdgeToEdgeCards.asState(false)
 
     val uiScalePercent = settingsPreferences.uiScalePercent.asState(UiScale.DEFAULT_PERCENT)
-    val playerUiScalePercent = settingsPreferences.playerUiScalePercent.asState(UiScale.DEFAULT_PERCENT)
+    val playerPanelSizePercent = settingsPreferences.playerPanelSizePercent.asState(com.lin0721.linmusic.core.preferences.PlayerPanelSizing.DEFAULT_PERCENT)
     val themeSettings = settingsPreferences.themeSettings.asState(ThemeSettings())
     val appLanguage: StateFlow<AppLanguage> = settingsPreferences.appLanguage.asState(AppLanguage.SYSTEM)
 
@@ -605,7 +605,7 @@ class SettingsViewModel(
     fun updateTabletEdgeToEdgeCards(enabled: Boolean) = launchSave { settingsPreferences.saveTabletEdgeToEdgeCards(enabled) }
 
     fun updateUiScalePercent(percent: Int) = launchSave { settingsPreferences.saveUiScalePercent(percent) }
-    fun updatePlayerUiScalePercent(percent: Int) = launchSave { settingsPreferences.savePlayerUiScalePercent(percent) }
+    fun updatePlayerPanelSizePercent(percent: Int) = launchSave { settingsPreferences.savePlayerPanelSizePercent(percent) }
 
     fun updateThemeMode(mode: ThemeMode) = launchSave { settingsPreferences.saveThemeMode(mode) }
 

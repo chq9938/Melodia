@@ -493,7 +493,7 @@ fun MelodiaApp() {
     val orientationClass = rememberMelodiaOrientationClass()
     // Expanded 断点下播放器是否展开为常驻侧栏面板；与手机端 playerSheet 完全独立的状态机。
     // 面板在任意页面都保持展开态（不局限于 Tab 根页面）
-    var isPanelExpanded by remember { mutableStateOf(false) }
+    var isPanelExpanded by rememberSaveable { mutableStateOf(false) }
     // 宽屏下是否用侧栏面板承载播放页；否则与手机一样走底部上滑的全屏播放页
     val usePanel = windowSizeClass == MelodiaWindowSizeClass.Expanded && when (playerPageMode) {
         SettingsPreferences.PLAYER_PAGE_MODE_FULLSCREEN -> false
@@ -631,7 +631,10 @@ fun MelodiaApp() {
         }
     }
 
-    val panelWidth = rememberMelodiaPlayerPanelWidth()
+    val playerPanelSizePercent by settingsPreferences.playerPanelSizePercent.collectAsStateWithLifecycle(
+        initialValue = com.lin0721.linmusic.core.preferences.PlayerPanelSizing.DEFAULT_PERCENT
+    )
+    val panelWidth = rememberMelodiaPlayerPanelWidth(playerPanelSizePercent)
     // 主页面内容层的实际宽度，用于算出播放面板铺满全屏时的卡片宽度
     var contentLayerWidth by remember { mutableStateOf(0.dp) }
     // 原始系统栏高度，双卡片模式下两张卡片据此避让；此处在任何 consumeWindowInsets 之外，读到的是完整值
@@ -1383,6 +1386,7 @@ fun MelodiaApp() {
                         }
                 ) {
                     PlayerDockPanel(
+                        panelWidth = panelWidth,
                         currentTrack = currentTrack,
                         isPlaying = isPlaying,
                         currentPositionProvider = currentPositionProvider,

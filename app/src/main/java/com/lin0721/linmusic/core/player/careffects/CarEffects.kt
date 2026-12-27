@@ -43,6 +43,7 @@ data class CarEffectUi(
     val downloadProgress: Float? = null,
     val items: List<NativeEffectTile> = emptyList(),
     val selected: String? = null,
+    val selectedId: Long? = null,
     val status: String = "未启用原版音效"
 )
 
@@ -75,7 +76,7 @@ object CarEffects {
                 account = next
                 if (!first && (previous?.uid != next?.uid || previous?.cookies != next?.cookies)) {
                     active = null
-                    state.update { it.copy(selected = null, status = "账户已变化，请重新选择音效") }
+                    state.update { it.copy(selected = null, selectedId = null, status = "账户已变化，请重新选择音效") }
                     prefs.edit().remove("selected_id").apply()
                 }
                 if (first) {
@@ -93,7 +94,7 @@ object CarEffects {
         val a = active ?: return null
         if (a.uid != null && (account?.uid != a.uid || a.expiry <= System.currentTimeMillis())) {
             active = null
-            state.update { it.copy(selected = null, status = "会员授权已失效，恢复原声") }
+            state.update { it.copy(selected = null, selectedId = null, status = "会员授权已失效，恢复原声") }
             return null
         }
         return a.preset
@@ -104,7 +105,7 @@ object CarEffects {
     internal fun failure(preset: NeteaseOriginalPreset?, message: String) {
         if (active?.preset === preset) {
             active = null
-            state.update { it.copy(selected = null, status = message) }
+            state.update { it.copy(selected = null, selectedId = null, status = message) }
         }
     }
 
@@ -112,7 +113,7 @@ object CarEffects {
         scope.launch { mutex.withLock {
             active = null
             prefs.edit().remove("selected_id").apply()
-            state.update { it.copy(selected = null, status = "已恢复原声") }
+            state.update { it.copy(selected = null, selectedId = null, status = "已恢复原声") }
         } }
     }
     fun importEngine(ctx: Context, uri: Uri) = runTask {
@@ -195,7 +196,7 @@ object CarEffects {
         active = Active(NeteaseOriginalPreset(id, effect.name, decoded.type, decoded.bytes),
             if (effect.legacyMemberOriginal) owner?.uid else null, expires)
         prefs.edit().putLong("selected_id", id).apply()
-        state.update { it.copy(selected = effect.name, status = "参数已验证，播放后生效") }
+        state.update { it.copy(selected = effect.name, selectedId = id, status = "参数已验证，播放后生效") }
     }
 
     private fun runTask(block: suspend () -> Unit) { scope.launch { task(block) } }
