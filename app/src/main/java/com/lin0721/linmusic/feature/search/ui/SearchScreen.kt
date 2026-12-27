@@ -42,7 +42,6 @@ import com.lin0721.linmusic.core.ui.components.ArtistPickerEntry
 import com.lin0721.linmusic.core.ui.components.ArtistPickerSheet
 import com.lin0721.linmusic.core.ui.components.LoginBottomSheet
 import com.lin0721.linmusic.core.ui.components.PlaylistCollectSheet
-import com.lin0721.linmusic.core.ui.components.CollectPromptEffect
 import com.lin0721.linmusic.core.ui.components.rememberShowLikedBadge
 import com.lin0721.linmusic.core.ui.components.ToastManager
 import com.lin0721.linmusic.core.ui.components.WebViewLoginScreen
@@ -139,10 +138,6 @@ fun SearchScreen(
     var externalOptionsTrack by remember { mutableStateOf<ExternalTrack?>(null) }
     var artistPickerEntries by remember { mutableStateOf<List<ArtistPickerEntry>>(emptyList()) }
     var collectSongId by remember { mutableStateOf<Long?>(null) }
-    CollectPromptEffect(viewModel.collectPromptEvent) { songId ->
-        collectSongId = songId
-        viewModel.prepareCollectDialog(songId)
-    }
     val showLikedBadge = rememberShowLikedBadge()
     var showLoginSheet by remember { mutableStateOf(false) }
     var showWebViewLogin by remember { mutableStateOf(false) }
@@ -397,11 +392,8 @@ fun SearchScreen(
                             onLoadMoreExternal = viewModel::loadMoreExternal,
                             onRetry = viewModel::retrySearch,
                             onRetryExternal = viewModel::retryExternal,
-                            onLikeClick = { songId ->
-                                collectSongId = songId
-                                viewModel.prepareCollectDialog(songId)
-                            },
-                            onQuickLike = viewModel::quickLike,
+                            onLikeClick = { songId -> viewModel.toggleLikeSong(songId, false) },
+                            onQuickLike = { songId -> viewModel.toggleLikeSong(songId, true) },
                             showLikedBadge = showLikedBadge,
                             onOpenMoreOptions = { track -> optionsTrack = track },
                             enabledPlatforms = enabledPlatforms,

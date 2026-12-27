@@ -523,6 +523,29 @@ class HomeViewModel(
         }
     }
 
+    // 迷你播放条直接切换喜欢，不发送歌单选择事件。
+    fun setSongLiked(songId: Long, like: Boolean) {
+        if (songId == -1L || songId == 0L) return
+        val item = playerManager.currentQueueItem.value?.takeIf { it.songId == songId }
+        viewModelScope.launch {
+            val flow = if (item != null) {
+                songLikeRepository.likeTrack(
+                    trackId = item.effectiveTrackId,
+                    like = like,
+                    title = item.title,
+                    kugouMeta = item.kugouMeta,
+                    legacyExternalId = songId,
+                    track = item.toUnifiedTrack()
+                )
+            } else {
+                songLikeRepository.likeSong(songId, like)
+            }
+            flow.collect { result ->
+                result.onFailure { _toastEvent.emit(it.toUserMessage(resourceProvider)) }
+            }
+        }
+    }
+
     fun prepareCollectDialog(songId: Long) {
         viewModelScope.launch {
             songCollectDelegate.prepare(songId, songLikeRepository.likedSongIds.value) { _toastEvent.emit(it) }

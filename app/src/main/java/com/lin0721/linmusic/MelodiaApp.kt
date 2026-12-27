@@ -83,7 +83,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lin0721.linmusic.core.ui.components.CollectPromptEffect
 import com.lin0721.linmusic.core.ui.components.CoverPreviewOverlay
 import com.lin0721.linmusic.core.ui.components.CoverPreviewState
 import com.lin0721.linmusic.core.platform.PlatformCapabilities
@@ -91,7 +90,6 @@ import com.lin0721.linmusic.core.platform.hasPublicFallback
 import com.lin0721.linmusic.core.platform.PlatformMessages
 import com.lin0721.linmusic.core.ui.components.PlatformLoginBottomSheet
 import com.lin0721.linmusic.core.ui.components.LocalCoverPreview
-import com.lin0721.linmusic.core.ui.components.PlaylistCollectSheet
 import com.lin0721.linmusic.core.ui.components.LoginBottomSheet
 import com.lin0721.linmusic.core.ui.components.AccountSwitchConfirmDialog
 import com.lin0721.linmusic.core.ui.components.AddAccountPlatformSheet
@@ -337,10 +335,7 @@ fun MelodiaApp() {
         appLifecycleOwner.lifecycle.addObserver(observer)
         onDispose { appLifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val collectState by viewModel.collectState.collectAsStateWithLifecycle()
     val likedSongIds by viewModel.likedSongIds.collectAsStateWithLifecycle()
-    // mini 栏＋按钮触发的"收藏到歌单"弹层，非 null 时显示
-    var miniCollectSongId by remember { mutableStateOf<Long?>(null) }
     val podcastState by viewModel.podcastState.collectAsStateWithLifecycle()
     val localLike = rememberLocalLikeTarget(currentQueueItem?.localUri?.takeIf { !podcastState.isPodcast })
     val miniPlayerLikeMode = when {
@@ -360,18 +355,9 @@ fun MelodiaApp() {
             localLike.toggle()
         } else {
             currentTrack?.mediaId?.toLongOrNull()?.let { songId ->
-                if (isMiniPlayerLiked) {
-                    miniCollectSongId = songId
-                    viewModel.prepareCollectDialog(songId)
-                } else {
-                    viewModel.quickLike(songId)
-                }
+                viewModel.setSongLiked(songId, !isMiniPlayerLiked)
             }
         }
-    }
-    CollectPromptEffect(viewModel.collectPromptEvent) { songId ->
-        miniCollectSongId = songId
-        viewModel.prepareCollectDialog(songId)
     }
 
     val playerSheet = rememberMelodiaPlayerSheetState()
@@ -1771,17 +1757,6 @@ fun MelodiaApp() {
                 onDismiss = { updateChecker.dismiss() },
                 onHide = { updateChecker.hideDialog() },
                 onIgnore = { updateChecker.ignoreCurrentVersion() }
-            )
-        }
-
-        // 7. mini 栏爱心按钮触发的"收藏到歌单"弹层，跟全屏播放页共用同一个组件
-        miniCollectSongId?.let { songId ->
-            PlaylistCollectSheet(
-                songId = songId,
-                collectState = collectState,
-                onDismiss = { miniCollectSongId = null },
-                onSaveCollection = { id, items -> viewModel.savePlaylistCollection(id, items, silent = true) },
-                onSaveNewCollection = { name, id -> viewModel.createPlaylistAndAddSong(name, id) }
             )
         }
 

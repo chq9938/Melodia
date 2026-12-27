@@ -46,10 +46,7 @@ fun LazyListScope.playlistTrackItems(
     likedSongIds: Set<Long> = emptySet(),
     isLoggedIn: Boolean = false,
     onPlaySong: (Track) -> Unit,
-    onLikeClick: (Long) -> Unit = {},
-    onQuickLike: (Long) -> Unit = {},
     showLikedBadge: Boolean = true,
-    onOpenCollectSheet: (Long) -> Unit = {},
     onToggleLike: (Long, Boolean) -> Unit = { _, _ -> },
     onMoreClick: (Track) -> Unit,
     trackPlayCounts: Map<Long, Int> = emptyMap(),
@@ -115,12 +112,7 @@ fun LazyListScope.playlistTrackItems(
                         CollectToggleButton(
                             collected = isLiked,
                             onClick = {
-                                if (isLiked) {
-                                    onOpenCollectSheet(track.id)
-                                    onLikeClick(track.id)
-                                } else {
-                                    onQuickLike(track.id)
-                                }
+                                onToggleLike(track.id, !isLiked)
                             },
                             modifier = Modifier.size(32.dp)
                         )

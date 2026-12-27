@@ -39,10 +39,8 @@ fun LazyListScope.artistMusicTab(
     songSearch: ArtistSongSearchState,
     selectionUi: TrackSelectionUi,
     onPlaySong: (Track, List<Track>) -> Unit,
-    onLikeClick: (Long) -> Unit,
-    onQuickLike: (Long) -> Unit,
+    onToggleLike: (Long, Boolean) -> Unit,
     showLikedBadge: Boolean,
-    onOpenCollectSheet: (Long) -> Unit,
     onOpenMoreOptions: (Track) -> Unit,
     onRequireLogin: () -> Unit,
     onSwipeToQueue: ((Track) -> Unit)? = null
@@ -93,11 +91,7 @@ fun LazyListScope.artistMusicTab(
                                     onClick = {
                                         when {
                                             !isLoggedIn -> onRequireLogin()
-                                            isLiked -> {
-                                                onOpenCollectSheet(track.id)
-                                                onLikeClick(track.id)
-                                            }
-                                            else -> onQuickLike(track.id)
+                                            else -> onToggleLike(track.id, !isLiked)
                                         }
                                     },
                                     modifier = Modifier.size(32.dp)

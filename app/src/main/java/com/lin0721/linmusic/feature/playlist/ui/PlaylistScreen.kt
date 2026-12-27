@@ -717,8 +717,6 @@ fun PlaylistScreen(
                         onLikeClick = { songId ->
                             viewModel.prepareCollectDialog(songId)
                         },
-                        onQuickLike = viewModel::quickLike,
-                        collectPromptEvents = viewModel.collectPromptEvent,
                         onSaveCollection = { songId, items ->
                             viewModel.savePlaylistCollection(songId, items, silent = true)
                         },

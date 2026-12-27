@@ -94,7 +94,6 @@ import com.lin0721.linmusic.core.songlike.SongLikeRepository
 import com.lin0721.linmusic.core.ui.components.rememberSheetUpwardLock
 import com.lin0721.linmusic.core.ui.components.ArtistPickerEntry
 import com.lin0721.linmusic.core.ui.components.ArtistPickerSheet
-import com.lin0721.linmusic.core.ui.components.CollectPromptEffect
 import com.lin0721.linmusic.core.ui.components.CollectToggleButton
 import com.lin0721.linmusic.core.ui.components.EmptyState
 import com.lin0721.linmusic.core.ui.components.ErrorState
@@ -280,10 +279,6 @@ private fun DailyRecommendReadyContent(
     val h = S.home
 
     var collectSongId by remember { mutableStateOf<Long?>(null) }
-    CollectPromptEffect(songCollectDelegate.collectPromptEvent) { songId ->
-        collectSongId = songId
-        scope.launch { songCollectDelegate.prepare(songId, likedSongIds) { ToastManager.showToast(it) } }
-    }
 
     var activeMoreTrack by remember { mutableStateOf<Track?>(null) }
     var shareTarget by remember { mutableStateOf<Track?>(null) }
@@ -529,18 +524,13 @@ private fun DailyRecommendReadyContent(
                                             CollectToggleButton(
                                                 collected = isLiked,
                                                 onClick = {
-                                                    if (isLiked) {
-                                                        collectSongId = song.id
-                                                        scope.launch {
-                                                            songCollectDelegate.prepare(song.id, likedSongIds) { ToastManager.showToast(it) }
-                                                        }
-                                                    } else {
-                                                        scope.launch {
-                                                            val homeStrings = AppI18n.current.home
-                                                            songLikeRepository.likeSong(song.id, true).first()
-                                                                .onSuccess { ToastManager.showToast(homeStrings.dailyAddedToLiked) }
-                                                                .onFailure { ToastManager.showToast(it.toUserMessage(resourceProvider)) }
-                                                        }
+                                                    scope.launch {
+                                                        songLikeRepository.likeSong(song.id, !isLiked).first()
+                                                            .onSuccess {
+                                                                val strings = AppI18n.current.playlist
+                                                                ToastManager.showToast(if (isLiked) strings.toastRemovedFromLiked else strings.toastAddedToLiked)
+                                                            }
+                                                            .onFailure { ToastManager.showToast(it.toUserMessage(resourceProvider)) }
                                                     }
                                                 },
                                                 modifier = Modifier.size(32.dp)

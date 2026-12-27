@@ -98,7 +98,6 @@ import com.lin0721.linmusic.core.player.rememberQueueItemCoverUrl
 import com.lin0721.linmusic.core.platform.AlbumId
 import com.lin0721.linmusic.core.platform.ArtistId
 import com.lin0721.linmusic.core.ui.components.ArtistPickerEntry
-import com.lin0721.linmusic.core.ui.components.CollectPromptEffect
 import com.lin0721.linmusic.core.ui.components.ArtistPickerSheet
 import com.lin0721.linmusic.core.ui.components.CoverPreviewBounds
 import com.lin0721.linmusic.core.ui.components.LocalCoverPreview
@@ -410,7 +409,7 @@ private fun FullPlayerScreenContent(
     } else {
         songDetailState
     }
-    // 未收藏一键喜欢，已收藏打开加入歌单弹窗；本地库曲目直接走本地喜欢
+    // 红心直接切换喜欢；仅显式添加到歌单才打开歌单弹层。
     val openCollectSheet: (Long) -> Unit = { songId ->
         collectSongId = songId
         viewModel.prepareCollectDialog(songId)
@@ -419,12 +418,9 @@ private fun FullPlayerScreenContent(
         if (localLike != null) {
             localLike.toggle()
         } else {
-            currentTrack.mediaId.toLongOrNull()?.let { songId ->
-                if (songDetailState.isLiked) openCollectSheet(songId) else viewModel.quickLike(songId)
-            }
+            viewModel.toggleLike()
         }
     }
-    CollectPromptEffect(viewModel.collectPromptEvent, openCollectSheet)
     var showOutputDeviceSheet by remember { mutableStateOf(false) }
     var showDownloadQualitySheet by remember { mutableStateOf(false) }
     var showSpeedSheet by remember { mutableStateOf(false) }
@@ -1841,10 +1837,7 @@ private fun FullPlayerScreenContent(
             },
             onCollectClick = {
                 val songId = currentTrack.mediaId.toLongOrNull()
-                if (songId != null) {
-                    collectSongId = songId
-                    viewModel.prepareCollectDialog(songId)
-                }
+                if (songId != null) openCollectSheet(songId)
             },
             onShareClick = { shareCurrentSong() },
             onDownloadClick = { showDownloadQualitySheet = true },
