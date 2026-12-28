@@ -17,17 +17,54 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
-      - name: Build and validate
+      - name: Validate signing configuration
+        env:
+          MELODIA_SIGNING_BUNDLE: ${{ secrets.MELODIA_SIGNING_BUNDLE }}
+        run: |
+          if [ -z "$MELODIA_SIGNING_BUNDLE" ]; then
+            echo 'Permanent signing secret is missing; refusing to create an incompatible APK.' >&2
+            exit 1
+          fi
+      - name: Build APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon -PreleaseVersionName=1.6.2 -PreleaseVersionCode=18
+          ./gradlew :app:assembleDebug --no-daemon -PreleaseVersionName=1.6.3 -PreleaseVersionCode=19
+      - name: Sign and verify permanent APK
+        env:
+          MELODIA_SIGNING_BUNDLE: ${{ secrets.MELODIA_SIGNING_BUNDLE }}
+          EXPECTED_CERT_SHA256: be3a6315e563fba067f5bffc3a7d1b124a82a4cf00ae9e095da49d2241c4d5a1
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          key_dir=$(mktemp -d "$RUNNER_TEMP/melodia-key.XXXXXX")
+          trap 'rm -rf "$key_dir"' EXIT
+          mapfile -t signing_parts <<< "$MELODIA_SIGNING_BUNDLE"
+          if [ "${#signing_parts[@]}" -lt 2 ]; then
+            echo 'Invalid signing secret format' >&2; exit 1
+          fi
+          export MELODIA_KEY_PASS="${signing_parts[0]%$'\r'}"
+          echo "::add-mask::$MELODIA_KEY_PASS"
+          printf '%s' "${signing_parts[1]%$'\r'}" | base64 --decode > "$key_dir/signing.p12"
+          unset MELODIA_SIGNING_BUNDLE signing_parts
           APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
           test -n "$APK"
-          cp "$APK" Melodia-Car-1.6.2.apk
-          sha256sum Melodia-Car-1.6.2.apk > SHA256SUMS
+          sdk_root=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+          test -n "$sdk_root"
+          apksigner=$(find "$sdk_root/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$apksigner"
+          "$apksigner" sign --ks "$key_dir/signing.p12" --ks-type PKCS12 --ks-key-alias melodia-car \
+            --ks-pass env:MELODIA_KEY_PASS --key-pass env:MELODIA_KEY_PASS \
+            --v4-signing-enabled false --out Melodia-Car-1.6.3.apk "$APK"
+          unset MELODIA_KEY_PASS
+          cert_info=$("$apksigner" verify --verbose --print-certs Melodia-Car-1.6.3.apk)
+          actual_cert=$(printf '%s\n' "$cert_info" | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/{print $2}')
+          test "$actual_cert" = "$EXPECTED_CERT_SHA256" || { echo 'APK certificate mismatch' >&2; exit 1; }
+          printf '%s\n' "$cert_info"
+          sha256sum Melodia-Car-1.6.3.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: Melodia-Car-1.6.2
+          name: Melodia-Car-1.6.3
           path: |
-            Melodia-Car-1.6.2.apk
+            Melodia-Car-1.6.3.apk
             SHA256SUMS
