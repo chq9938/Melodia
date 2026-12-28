@@ -201,7 +201,7 @@ fun LazyListScope.fullPlayerPlaybackSection(
                 isPersonalFm = playContext == PlaybackController.CONTEXT_PERSONAL_FM,
                 personalFmMode = personalFmMode,
                 onPersonalFmModeClick = onPersonalFmModeClick,
-                showSongLike = playContext == PlaybackController.CONTEXT_PERSONAL_FM ||
+                showSongLike = playContext != PlaybackController.CONTEXT_PERSONAL_FM &&
                     (playerButtonLayout.leftSlot != PlayerButton.LIKE && playerButtonLayout.rightSlot != PlayerButton.LIKE)
             )
         }

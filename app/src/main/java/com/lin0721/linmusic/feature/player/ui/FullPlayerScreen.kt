@@ -1538,7 +1538,7 @@ private fun FullPlayerScreenContent(
                         isPersonalFm = isPersonalFm,
                         personalFmMode = personalFmMode,
                         onPersonalFmModeClick = { showPersonalFmModeSheet = true },
-                        showSongLike = isPersonalFm ||
+                        showSongLike = !isPersonalFm &&
                             (playerButtonLayout.leftSlot != PlayerButton.LIKE && playerButtonLayout.rightSlot != PlayerButton.LIKE)
                     )
                     ProgressSection(

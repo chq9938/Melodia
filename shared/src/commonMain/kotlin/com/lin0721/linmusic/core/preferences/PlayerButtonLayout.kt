@@ -143,21 +143,22 @@ object PlayerButtonLayout {
         isPersonalFm: Boolean,
         isPodcast: Boolean
     ): List<String> {
+        // 私人 FM 与普通歌单的主控顺序一致；红心和垃圾桶固定在两端。
+        if (isPersonalFm) {
+            return listOf(PlayerButton.LIKE.key, "previous", "playPause", "next", PlayerButton.DISLIKE.key)
+        }
         val normalized = normalize(config)
         return buttons.mapNotNull { key ->
             when (key) {
                 PlayerButton.SHUFFLE.key -> when {
-                    isPersonalFm -> PlayerButton.DISLIKE.key
                     isPodcast -> PlayerButton.SEEK_BACK.key
                     else -> normalized.leftSlot.key
                 }
                 PlayerButton.REPEAT.key -> when {
-                    isPersonalFm -> null
                     isPodcast -> PlayerButton.SEEK_FORWARD.key
                     else -> normalized.rightSlot.key
                 }
                 CONTROL_PLAY_MODE -> when {
-                    isPersonalFm -> PlayerButton.DISLIKE.key
                     isPodcast -> if (PlayerButton.REPEAT.key in buttons) null else PlayerButton.SEEK_FORWARD.key
                     else -> key
                 }

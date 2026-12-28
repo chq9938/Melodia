@@ -48,7 +48,6 @@ import com.lin0721.linmusic.core.ui.theme.uiEnter
 import com.lin0721.linmusic.core.ui.theme.uiExit
 import com.lin0721.linmusic.core.ui.theme.uiTween
 import com.lin0721.linmusic.feature.player.ui.FullPlayerScreen
-import com.lin0721.linmusic.feature.settings.ui.UpdateBanner
 import com.lin0721.linmusic.core.preferences.BottomBarItemSetting
 import com.lin0721.linmusic.core.preferences.BottomBarLayout
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
@@ -165,7 +164,6 @@ fun MelodiaBottomOverlay(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        UpdateBanner(modifier = Modifier.fillMaxWidth())
                         DownloadProgressBanner(modifier = Modifier.fillMaxWidth())
                     }
                 }
