@@ -107,7 +107,7 @@ import com.lin0721.linmusic.core.ui.icons.SkipPrevious
 import com.lin0721.linmusic.core.ui.icons.Sparkle
 import com.lin0721.linmusic.core.ui.icons.Subtitles
 import com.lin0721.linmusic.core.ui.icons.ThumbDown
-import com.lin0721.linmusic.core.ui.icons.Tune
+import com.lin0721.linmusic.core.ui.icons.AudioWaveform
 import com.lin0721.linmusic.core.ui.interaction.pressable
 import com.lin0721.linmusic.core.ui.theme.BottomSheetShape
 import com.lin0721.linmusic.core.ui.theme.LocalUiMotion
@@ -898,7 +898,7 @@ private fun playerButtonIcon(item: PlayerButton): ImageVector = when (item) {
     PlayerButton.SLEEP_TIMER -> MelodiaIcons.Moon
     PlayerButton.DEVICE -> MelodiaIcons.Devices
     PlayerButton.QUALITY -> MelodiaIcons.HighQuality
-    PlayerButton.AUDIO_EFFECTS -> MelodiaIcons.Tune
+    PlayerButton.AUDIO_EFFECTS -> MelodiaIcons.AudioWaveform
     PlayerButton.SHARE -> MelodiaIcons.Share
     PlayerButton.QUEUE -> MelodiaIcons.Queue
     PlayerButton.MORE -> MelodiaIcons.MoreVert

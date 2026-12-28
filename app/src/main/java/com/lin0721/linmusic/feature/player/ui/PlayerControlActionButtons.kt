@@ -47,6 +47,7 @@ import com.lin0721.linmusic.core.ui.icons.Share
 import com.lin0721.linmusic.core.ui.icons.Comment
 import com.lin0721.linmusic.core.ui.icons.Moon
 import com.lin0721.linmusic.core.ui.icons.Tune
+import com.lin0721.linmusic.core.ui.icons.AudioWaveform
 
 // 插件布局用的操作行：按给定按钮与顺序排布
 @Composable
@@ -505,7 +506,7 @@ private fun PlayerAudioEffectsButton() {
     val state by CarEffects.ui.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
     MelodiaIconButton(onClick = { open = true }) {
-        Icon(MelodiaIcons.Tune, contentDescription = "音效",
+        Icon(MelodiaIcons.AudioWaveform, contentDescription = "音效",
             tint = if (state.selectedId != null) MaterialTheme.colorScheme.primary else MelodiaColors.TextSecondary,
             modifier = Modifier.size(24.dp))
     }

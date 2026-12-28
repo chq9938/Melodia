@@ -327,3 +327,17 @@ private val playCircleOutline by lazy {
 }
 
 val MelodiaIcons.PlayCircleOutline: ImageVector get() = playCircleOutline
+
+// 音效：五段纵向声波（圆头线条，与播放器工具栏统一）
+private val audioWaveform by lazy {
+    lineIcon(
+        "AudioWaveform",
+        "M4 10v4",
+        "M8 7v10",
+        "M12 3.5v17",
+        "M16 6v12",
+        "M20 9.5v5"
+    )
+}
+
+val MelodiaIcons.AudioWaveform: ImageVector get() = audioWaveform
