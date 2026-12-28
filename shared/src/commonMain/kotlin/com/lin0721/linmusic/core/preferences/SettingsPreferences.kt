@@ -160,9 +160,9 @@ class SettingsPreferences(
         private val KEY_TABLET_EXTEND_STATUS_BAR = booleanPreferencesKey("tablet_extend_status_bar")
         // 界面缩放百分比，默认 100
         private val KEY_UI_SCALE_PERCENT = intPreferencesKey("ui_scale_percent")
-        private val KEY_PLAYER_PANEL_SIZE_PERCENT = intPreferencesKey("player_panel_size_percent")
         // 主题模式与深浅两套主色，默认深色网易红
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        private val KEY_THEME_PURE_BLACK = booleanPreferencesKey("theme_pure_black")
         private val KEY_THEME_DARK_ACCENT = stringPreferencesKey("theme_dark_accent")
         private val KEY_THEME_LIGHT_ACCENT = stringPreferencesKey("theme_light_accent")
         private val KEY_THEME_DARK_CUSTOM_COLOR = stringPreferencesKey("theme_dark_custom_color")
@@ -868,20 +868,10 @@ class SettingsPreferences(
         }
     }
 
-    // Independent expanded-player panel width. Deliberately separate from the old density preference.
-    val playerPanelSizePercent: Flow<Int> = dataStore.data.map { prefs ->
-        PlayerPanelSizing.normalizePercent(prefs[KEY_PLAYER_PANEL_SIZE_PERCENT] ?: PlayerPanelSizing.DEFAULT_PERCENT)
-    }
-
-    suspend fun savePlayerPanelSizePercent(percent: Int) {
-        dataStore.edit { prefs ->
-            prefs[KEY_PLAYER_PANEL_SIZE_PERCENT] = PlayerPanelSizing.normalizePercent(percent)
-        }
-    }
-
     val themeSettings: Flow<ThemeSettings> = dataStore.data.map { prefs ->
         ThemeSettings(
             mode = ThemeMode.fromKey(prefs[KEY_THEME_MODE]),
+            pureBlack = prefs[KEY_THEME_PURE_BLACK] ?: false,
             darkAccentId = prefs[KEY_THEME_DARK_ACCENT] ?: ThemeAccents.DEFAULT_ID,
             lightAccentId = prefs[KEY_THEME_LIGHT_ACCENT] ?: ThemeAccents.DEFAULT_ID,
             darkCustomHex = prefs[KEY_THEME_DARK_CUSTOM_COLOR],
@@ -900,6 +890,10 @@ class SettingsPreferences(
             }
             prefs[if (isDark) KEY_THEME_SKIN_DARK else KEY_THEME_SKIN_LIGHT] = skinId
         }
+    }
+
+    suspend fun savePureBlack(enabled: Boolean) {
+        dataStore.edit { it[KEY_THEME_PURE_BLACK] = enabled }
     }
 
     suspend fun saveThemeMode(mode: ThemeMode) {

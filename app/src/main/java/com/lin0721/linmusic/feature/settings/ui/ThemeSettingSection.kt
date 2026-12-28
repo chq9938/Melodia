@@ -112,7 +112,8 @@ fun ThemeSettingSection(
     settings: ThemeSettings,
     onModeChange: (ThemeMode) -> Unit,
     onAccentChange: (isDark: Boolean, accentId: String) -> Unit,
-    onCustomColorChange: (isDark: Boolean, hex: String) -> Unit
+    onCustomColorChange: (isDark: Boolean, hex: String) -> Unit,
+    onPureBlackChange: (Boolean) -> Unit = {}
 ) {
     val strings = S.settings
     var pickerFor by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -144,6 +145,43 @@ fun ThemeSettingSection(
                     },
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+        if (settings.mode != ThemeMode.LIGHT) {
+            Text(
+                strings.pureBlackTitle,
+                modifier = Modifier.padding(top = 16.dp),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 15.sp
+            )
+            Text(strings.pureBlackSubtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                listOf(false to strings.pureBlackStandard, true to strings.pureBlackEnabled).forEach { (enabled, label) ->
+                    val selected = settings.pureBlack == enabled
+                    Surface(
+                        onClick = { onPureBlackChange(enabled) },
+                        shape = CardShape,
+                        color = MelodiaColors.Surface,
+                        border = BorderStroke(1.dp, if (selected) MelodiaColors.Accent else MelodiaColors.Outline),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(26.dp).clip(RoundedCornerShape(6.dp))
+                                    .background(if (enabled) Color.Black else Color(0xFF121212))
+                            )
+                            Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            if (selected) Icon(MelodiaIcons.Check, contentDescription = null, tint = MelodiaColors.Accent, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
             }
         }
         val rows = when (settings.mode) {

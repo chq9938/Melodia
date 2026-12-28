@@ -632,10 +632,7 @@ fun MelodiaApp() {
         }
     }
 
-    val playerPanelSizePercent by settingsPreferences.playerPanelSizePercent.collectAsStateWithLifecycle(
-        initialValue = com.lin0721.linmusic.core.preferences.PlayerPanelSizing.DEFAULT_PERCENT
-    )
-    val panelWidth = rememberMelodiaPlayerPanelWidth(playerPanelSizePercent)
+    val panelWidth = rememberMelodiaPlayerPanelWidth()
     // 主页面内容层的实际宽度，用于算出播放面板铺满全屏时的卡片宽度
     var contentLayerWidth by remember { mutableStateOf(0.dp) }
     // 原始系统栏高度，双卡片模式下两张卡片据此避让；此处在任何 consumeWindowInsets 之外，读到的是完整值
@@ -1173,8 +1170,8 @@ fun MelodiaApp() {
                             .then(
                                 if (isPanelDocked) {
                                     val cardShape = RoundedCornerShape(
-                                        topStart = if (edgeToEdgeStatus) 0.dp else InfoCardRadius,
-                                        topEnd = if (edgeToEdgeStatus) 0.dp else InfoCardRadius,
+                                        topStart = InfoCardRadius,
+                                        topEnd = InfoCardRadius,
                                         bottomStart = if (edgeToEdgeCards) 0.dp else InfoCardRadius,
                                         bottomEnd = if (edgeToEdgeCards) 0.dp else InfoCardRadius
                                     )
@@ -1364,7 +1361,7 @@ fun MelodiaApp() {
                                 val miniBottom = size.height - miniBottomInset - MelodiaSpacing.sm.toPx()
                                 val miniTop = miniBottom - ExpandedBottomBarHeight.toPx()
                                 val topRadius = PanelRiseStartRadius.toPx() +
-                                    ((if (panelExtendStatusBar) 0f else panelRadius.toPx()) - PanelRiseStartRadius.toPx()) * progress
+                                    (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 val bottomRadius = if (panelEdgeToEdge) {
                                     PanelRiseStartRadius.toPx() * (1f - progress)
                                 } else {

@@ -13,7 +13,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -34,9 +33,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.Density
-import com.lin0721.linmusic.core.preferences.UiScale
-import com.lin0721.linmusic.feature.player.ui.LocalAppliedMainUiScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -218,46 +214,36 @@ fun MelodiaBottomOverlay(
                                 exit = uiExit(fadeOut() + shrinkHorizontally(shrinkTowards = outerEdge)),
                                 modifier = Modifier.fillMaxHeight()
                             ) {
-                                val miniWidth = rememberMelodiaPlayerPanelWidth()
-                                val mainFactor = UiScale.toFactor(LocalAppliedMainUiScale.current)
-                                val hostDensity = LocalDensity.current
-                                Box(
-                                    Modifier
+                                MiniPlayerCard(
+                                    currentTrack = currentTrack,
+                                    isPlaying = isPlaying,
+                                    currentPositionProvider = currentPositionProvider,
+                                    duration = duration,
+                                    onTogglePlay = onTogglePlay,
+                                    onNext = onNext,
+                                    onClick = onMiniPlayerClick,
+                                    onDrag = onMiniPlayerDrag,
+                                    onDragEnd = onMiniPlayerDragEnd,
+                                    previousQueueItem = previousQueueItem,
+                                    nextQueueItem = nextQueueItem,
+                                    queueTarget = queueTarget,
+                                    onPrevious = onMiniPlayerPrevious,
+                                    onCancelPendingSkip = onCancelPendingSkip,
+                                    isLiked = isMiniPlayerLiked,
+                                    onLikeClick = onMiniPlayerLikeClick,
+                                    likeMode = miniPlayerLikeMode,
+                                    expanded = true,
+                                    remoteDeviceName = remoteDeviceName,
+                                    onDeviceClick = onDeviceClick,
+                                    // 和展开态面板同宽，两者上下贴齐
+                                    modifier = Modifier
                                         .padding(
                                             start = if (isPanelAtStart) 0.dp else MelodiaSpacing.sm,
                                             end = if (isPanelAtStart) MelodiaSpacing.sm else 0.dp
                                         )
-                                        .width(miniWidth)
+                                        .width(rememberMelodiaPlayerPanelWidth())
                                         .fillMaxHeight()
-                                ) {
-                                    CompositionLocalProvider(
-                                        LocalDensity provides Density(hostDensity.density / mainFactor, hostDensity.fontScale)
-                                    ) {
-                                        MiniPlayerCard(
-                                            currentTrack = currentTrack,
-                                            isPlaying = isPlaying,
-                                            currentPositionProvider = currentPositionProvider,
-                                            duration = duration,
-                                            onTogglePlay = onTogglePlay,
-                                            onNext = onNext,
-                                            onClick = onMiniPlayerClick,
-                                            onDrag = onMiniPlayerDrag,
-                                            onDragEnd = onMiniPlayerDragEnd,
-                                            previousQueueItem = previousQueueItem,
-                                            nextQueueItem = nextQueueItem,
-                                            queueTarget = queueTarget,
-                                            onPrevious = onMiniPlayerPrevious,
-                                            onCancelPendingSkip = onCancelPendingSkip,
-                                            isLiked = isMiniPlayerLiked,
-                                            onLikeClick = onMiniPlayerLikeClick,
-                                            likeMode = miniPlayerLikeMode,
-                                            expanded = true,
-                                            remoteDeviceName = remoteDeviceName,
-                                            onDeviceClick = onDeviceClick,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
-                                }
+                                )
                             }
                         }
                     }

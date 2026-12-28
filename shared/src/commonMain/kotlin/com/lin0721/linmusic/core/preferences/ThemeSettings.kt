@@ -28,7 +28,8 @@ data class ThemeSettings(
     val darkCustomHex: String? = null,
     val lightCustomHex: String? = null,
     val darkSkinId: String = BUILTIN_SKIN_ID,
-    val lightSkinId: String = BUILTIN_SKIN_ID
+    val lightSkinId: String = BUILTIN_SKIN_ID,
+    val pureBlack: Boolean = false
 ) {
     fun accentId(isDark: Boolean): String = if (isDark) darkAccentId else lightAccentId
 

@@ -244,7 +244,6 @@ class SettingsViewModel(
     val tabletExtendStatusBar = settingsPreferences.tabletExtendStatusBar.asState(false)
 
     val uiScalePercent = settingsPreferences.uiScalePercent.asState(UiScale.DEFAULT_PERCENT)
-    val playerPanelSizePercent = settingsPreferences.playerPanelSizePercent.asState(com.lin0721.linmusic.core.preferences.PlayerPanelSizing.DEFAULT_PERCENT)
     val themeSettings = settingsPreferences.themeSettings.asState(ThemeSettings())
     val appLanguage: StateFlow<AppLanguage> = settingsPreferences.appLanguage.asState(AppLanguage.SYSTEM)
 
@@ -608,8 +607,8 @@ class SettingsViewModel(
     fun updateTabletExtendStatusBar(enabled: Boolean) = launchSave { settingsPreferences.saveTabletExtendStatusBar(enabled) }
 
     fun updateUiScalePercent(percent: Int) = launchSave { settingsPreferences.saveUiScalePercent(percent) }
-    fun updatePlayerPanelSizePercent(percent: Int) = launchSave { settingsPreferences.savePlayerPanelSizePercent(percent) }
 
+    fun updatePureBlack(enabled: Boolean) = launchSave { settingsPreferences.savePureBlack(enabled) }
     fun updateThemeMode(mode: ThemeMode) = launchSave { settingsPreferences.saveThemeMode(mode) }
 
     fun updateThemeAccent(isDark: Boolean, accentId: String) = launchSave { settingsPreferences.saveThemeAccent(isDark, accentId) }

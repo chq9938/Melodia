@@ -49,6 +49,10 @@ interface SettingsStrings {
 
     // 主题设置
     val themeTitle: String
+    val pureBlackTitle: String
+    val pureBlackSubtitle: String
+    val pureBlackStandard: String
+    val pureBlackEnabled: String
     val themeSubtitle: String
     val themeModeDark: String
     val themeModeLight: String
@@ -138,10 +142,6 @@ interface SettingsStrings {
     // 外观：显示、底栏、播放页布局、界面精简
     val uiScaleTitle: String
     val uiScaleSubtitle: String
-    val mainUiScaleTitle: String
-    val mainUiScaleSubtitle: String
-    val playerUiScaleTitle: String
-    val playerUiScaleSubtitle: String
     val uiAnimationsTitle: String
     val uiAnimationsSubtitle: String
     val predictiveBackTitle: String

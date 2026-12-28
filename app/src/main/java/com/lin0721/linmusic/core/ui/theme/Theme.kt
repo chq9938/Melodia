@@ -53,7 +53,10 @@ fun MelodiaTheme(
     content: @Composable () -> Unit
 ) {
     val basePalette = rememberMelodiaPalette(themeSettings, skin)
-    val backdropHost = remember(backdropImage) { backdropImage?.let(::SkinBackdropHost) }
+    val pureBlack = themeSettings.pureBlack && basePalette.isDark
+    val backdropHost = remember(backdropImage, pureBlack) {
+        if (pureBlack) null else backdropImage?.let(::SkinBackdropHost)
+    }
     val palette = remember(basePalette, backdropHost, skin) {
         if (backdropHost == null) basePalette else basePalette.withBackdrop(skin?.background)
     }
@@ -244,8 +247,11 @@ fun rememberMelodiaPalette(themeSettings: ThemeSettings, skin: Skin?): MelodiaPa
             dynamicLightColorScheme(context).primary
         }
     }
-    return remember(isDark, accentId, customHex, dynamicAccent, skin) {
-        resolveSkinPalette(isDark, accentId, customHex, skin, dynamicAccent)
+    return remember(isDark, accentId, customHex, dynamicAccent, skin, themeSettings.pureBlack) {
+        val resolved = resolveSkinPalette(isDark, accentId, customHex, skin, dynamicAccent)
+        if (isDark && themeSettings.pureBlack) {
+            resolved.copy(windowBackground = Color.Black, pane = Color.Black, backdrop = null)
+        } else resolved
     }
 }
 
