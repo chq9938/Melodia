@@ -79,7 +79,9 @@ fun ProfileSidebar(
     onNavigateToDownloads: () -> Unit,
     onNavigateToMessage: () -> Unit,
     onOpenPrivateChat: (uid: Long) -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    onCarHome: (() -> Unit)? = null,
+    onCarLibrary: (() -> Unit)? = null
 ) {
     // 需要账号的入口，未登录时改为弹登录
     val withLogin: (() -> Unit) -> () -> Unit = { navigate ->
@@ -136,6 +138,8 @@ fun ProfileSidebar(
         Spacer(modifier = Modifier.height(MelodiaSpacing.sm))
 
         val navStrings = S.nav
+        if (onCarHome != null) SidebarMenuItem(icon = MelodiaIcons.Home, title = navStrings.tabHome, onClick = onCarHome)
+        if (onCarLibrary != null) SidebarMenuItem(icon = MelodiaIcons.Library, title = navStrings.tabLibrary, onClick = onCarLibrary)
         // 菜单区。每项跳二级页，收起抽屉由调用方负责
         SidebarMenuItem(
             icon = MelodiaIcons.History,

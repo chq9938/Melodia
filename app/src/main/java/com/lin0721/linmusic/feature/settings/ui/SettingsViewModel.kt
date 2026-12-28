@@ -221,6 +221,7 @@ class SettingsViewModel(
     val clipboardLinkEnabled = settingsPreferences.clipboardLinkEnabled.asState(true)
 
     val bottomBarLayout = settingsPreferences.bottomBarLayout.asState(BottomBarLayout.DEFAULT)
+    val carTopNavigationEnabled = settingsPreferences.carTopNavigationEnabled.asState(true)
 
     val bottomBarIconOnly = settingsPreferences.bottomBarIconOnly.asState(false)
     val bottomBarGradient = settingsPreferences.bottomBarGradient.asState(false)
@@ -575,6 +576,10 @@ class SettingsViewModel(
 
     fun updateBottomBarLayout(layout: List<BottomBarItemSetting>) = launchSave {
         settingsPreferences.saveBottomBarLayout(layout)
+    }
+
+    fun updateCarTopNavigationEnabled(enabled: Boolean) = launchSave {
+        settingsPreferences.saveCarTopNavigationEnabled(enabled)
     }
 
     fun updateBottomBarIconOnly(iconOnly: Boolean) = launchSave {

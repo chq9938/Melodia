@@ -51,7 +51,10 @@ fun BottomBarCustomizationSheet(
     iconOnly: Boolean,
     onLayoutChange: (List<BottomBarItemSetting>) -> Unit,
     onIconOnlyChange: (Boolean) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    carNavigationLayout: Boolean = false,
+    carTopNavigationEnabled: Boolean = true,
+    onCarTopNavigationEnabledChange: (Boolean) -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptic = LocalHapticFeedback.current
@@ -125,11 +128,25 @@ fun BottomBarCustomizationSheet(
                 .padding(bottom = MelodiaSpacing.lg)
         ) {
             Text(
-                text = settingsStrings.bottomBarSheetTitle,
+                text = if (carNavigationLayout) "导航栏自定义" else settingsStrings.bottomBarSheetTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold
             )
+
+            if (carNavigationLayout) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = MelodiaSpacing.sm, bottom = MelodiaSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("显示顶部导航栏", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text("关闭后主页向上展开，保留导航项目配置", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                    MelodiaSwitch(checked = carTopNavigationEnabled, onCheckedChange = onCarTopNavigationEnabledChange)
+                }
+                HorizontalDivider(color = MelodiaColors.Divider, modifier = Modifier.padding(vertical = MelodiaSpacing.xs))
+            }
 
             // 外观设置：仅显示图标开关
             Row(
@@ -146,7 +163,7 @@ fun BottomBarCustomizationSheet(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = settingsStrings.bottomBarIconOnlySubtitle,
+                        text = if (carNavigationLayout) "隐藏导航栏各选项的文字标签" else settingsStrings.bottomBarIconOnlySubtitle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
@@ -163,7 +180,7 @@ fun BottomBarCustomizationSheet(
             )
 
             Text(
-                text = settingsStrings.bottomBarDragHint,
+                text = if (carNavigationLayout) "长按拖动调整顺序，可配置 2–5 个导航项目" else settingsStrings.bottomBarDragHint,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 4.dp, bottom = MelodiaSpacing.sm)

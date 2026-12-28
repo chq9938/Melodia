@@ -273,6 +273,7 @@ fun MelodiaApp() {
     val libraryViewModel: LibraryViewModel = koinViewModel()
     val settingsPreferences: SettingsPreferences = koinInject()
     val bottomBarLayout by settingsPreferences.bottomBarLayout.collectAsStateWithLifecycle(initialValue = BottomBarLayout.DEFAULT)
+    val carTopNavigationEnabled by settingsPreferences.carTopNavigationEnabled.collectAsStateWithLifecycle(initialValue = true)
     val bottomBarIconOnly by settingsPreferences.bottomBarIconOnly.collectAsStateWithLifecycle(initialValue = false)
     val bottomBarGradient by settingsPreferences.bottomBarGradient.collectAsStateWithLifecycle(initialValue = false)
     val playerPageMode by settingsPreferences.playerPageMode
@@ -1143,7 +1144,19 @@ fun MelodiaApp() {
                 onNavigateToDownloads = { sidebar.closeThen { navigation.openDownloads() } },
                 onNavigateToMessage = { sidebar.closeThen { navigation.openMessage() } },
                 onOpenPrivateChat = { uid -> sidebar.closeThen { navigation.openPrivateChat(uid) } },
-                onNavigateToSettings = { sidebar.closeThen { navigation.navigateTo(Screen.Settings) } }
+                onNavigateToSettings = { sidebar.closeThen { navigation.navigateTo(Screen.Settings) } },
+                onCarHome = if (windowSizeClass == MelodiaWindowSizeClass.Expanded && !carTopNavigationEnabled) {
+                    { sidebar.closeThen { navigation.openTab(Screen.Home) } }
+                } else null,
+                onCarLibrary = if (windowSizeClass == MelodiaWindowSizeClass.Expanded && !carTopNavigationEnabled) {
+                    {
+                        sidebar.closeThen {
+                            val target = if (isLocalMode) Screen.LocalPlaylists else Screen.Library
+                            navigation.openTab(target)
+                            if (target == Screen.Library) libraryViewModel.loadLibraryData()
+                        }
+                    }
+                } else null
             )
         }
 
@@ -1173,7 +1186,9 @@ fun MelodiaApp() {
                 val edgeToEdgeCards = isPanelDocked && tabletEdgeToEdgeCards
                 val edgeToEdgeStatus = isPanelDocked && tabletExtendStatusBar
                 val fixedCarNavigation = windowSizeClass == MelodiaWindowSizeClass.Expanded
-                val showCarTopNavigation = fixedCarNavigation && !isLoginScreenVisible && !showSidebarWebLogin
+                val carPageLayout = fixedCarNavigation && !isLoginScreenVisible && !showSidebarWebLogin
+                val showCarTopNavigation = carPageLayout && carTopNavigationEnabled
+                val extendCarHome = carPageLayout && edgeToEdgeCards && navigation.currentScreen == Screen.Home && browsePlatform != MusicPlatform.LOCAL
                 val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
                 val expectedFooterHeight = when {
                     !isPanelDocked && currentTrack != null && miniPlayerSuppressor.requestCount == 0 && !isLoginScreenVisible && !showSidebarWebLogin -> ExpandedBottomBarHeight + MelodiaSpacing.sm + safeBottomInside
@@ -1218,40 +1233,41 @@ fun MelodiaApp() {
                             reservedWidth = if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp
                         ) {
                             CompositionLocalProvider(
-                                LocalMelodiaStatusBarConsumed provides (isPanelDocked || showCarTopNavigation),
+                                LocalMelodiaStatusBarConsumed provides (isPanelDocked || carPageLayout),
                                 LocalCarTopNavigationVisible provides showCarTopNavigation,
+                                LocalCarNavigationLayout provides carPageLayout,
+                                LocalCarTopSearchVisible provides (showCarTopNavigation && bottomBarLayout.any { it.visible && it.item == BottomBarItem.SEARCH }),
+                                LocalCarSettingsAction provides (if (carPageLayout) ({ navigation.navigateTo(Screen.Settings) }) else null),
                                 LocalMelodiaNavigationBarConsumed provides (fixedCarNavigation || (isPanelDocked && !edgeToEdgeCards)),
-                                LocalBottomOverlayInset provides (if (fixedCarNavigation) 0.dp else bottomOverlayHeight)
+                                LocalBottomOverlayInset provides (if (extendCarHome) maxOf(carNavigationBarBottom, bottomOverlayHeight) + MelodiaSpacing.sm else if (fixedCarNavigation) 0.dp else bottomOverlayHeight)
                             ) {
                                 // Fixed navigation occupies normal layout space above the page, not an overlay.
                                 Column(
                                     modifier = Modifier.fillMaxSize()
-                                        .then(if (edgeToEdgeStatus || (showCarTopNavigation && !isPanelDocked)) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
-                                        .then(if (fixedCarNavigation) Modifier.padding(bottom = fixedFooterHeight).consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
+                                        .then(if (edgeToEdgeStatus || (carPageLayout && !isPanelDocked)) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+                                        .then(if (fixedCarNavigation && !extendCarHome) Modifier.padding(bottom = fixedFooterHeight).consumeWindowInsets(WindowInsets.navigationBars) else if (extendCarHome) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
                                 ) {
                                     if (showCarTopNavigation) {
                                         CarTopNavigation(
                                             currentScreen = navigation.currentScreen,
                                             activeTab = navigation.activeTab,
                                             isLocalMode = browsePlatform == MusicPlatform.LOCAL,
-                                            avatarUrl = com.lin0721.linmusic.core.auth.resolveCurrentPlatformAvatarUrl(
-                                                currentPlatform = browsePlatform,
-                                                neteaseAvatarUrl = userProfile?.avatarUrl,
-                                                kugouAvatarUrl = platformAccounts[MusicPlatform.KUGOU]?.avatarUrl,
-                                                isKugouEnabled = MusicPlatform.KUGOU in enabledPlatforms,
-                                                neteaseSizeParam = "200y200",
-                                                qqAvatarUrl = platformAccounts[MusicPlatform.QQ]?.avatarUrl,
-                                                isQqEnabled = MusicPlatform.QQ in enabledPlatforms
-                                            ),
+                                            bottomBarLayout = bottomBarLayout,
+                                            iconOnly = bottomBarIconOnly,
                                             onOpenProfile = { sidebar.open() },
                                             onNavigate = { screen ->
                                                 navigation.openTab(screen)
                                                 if (screen == Screen.Library) libraryViewModel.loadLibraryData()
-                                            },
-                                            onSettings = { navigation.navigateTo(Screen.Settings) }
+                                            }
                                         )
                                     }
-                                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    Box(
+                                        Modifier.weight(1f).fillMaxWidth().then(
+                                            if (extendCarHome && carNavigationBarBottom > 0.dp) Modifier.navigationEdgeFrost(
+                                                carNavigationBarBottom + 24.dp, MelodiaColors.NavigationBar
+                                            ) else Modifier
+                                        )
+                                    ) {
                                         MelodiaNavHost(
                                             currentEntry = navigation.currentEntry,
                                             liveEntryIds = navigation.liveEntryIds,

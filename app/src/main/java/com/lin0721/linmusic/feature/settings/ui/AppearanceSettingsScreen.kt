@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lin0721.linmusic.LocalBottomOverlayInset
+import com.lin0721.linmusic.LocalCarNavigationLayout
 import com.lin0721.linmusic.core.i18n.AppLanguage
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
@@ -44,6 +45,8 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
     val sectionTitles = SettingsSubMenu.APPEARANCE.localizedSectionTitles()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val bottomBarLayout by viewModel.bottomBarLayout.collectAsStateWithLifecycle()
+    val carNavigationLayout = LocalCarNavigationLayout.current
+    val carTopNavigationEnabled by viewModel.carTopNavigationEnabled.collectAsStateWithLifecycle()
     val localMode by viewModel.isLocalMode.collectAsStateWithLifecycle()
     val bottomBarIconOnly by viewModel.bottomBarIconOnly.collectAsStateWithLifecycle()
     val bottomBarGradient by viewModel.bottomBarGradient.collectAsStateWithLifecycle()
@@ -191,7 +194,7 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
                             .joinToString(settingsStrings.listSeparator) { it.item.localizedTitle(navStrings) }
                     }
                     SettingsRow(
-                        title = settingsStrings.bottomBarCustomizationTitle,
+                        title = if (carNavigationLayout) "导航栏自定义" else settingsStrings.bottomBarCustomizationTitle,
                         subtitle = settingsStrings.bottomBarCustomizationSubtitle(enabledItemsSummary),
                         onClick = { showBottomBarSheet = true }
                     )
@@ -333,6 +336,9 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
             BottomBarCustomizationSheet(
                 layout = bottomBarLayout,
                 iconOnly = bottomBarIconOnly,
+                carNavigationLayout = carNavigationLayout,
+                carTopNavigationEnabled = carTopNavigationEnabled,
+                onCarTopNavigationEnabledChange = { viewModel.updateCarTopNavigationEnabled(it) },
                 onLayoutChange = { viewModel.updateBottomBarLayout(it) },
                 onIconOnlyChange = { viewModel.updateBottomBarIconOnly(it) },
                 onDismiss = { showBottomBarSheet = false }

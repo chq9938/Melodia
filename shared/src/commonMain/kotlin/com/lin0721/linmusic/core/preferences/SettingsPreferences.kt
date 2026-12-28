@@ -268,6 +268,7 @@ class SettingsPreferences(
         private val KEY_FULL_PLAYER_CARD_LAYOUT = stringPreferencesKey("full_player_card_layout")
         // 底栏项目排序与显隐，格式见 BottomBarLayout
         private val KEY_BOTTOM_BAR_LAYOUT = stringPreferencesKey("bottom_bar_layout")
+        private val KEY_CAR_TOP_NAVIGATION_ENABLED = booleanPreferencesKey("car_top_navigation_enabled")
         // 底栏仅显示图标模式，默认 false
         private val KEY_BOTTOM_BAR_ICON_ONLY = booleanPreferencesKey("bottom_bar_icon_only")
         private val KEY_BOTTOM_BAR_GRADIENT = booleanPreferencesKey("bottom_bar_gradient")
@@ -746,6 +747,15 @@ class SettingsPreferences(
         dataStore.edit { prefs ->
             prefs[KEY_BOTTOM_BAR_LAYOUT] = BottomBarLayout.encode(normalized)
         }
+    }
+
+    // Independent of item visibility: disabling the car header keeps the saved item layout.
+    val carTopNavigationEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_CAR_TOP_NAVIGATION_ENABLED] ?: true
+    }
+
+    suspend fun saveCarTopNavigationEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_CAR_TOP_NAVIGATION_ENABLED] = enabled }
     }
 
     // 底栏仅显示图标 Flow
