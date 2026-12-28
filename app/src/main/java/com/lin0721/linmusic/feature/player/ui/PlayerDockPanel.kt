@@ -15,6 +15,7 @@ import com.lin0721.linmusic.core.ui.components.navigationEdgeFrost
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.player.NowPlaying
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaNavigationBarConsumed
+import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarSafety
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarConsumed
 
 // Expanded 断点下的播放器展开态：默认铺在固定宽度的常驻侧栏卡片里与内容区左右并排，
@@ -49,6 +50,7 @@ fun PlayerDockPanel(
     edgeToEdgeCards: Boolean = false,
     bottomFrostHeight: Dp = 0.dp,
     extendIntoStatusBar: Boolean = false,
+    topStatusBarSafety: Dp = 0.dp,
     onLyricsFullScreenChange: (Boolean) -> Unit = {},
     onNavigateToPrivateChat: (Long) -> Unit = {},
     onOpenAiGuideSettings: () -> Unit = {}
@@ -68,6 +70,7 @@ fun PlayerDockPanel(
     ) {
         CompositionLocalProvider(
             LocalMelodiaStatusBarConsumed provides !extendIntoStatusBar,
+            LocalMelodiaStatusBarSafety provides topStatusBarSafety,
             LocalMelodiaNavigationBarConsumed provides !edgeToEdgeCards
         ) {
             FullPlayerScreen(

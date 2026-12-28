@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -653,6 +654,14 @@ fun MelodiaApp() {
         isLyricsFullScreen && !isLyricsControlsVisible
     }
 
+    // Some car launchers draw the top bar as a separate overlay, returning an incomplete inset.
+    // Keep an OEM-safe margin measured in physical pixels (unaffected by UI scaling).
+    val carStatusBarTop = if (!shouldHideSystemBars && usePanel && orientationClass == MelodiaOrientationClass.Landscape) {
+        val reportedTop = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues().calculateTopPadding()
+        val fallbackTop = with(LocalDensity.current) { (context.resources.displayMetrics.heightPixels * 0.08f).toDp() }
+        maxOf(reportedTop, fallbackTop)
+    } else statusBarTop
+
     DisposableEffect(shouldHideSystemBars, insetsController) {
         if (shouldHideSystemBars) {
             insetsController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -1179,7 +1188,7 @@ fun MelodiaApp() {
                                     // 背景独立延伸；内部控件保留系统栏安全距离
                                     Modifier
                                         .padding(
-                                            top = if (edgeToEdgeStatus) 0.dp else statusBarTop,
+                                            top = if (edgeToEdgeStatus) 0.dp else carStatusBarTop,
                                             bottom = if (edgeToEdgeCards) 0.dp else navigationBarBottom
                                         )
                                         .then(if (!edgeToEdgeStatus) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
@@ -1197,12 +1206,14 @@ fun MelodiaApp() {
                             reservedWidth = if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp
                         ) {
                             CompositionLocalProvider(
-                                LocalMelodiaStatusBarConsumed provides (isPanelDocked && !edgeToEdgeStatus),
+                                LocalMelodiaStatusBarConsumed provides isPanelDocked,
                                 LocalMelodiaNavigationBarConsumed provides (isPanelDocked && !edgeToEdgeCards)
                             ) {
                                 // Frost only the page beneath the floating tabs, never the tabs themselves.
                                 Box(
-                                    modifier = Modifier.fillMaxSize().then(
+                                    modifier = Modifier.fillMaxSize()
+                                        .then(if (edgeToEdgeStatus) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+                                        .then(
                                         if (edgeToEdgeCards && !isLoginScreenVisible && !showSidebarWebLogin)
                                             Modifier.navigationEdgeFrost(
                                                 navigationBarBottom + ExpandedBottomBarHeight + MelodiaSpacing.sm + 28.dp,
@@ -1344,7 +1355,7 @@ fun MelodiaApp() {
                         .then(if (isPanelShown) Modifier else Modifier.layout { _, _ -> layout(0, 0) {} })
                         .padding(
                             start = if (isPanelAtStart) panelEdgePadding else 0.dp,
-                            top = if (isLyricsFullScreen || panelExtendStatusBar) 0.dp else statusBarTop,
+                            top = if (isLyricsFullScreen || panelExtendStatusBar) 0.dp else carStatusBarTop,
                             end = if (isPanelAtStart) 0.dp else panelEdgePadding,
                             bottom = if (isLyricsFullScreen || panelEdgeToEdge) 0.dp else navigationBarBottom
                         )
@@ -1455,6 +1466,7 @@ fun MelodiaApp() {
                         bottomFrostHeight = if (panelEdgeToEdge && !isLyricsFullScreen)
                             navigationBarBottom + 44.dp else 0.dp,
                         extendIntoStatusBar = panelExtendStatusBar && !isLyricsFullScreen,
+                        topStatusBarSafety = if (panelExtendStatusBar && !isLyricsFullScreen) carStatusBarTop else 0.dp,
                         onLyricsFullScreenChange = { isLyricsFullScreen = it }
                     )
                 }

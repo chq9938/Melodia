@@ -118,6 +118,7 @@ import com.lin0721.linmusic.core.ui.theme.PanelReflowFadeSpec
 import com.lin0721.linmusic.core.ui.theme.RadiusCompact
 import com.lin0721.linmusic.core.ui.theme.extractBackdropPaletteFromUrl
 import com.lin0721.linmusic.core.ui.theme.melodiaNavigationBarBottomPadding
+import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarSafety
 import com.lin0721.linmusic.core.ui.theme.melodiaStatusBarTopPadding
 import com.lin0721.linmusic.core.ui.theme.rememberMelodiaOrientationClass
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaPlayerPanelAtStart
@@ -1262,10 +1263,13 @@ private fun FullPlayerScreenContent(
                         null
                     }
                 }
+                val keepCarTopClear = LocalMelodiaStatusBarSafety.current > 0.dp
+                val safePlayerTop = melodiaStatusBarTopPadding()
                 LazyColumn(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(if (keepCarTopClear) Modifier.padding(top = safePlayerTop) else Modifier)
                         .then(if (pluginFullLayout?.hasCustomBackdrop != true) Modifier.haze(hazeState) else Modifier)
                         // 全屏歌词完整盖住且未处于返回跟手时整页不可见，跳过绘制；开始跟手缩小时立即恢复绘制以透出底层播放页
                         .drawWithContent {
@@ -1274,7 +1278,7 @@ private fun FullPlayerScreenContent(
                     contentPadding = PaddingValues(
                         start = startInset,
                         end = endInset,
-                        top = melodiaStatusBarTopPadding(),
+                        top = if (keepCarTopClear) 0.dp else safePlayerTop,
                         bottom = (if (allCardsHidden || !showInfoCards) MelodiaSpacing.md else 80.dp) + melodiaNavigationBarBottomPadding()
                     )
                 ) {
