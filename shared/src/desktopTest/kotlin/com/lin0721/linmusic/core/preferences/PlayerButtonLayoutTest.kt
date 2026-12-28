@@ -159,6 +159,26 @@ class PlayerButtonLayoutTest {
     }
 
     @Test
+    fun carDefaultsAndExplicitOverrides() = runTest {
+        val prefs = SettingsPreferences(InMemoryPreferencesStore(), carUiDefaults = true)
+        assertEquals(200, prefs.uiScalePercent.first())
+        assertFalse(prefs.uiAnimationsEnabled.first())
+        assertFalse(prefs.playlistTrackIndexEnabled.first())
+        assertTrue(prefs.alwaysShowLikedBadge.first())
+        val layout = prefs.playerButtonLayout.first()
+        assertEquals(PlayerButton.LIKE, layout.leftSlot)
+        assertEquals(PlayerButton.PLAY_MODE, layout.rightSlot)
+        assertEquals(listOf("comments", "lyrics", "queue", "share", "more"),
+            PlayerButtonLayout.resolveActionButtons(emptyList(), layout))
+        prefs.saveUiScalePercent(125)
+        prefs.saveUiAnimationsEnabled(true)
+        prefs.savePlayerButtonLayout(PlayerButtonLayout.DEFAULT)
+        assertEquals(125, prefs.uiScalePercent.first())
+        assertTrue(prefs.uiAnimationsEnabled.first())
+        assertEquals(PlayerButtonLayout.DEFAULT, prefs.playerButtonLayout.first())
+    }
+
+    @Test
     fun `可视化编辑纯逻辑支持槽位替换工具行显隐切换与排序`() {
         val base = PlayerButtonLayout.DEFAULT
 

@@ -59,7 +59,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import com.lin0721.linmusic.core.ui.components.LoadMoreError
 import com.lin0721.linmusic.core.ui.components.rememberShowLikedBadge
-import kotlin.math.max
 
 // TopBar 操作区高度（不含状态栏）
 private val TOP_BAR_HEIGHT = 56.dp
@@ -255,13 +254,20 @@ fun PlaylistContent(
 
     val coverSize: Dp     = COVER_MAX_SIZE
 
-    // 播放按钮停靠位：按钮中心正好卡在顶栏下边缘
+    // Header 末尾是 56dp 播放按钮 + 14dp 下边距。直接读 LazyColumn 的局部布局，
+    // 不使用 positionInRoot 上报的绝对坐标，避免分屏偏移及未测量时的跳动。
     val dockedYPx = with(density) { (overlayHeight - 28.dp).toPx() }
-    // 按钮在完全未滚动时的基准 Y（由 PlaylistHeaderItem 里那个透明占位按钮上报，
-    // 只在滚到顶部时才接受更新，滚动过程中不重新测量）
-    // 用listState.firstVisibleItemScrollOffset 做数学换算得到实时位置
-    // 已知问题：切换播放/暂停图标会让按钮跳一下，根因还没查清楚，先放着
-    var playButtonBaselineYPx by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val playRowBottomInsetPx = with(density) { 70.dp.toPx() }
+    val shouldDockPlayButton by remember(listState, dockedYPx, playRowBottomInsetPx) {
+        derivedStateOf {
+            val header = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+            if (header == null) {
+                listState.firstVisibleItemIndex > 0
+            } else {
+                header.offset + header.size - playRowBottomInsetPx <= dockedYPx
+            }
+        }
+    }
 
     var collectSongId by remember { mutableStateOf<Long?>(null) }
     val showLikedBadge = rememberShowLikedBadge()
@@ -325,11 +331,7 @@ fun PlaylistContent(
                             onHistoryClick      = onHistoryClick,
                             selectedHistoryDate = selectedHistoryDate,
                             onCreatorClick      = onCreatorClick,
-                            onPlayButtonPositioned = { y ->
-                                if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
-                                    playButtonBaselineYPx = y
-                                }
-                            },
+                            showHeaderPlayButton = !shouldDockPlayButton && !selectionUi.active,
                             canSubscribe = canSubscribe ?: (!isLikedSongsPlaylistView && !canRemoveFromPlaylist && !com.lin0721.linmusic.core.plugin.isPluginCollectionId(playlist.id)),
                             canComment = canComment ?: !com.lin0721.linmusic.core.plugin.isPluginCollectionId(playlist.id),
                             canShare = canShare ?: !com.lin0721.linmusic.core.plugin.isPluginCollectionId(playlist.id),
@@ -496,19 +498,12 @@ fun PlaylistContent(
             onExit = onExitSelection
         )
 
-        // 播放按钮跟手滑动、到位后锁停；搜索展开到位后一并隐藏
-        if (!isDailyRecommend && !searchFullyRevealed && !selectionUi.active) {
+        // 未折叠时按钮直接在列表中可点击；仅滚动经过停靠线之后显示固定按钮。
+        if (!isDailyRecommend && !searchFullyRevealed && !selectionUi.active && shouldDockPlayButton) {
             PlaylistDockedPlayButton(
-                dockedOffsetYProvider = {
-                    val naturalY = if (listState.firstVisibleItemIndex == 0) {
-                        playButtonBaselineYPx - listState.firstVisibleItemScrollOffset
-                    } else {
-                        -Float.MAX_VALUE
-                    }
-                    max(naturalY, dockedYPx)
-                },
+                dockedOffsetYProvider = { dockedYPx },
                 isCurrentlyPlayingThis = isCurrentlyPlayingThis,
-                onPlayAll              = onPlayAll
+                onPlayAll = onPlayAll
             )
         }
 

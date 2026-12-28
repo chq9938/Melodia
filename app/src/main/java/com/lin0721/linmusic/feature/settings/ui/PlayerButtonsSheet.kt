@@ -357,8 +357,8 @@ fun PlayerButtonsSheet(
                 horizontalArrangement = Arrangement.Center
             ) {
                 MelodiaButton(
-                    onClick = { commit(PlayerButtonLayout.DEFAULT) },
-                    enabled = draggedItem == null && currentConfig != PlayerButtonLayout.DEFAULT
+                    onClick = { commit(PlayerButtonLayout.CAR_DEFAULT) },
+                    enabled = draggedItem == null && currentConfig != PlayerButtonLayout.CAR_DEFAULT
                 ) {
                     Text(common.resetToDefault)
                 }

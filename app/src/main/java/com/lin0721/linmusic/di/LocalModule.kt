@@ -63,7 +63,7 @@ val localModule = module {
             }
         )
     }
-    single { SettingsPreferences(PreferencesStores.get(androidContext(), PreferencesStores.SETTINGS), userPreferences = get()) }
+    single { SettingsPreferences(PreferencesStores.get(androidContext(), PreferencesStores.SETTINGS), userPreferences = get(), carUiDefaults = true) }
     single<SkinImageCodec> { AndroidSkinImageCodec() }
     single { SkinStore(File(androidContext().filesDir, "skins"), get()) }
     single { FontStore(File(androidContext().filesDir, "fonts")) }

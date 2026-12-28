@@ -60,8 +60,13 @@ class SettingsPreferences(
     private val dataStore: DataStore<Preferences>,
     private val streamCacheDefault: Boolean = false,
     private val userPreferences: UserPreferences? = null,
+    private val carUiDefaults: Boolean = false,
     private val clockMs: () -> Long = { System.currentTimeMillis() }
 ) : LanLinkPlaybackModeStore {
+
+    val defaultUiScalePercent = if (carUiDefaults) 200 else UiScale.DEFAULT_PERCENT
+    val defaultUiAnimationsEnabled = !carUiDefaults
+    val defaultPlayerButtonLayout = if (carUiDefaults) PlayerButtonLayout.CAR_DEFAULT else PlayerButtonLayout.DEFAULT
 
     companion object {
         // 旧全局音质键仅作首次迁移回退，不再写入
@@ -773,7 +778,7 @@ class SettingsPreferences(
 
     // 播放页自定义按钮布局 Flow
     val playerButtonLayout: Flow<PlayerButtonLayoutConfig> = dataStore.data.map { prefs ->
-        PlayerButtonLayout.decode(prefs[KEY_PLAYER_BUTTON_LAYOUT])
+        prefs[KEY_PLAYER_BUTTON_LAYOUT]?.let(PlayerButtonLayout::decode) ?: defaultPlayerButtonLayout
     }.distinctUntilChanged()
 
     suspend fun savePlayerButtonLayout(config: PlayerButtonLayoutConfig) {
@@ -859,7 +864,7 @@ class SettingsPreferences(
 
     // 界面缩放百分比 Flow
     val uiScalePercent: Flow<Int> = dataStore.data.map { prefs ->
-        UiScale.normalizePercent(prefs[KEY_UI_SCALE_PERCENT] ?: UiScale.DEFAULT_PERCENT)
+        UiScale.normalizePercent(prefs[KEY_UI_SCALE_PERCENT] ?: defaultUiScalePercent)
     }
 
     suspend fun saveUiScalePercent(percent: Int) {
@@ -1005,7 +1010,7 @@ class SettingsPreferences(
 
     // 界面过渡动画开关 Flow
     val uiAnimationsEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_UI_ANIMATIONS_ENABLED] ?: true
+        prefs[KEY_UI_ANIMATIONS_ENABLED] ?: defaultUiAnimationsEnabled
     }
 
     suspend fun saveUiAnimationsEnabled(enabled: Boolean) {

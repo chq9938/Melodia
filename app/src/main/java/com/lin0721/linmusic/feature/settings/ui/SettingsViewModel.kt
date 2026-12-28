@@ -227,7 +227,7 @@ class SettingsViewModel(
 
     val notificationButtons = settingsPreferences.notificationButtons.asState(NotificationButtonLayout.DEFAULT)
 
-    val playerButtonLayout = settingsPreferences.playerButtonLayout.asState(PlayerButtonLayout.DEFAULT)
+    val playerButtonLayout = settingsPreferences.playerButtonLayout.asState(settingsPreferences.defaultPlayerButtonLayout)
 
     // 启动默认打开音乐库
     val startInLibrary = settingsPreferences.startInLibrary.asState(false)
@@ -243,11 +243,11 @@ class SettingsViewModel(
     val tabletEdgeToEdgeCards = settingsPreferences.tabletEdgeToEdgeCards.asState(false)
     val tabletExtendStatusBar = settingsPreferences.tabletExtendStatusBar.asState(false)
 
-    val uiScalePercent = settingsPreferences.uiScalePercent.asState(UiScale.DEFAULT_PERCENT)
+    val uiScalePercent = settingsPreferences.uiScalePercent.asState(settingsPreferences.defaultUiScalePercent)
     val themeSettings = settingsPreferences.themeSettings.asState(ThemeSettings())
     val appLanguage: StateFlow<AppLanguage> = settingsPreferences.appLanguage.asState(AppLanguage.SYSTEM)
 
-    val uiAnimationsEnabled = settingsPreferences.uiAnimationsEnabled.asState(true)
+    val uiAnimationsEnabled = settingsPreferences.uiAnimationsEnabled.asState(settingsPreferences.defaultUiAnimationsEnabled)
 
     val predictiveBackEnabled = settingsPreferences.predictiveBackEnabled.asState(false)
 

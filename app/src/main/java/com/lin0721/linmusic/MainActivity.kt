@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
 
     // 本次创建时已应用的缩放百分比；偏好里的值与它不一致就重建界面
     private var appliedUiScalePercent = UiScale.DEFAULT_PERCENT
+    private var lastDisplayConfiguration: Configuration? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -138,17 +139,27 @@ class MainActivity : ComponentActivity() {
 
     // 覆盖配置里的 dp 尺寸是创建时的快照，旋转等配置变化后会过期，重建以按新配置重新换算
     override fun onConfigurationChanged(newConfig: Configuration) {
+        // 只有实际显示尺寸、方向或密度改变才需要重新计算缩放。
+        // 车机日夜模式单独变更 uiMode 时保留 Activity、滚动位置及播放面板。
+        val currentDisplay = Configuration(applicationContext.resources.configuration)
+        val previousDisplay = lastDisplayConfiguration
+        lastDisplayConfiguration = currentDisplay
+        val scaleDependentChanges = ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or
+            ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE or ActivityInfo.CONFIG_SCREEN_LAYOUT or ActivityInfo.CONFIG_DENSITY
+        val geometryChanged = previousDisplay != null &&
+            (previousDisplay.diff(currentDisplay) and scaleDependentChanges) != 0
         super.onConfigurationChanged(newConfig)
         val systemTag = newConfig.locales.get(0)?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
         lifecycleScope.launch {
             val language = runCatching { settingsPreferences.appLanguage.first() }.getOrDefault(AppLanguage.SYSTEM)
             AppI18n.update(language, systemTag)
         }
-        if (appliedUiScalePercent != UiScale.DEFAULT_PERCENT) recreate()
+        if (geometryChanged && appliedUiScalePercent != UiScale.DEFAULT_PERCENT) recreate()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lastDisplayConfiguration = Configuration(applicationContext.resources.configuration)
         // 开启宽色域，提升暗部与渐变渲染位深
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             window.colorMode = ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT
@@ -199,11 +210,11 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(systemDark) { skinRepository.updateSystemDark(systemDark) }
             val activeSkinFlow = remember { skinRepository.activeSkin.withBackdrop(skinImageCodec) }
             val activeSkin by activeSkinFlow.collectAsState(initial = ActiveSkin(initialSkin, null))
-            val uiAnimationsEnabled by settingsPreferences.uiAnimationsEnabled.collectAsState(initial = true)
+            val uiAnimationsEnabled by settingsPreferences.uiAnimationsEnabled.collectAsState(initial = settingsPreferences.defaultUiAnimationsEnabled)
             val lyricsHighFrameRate by settingsPreferences.lyricsHighFrameRate.collectAsState(initial = true)
             val predictiveBackEnabled by settingsPreferences.predictiveBackEnabled.collectAsState(initial = false)
             val isPredictiveBackEnabled = predictiveBackEnabled && uiAnimationsEnabled && Build.VERSION.SDK_INT >= 34
-            val uiMotion = remember { UiMotion() }
+            val uiMotion = remember { UiMotion(uiAnimationsEnabled) }
             LaunchedEffect(uiAnimationsEnabled) { uiMotion.enabled = uiAnimationsEnabled }
             val currentAccountPlatform by userPreferences.currentPlatform.collectAsState(initial = MusicPlatform.NETEASE)
             val pluginLayouts by pluginRepository.layouts.collectAsState()
@@ -249,7 +260,7 @@ class MainActivity : ComponentActivity() {
                         applySystemBarStyle(palette.isDark)
                         window.setBackgroundDrawable(ColorDrawable(palette.pane.toArgb()))
                     }
-                    ThemeRevealHost(themeKey = palette to LocalSkinBackdrop.current, enabled = uiMotion.enabled) {
+                    ThemeRevealHost(themeKey = palette to LocalSkinBackdrop.current, enabled = uiMotion.enabled && themeSettings.mode != ThemeMode.SYSTEM) {
                         // 首次启动页走完前不进主界面；偏好未读出时先铺黑底
                         when (onboardingCompleted) {
                             true -> MelodiaApp()

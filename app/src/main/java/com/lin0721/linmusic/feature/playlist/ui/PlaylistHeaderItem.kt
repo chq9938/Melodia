@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -30,7 +29,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -101,8 +99,8 @@ fun PlaylistHeaderItem(
     onHistoryClick: () -> Unit = {},
     selectedHistoryDate: String = "今天",
     onCreatorClick: (Long) -> Unit = {},
-    // 播放按钮在根坐标系下的实时位置（用于顶层叠加的按钮跟手滑动、到位后锁停）
-    onPlayButtonPositioned: (Float) -> Unit = {},
+    // 停靠时仅保留同尺寸占位，避免双重点击区域或布局变化
+    showHeaderPlayButton: Boolean = true,
     canSubscribe: Boolean = !isLikedSongsPlaylistView && !isOwnedPlaylist && !isPluginCollectionId(playlist.id),
     canComment: Boolean = !isPluginCollectionId(playlist.id),
     canShare: Boolean = !isPluginCollectionId(playlist.id),
@@ -386,25 +384,22 @@ fun PlaylistHeaderItem(
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
-                            // 真实按钮永远透明，只用来占位和上报自身位置；
-                            // 可见的播放按钮是顶层叠加的那一个，见 PlaylistTopBar 的 PlaylistDockedPlayButton
-                            FloatingActionButton(
-                                onClick        = onPlayAll,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                shape          = CircleShape,
-                                modifier       = Modifier
-                                    .size(56.dp)
-                                    .onGloballyPositioned { coordinates ->
-                                        onPlayButtonPositioned(coordinates.positionInRoot().y)
-                                    }
-                                    .alpha(0f)
-                            ) {
-                                PlayPauseIcon(
-                                    isPlaying = isCurrentlyPlayingThis,
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    size = 32.dp,
-                                    contentDescription = if (isCurrentlyPlayingThis) p.pauseDesc else p.playDesc
-                                )
+                            if (showHeaderPlayButton) {
+                                FloatingActionButton(
+                                    onClick = onPlayAll,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    shape = CircleShape,
+                                    modifier = Modifier.size(56.dp)
+                                ) {
+                                    PlayPauseIcon(
+                                        isPlaying = isCurrentlyPlayingThis,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        size = 32.dp,
+                                        contentDescription = if (isCurrentlyPlayingThis) p.pauseDesc else p.playDesc
+                                    )
+                                }
+                            } else {
+                                Spacer(Modifier.size(56.dp))
                             }
                         }
                     }

@@ -340,7 +340,7 @@ class PlayerViewModel(
     val playerButtonLayout: StateFlow<PlayerButtonLayoutConfig> = settingsPreferences.playerButtonLayout.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = PlayerButtonLayout.DEFAULT
+        initialValue = settingsPreferences.defaultPlayerButtonLayout
     )
 
     // 播放页小歌词显隐

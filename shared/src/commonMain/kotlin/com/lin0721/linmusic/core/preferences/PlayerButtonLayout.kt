@@ -66,6 +66,20 @@ object PlayerButtonLayout {
         actionButtons = DEFAULT_ACTIONS
     )
 
+    // 车机默认工具行：评论、全屏歌词、播放队列、分享、更多。
+    val CAR_DEFAULT: PlayerButtonLayoutConfig = PlayerButtonLayoutConfig(
+        leftSlot = PlayerButton.LIKE,
+        rightSlot = PlayerButton.PLAY_MODE,
+        actionButtons = listOf(
+            PlayerButton.COMMENTS, PlayerButton.LYRICS, PlayerButton.QUEUE,
+            PlayerButton.SHARE, PlayerButton.MORE
+        ).let { visible ->
+            (visible + PlayerButton.ACTION_CANDIDATES.filterNot { it in visible }).map {
+                PlayerActionButtonSetting(it, visible = it in visible)
+            }
+        }
+    )
+
     fun encode(config: PlayerButtonLayoutConfig): String {
         val normalized = normalize(config)
         val actions = normalized.actionButtons.joinToString(",") {
