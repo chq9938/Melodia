@@ -1188,7 +1188,9 @@ fun MelodiaApp() {
                 val fixedCarNavigation = windowSizeClass == MelodiaWindowSizeClass.Expanded
                 val carPageLayout = fixedCarNavigation && !isLoginScreenVisible && !showSidebarWebLogin
                 val showCarTopNavigation = carPageLayout && carTopNavigationEnabled
-                val extendCarHome = carPageLayout && edgeToEdgeCards && navigation.currentScreen == Screen.Home && browsePlatform != MusicPlatform.LOCAL
+                // Home must draw under the OEM bottom bar both when the player is docked and when minimized.
+                // edgeToEdgeCards itself is docked-only; use the user's extension setting instead.
+                val extendCarHome = carPageLayout && tabletEdgeToEdgeCards && navigation.currentScreen == Screen.Home && browsePlatform != MusicPlatform.LOCAL
                 val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
                 val expectedFooterHeight = when {
                     !isPanelDocked && currentTrack != null && miniPlayerSuppressor.requestCount == 0 && !isLoginScreenVisible && !showSidebarWebLogin -> ExpandedBottomBarHeight + MelodiaSpacing.sm + safeBottomInside
@@ -1239,7 +1241,8 @@ fun MelodiaApp() {
                                 LocalCarTopSearchVisible provides (showCarTopNavigation && bottomBarLayout.any { it.visible && it.item == BottomBarItem.SEARCH }),
                                 LocalCarSettingsAction provides (if (carPageLayout) ({ navigation.navigateTo(Screen.Settings) }) else null),
                                 LocalMelodiaNavigationBarConsumed provides (fixedCarNavigation || (isPanelDocked && !edgeToEdgeCards)),
-                                LocalBottomOverlayInset provides (if (extendCarHome) maxOf(carNavigationBarBottom, bottomOverlayHeight) + MelodiaSpacing.sm else if (fixedCarNavigation) 0.dp else bottomOverlayHeight)
+                                // Reserve the mini-player plus OEM bar in the scroll tail, never by clipping the whole page.
+                                LocalBottomOverlayInset provides (if (extendCarHome) maxOf(carNavigationBarBottom, fixedFooterHeight) + MelodiaSpacing.sm else if (fixedCarNavigation) 0.dp else bottomOverlayHeight)
                             ) {
                                 // Fixed navigation occupies normal layout space above the page, not an overlay.
                                 Column(
