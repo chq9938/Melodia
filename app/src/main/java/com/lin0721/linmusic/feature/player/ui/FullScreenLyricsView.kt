@@ -165,7 +165,7 @@ fun FullScreenLyricsView(
     val hasRoma = remember(lyrics) { hasSecondaryText(lyrics, "roma") }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showShareSheet by remember { mutableStateOf(false) }
-    var showAiGuide by remember(initialShowAiGuide) { mutableStateOf(initialShowAiGuide) }
+    val showAiGuide = false
 
     val scheduleAutoHide: () -> Unit = {
         autoHideJob?.cancel()
@@ -446,10 +446,7 @@ fun FullScreenLyricsView(
                         onDragStart = { dragState.onHeaderDragStart() },
                         onDragRelease = { velocity -> dragState.handleDragRelease(velocity = velocity) },
                         showAiGuide = showAiGuide,
-                        onToggleAiGuide = {
-                            showAiGuide = !showAiGuide
-                            revealControls()
-                        }
+                        onToggleAiGuide = null
                     )
                 }
 

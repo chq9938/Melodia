@@ -20,14 +20,14 @@ jobs:
       - name: Build and validate
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon -PreleaseVersionName=1.0.0 -PreleaseVersionCode=10
+          ./gradlew :app:assembleDebug --no-daemon -PreleaseVersionName=1.1.0 -PreleaseVersionCode=11
           APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
           test -n "$APK"
-          cp "$APK" Melodia-Car-1.0.apk
-          sha256sum Melodia-Car-1.0.apk > SHA256SUMS
+          cp "$APK" Melodia-Car-1.1.apk
+          sha256sum Melodia-Car-1.1.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: Melodia-Car-1.0
+          name: Melodia-Car-1.1
           path: |
-            Melodia-Car-1.0.apk
+            Melodia-Car-1.1.apk
             SHA256SUMS

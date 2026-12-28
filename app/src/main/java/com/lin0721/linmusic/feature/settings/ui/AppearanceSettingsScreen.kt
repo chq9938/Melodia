@@ -59,7 +59,6 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
     val homeRecentPlayEnabled by viewModel.homeRecentPlayEnabled.collectAsStateWithLifecycle()
     val homeForYouEnabled by viewModel.homeForYouEnabled.collectAsStateWithLifecycle()
     val homeSearchButtonEnabled by viewModel.homeSearchButtonEnabled.collectAsStateWithLifecycle()
-    val sidebarMessageEnabled by viewModel.sidebarMessageEnabled.collectAsStateWithLifecycle()
     val searchDefaultKeywordEnabled by viewModel.searchDefaultKeywordEnabled.collectAsStateWithLifecycle()
     val hotSearchEnabled by viewModel.hotSearchEnabled.collectAsStateWithLifecycle()
     val playlistTagsEnabled by viewModel.playlistTagsEnabled.collectAsStateWithLifecycle()
@@ -262,13 +261,6 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
                         checked = homeSearchButtonEnabled,
                         onCheckedChange = { viewModel.updateHomeSearchButtonEnabled(it) }
                     )
-                    HorizontalDivider(color = MelodiaColors.Divider)
-                    SettingsSwitchRow(
-                        title = settingsStrings.sidebarMessageTitle,
-                        subtitle = settingsStrings.sidebarMessageSubtitle,
-                        checked = sidebarMessageEnabled,
-                        onCheckedChange = { viewModel.updateSidebarMessageEnabled(it) }
-                    )
                     if (SettingsPlatformFilter.isItemVisible(SettingsSubMenu.APPEARANCE, settingsStrings.searchDefaultKeywordTitle, localMode)) {
                         HorizontalDivider(color = MelodiaColors.Divider)
                         SettingsSwitchRow(
@@ -349,10 +341,9 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
 }
 
 @Composable
-fun SystemSettingsView(viewModel: SettingsViewModel) {
+fun SystemSettingsView(viewModel: SettingsViewModel, appearanceOnly: Boolean = false) {
     val settingsStrings = S.settings
     val sectionTitles = SettingsSubMenu.SYSTEM.localizedSectionTitles()
-    val carMode by viewModel.carMode.collectAsStateWithLifecycle()
     val tabletImmersiveMode by viewModel.tabletImmersiveMode.collectAsStateWithLifecycle()
     val isExpanded = rememberMelodiaWindowSizeClass() == MelodiaWindowSizeClass.Expanded
     val tabletExtendStatusBar by viewModel.tabletExtendStatusBar.collectAsStateWithLifecycle()
@@ -360,18 +351,7 @@ fun SystemSettingsView(viewModel: SettingsViewModel) {
     val pluginRepository = koinInject<PluginRepository>()
 
     SettingsPageColumn {
-            item {
-                SettingsGroupCard(sectionTitles[1]) {
-                    SettingsSwitchRow(
-                        title = settingsStrings.systemCarModeTitle,
-                        subtitle = settingsStrings.systemCarModeSubtitle,
-                        checked = carMode,
-                        onCheckedChange = { viewModel.updateCarMode(it) }
-                    )
-                }
-            }
-
-            if (isExpanded) {
+            if (appearanceOnly && isExpanded) {
                 item {
                     SettingsGroupCard(sectionTitles[2]) {
                         SettingsSwitchRow(
@@ -398,7 +378,7 @@ fun SystemSettingsView(viewModel: SettingsViewModel) {
                 }
             }
 
-            item {
+            if (!appearanceOnly) item {
                 SettingsGroupCard(sectionTitles[3]) {
                     PluginSettingSection(repository = pluginRepository)
                 }

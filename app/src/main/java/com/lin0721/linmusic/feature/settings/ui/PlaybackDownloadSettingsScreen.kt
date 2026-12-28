@@ -89,10 +89,13 @@ private fun resolveInitialFolderUri(uriString: String?): Uri {
     )
 }
 
+enum class CarPlaybackSection { PLAYBACK, AUDIO, APPEARANCE, ADVANCED }
+
 @Composable
 fun PlaybackSettingsView(
     viewModel: SettingsViewModel,
-    onOpenEqualizer: () -> Unit = {}
+    onOpenEqualizer: () -> Unit = {},
+    section: CarPlaybackSection = CarPlaybackSection.PLAYBACK
 ) {
     val autoPlayNext by viewModel.autoPlayNext.collectAsStateWithLifecycle()
     val localMode by viewModel.isLocalMode.collectAsStateWithLifecycle()
@@ -105,10 +108,6 @@ fun PlaybackSettingsView(
     val crossfadeDurationMs by viewModel.crossfadeDurationMs.collectAsStateWithLifecycle()
     val smartCrossfadeEnabled by viewModel.smartCrossfadeEnabled.collectAsStateWithLifecycle()
     val loudnessNormalizationEnabled by viewModel.loudnessNormalizationEnabled.collectAsStateWithLifecycle()
-    val dynamicCoverEnabled by viewModel.dynamicCoverEnabled.collectAsStateWithLifecycle()
-    val mvBackgroundEnabled by viewModel.mvBackgroundEnabled.collectAsStateWithLifecycle()
-    val mvBackgroundResolution by viewModel.mvBackgroundResolution.collectAsStateWithLifecycle()
-    val mvBackgroundDisplayMode by viewModel.mvBackgroundDisplayMode.collectAsStateWithLifecycle()
     val playerButtonLayout by viewModel.playerButtonLayout.collectAsStateWithLifecycle()
     val playbackController: com.lin0721.linmusic.core.player.PlaybackController = koinInject()
     val equalizerRepository: EqualizerRepository = koinInject()
@@ -123,13 +122,11 @@ fun PlaybackSettingsView(
     var showPlayerButtonsSheet by remember { mutableStateOf(false) }
     var showFfmpegDialog by remember { mutableStateOf(false) }
     var showDecryptDialog by remember { mutableStateOf(false) }
-    var showMvResolutionSheet by remember { mutableStateOf(false) }
-    var showMvDisplayModeSheet by remember { mutableStateOf(false) }
     val pd = S.settingsDetail.playbackDownload
     val listSeparator = S.settings.listSeparator
     val sectionTitles = SettingsSubMenu.PLAYBACK.localizedSectionTitles()
 
-    LaunchedEffect(Unit) {
+    if (section == CarPlaybackSection.ADVANCED) LaunchedEffect(Unit) {
         viewModel.refreshFfmpegCatalog()
         viewModel.refreshDecryptCatalog()
     }
@@ -137,19 +134,14 @@ fun PlaybackSettingsView(
     // 渲染播放的子设置项
     SettingsPageColumn {
         item {
-            SettingsGroupCard(sectionTitles[0]) {
-                val playerButtonsSummary = remember(playerButtonLayout, pd, listSeparator) {
-                    val actionTitles = playerButtonLayout.actionButtons.filter { it.visible }.map { pd.playerButtonTitle(it.item) }
-                    pd.playerButtonsSummary(
-                        pd.playerButtonTitle(playerButtonLayout.leftSlot),
-                        pd.playerButtonTitle(playerButtonLayout.rightSlot)
-                    ) + if (actionTitles.isNotEmpty()) pd.playerButtonsToolsSuffix(actionTitles.joinToString(listSeparator)) else ""
-                }
-                SettingsRow(
-                    title = pd.playerButtonsTitle,
-                    subtitle = playerButtonsSummary,
-                    onClick = { showPlayerButtonsSheet = true }
-                )
+            SettingsGroupCard(when (section) {
+                CarPlaybackSection.PLAYBACK -> sectionTitles[0]
+                CarPlaybackSection.AUDIO -> "音效与输出"
+                CarPlaybackSection.APPEARANCE -> "播放页按钮"
+                CarPlaybackSection.ADVANCED -> "解码组件"
+            }) {
+                when (section) {
+                    CarPlaybackSection.PLAYBACK -> {
                 if (SettingsPlatformFilter.isItemVisible(SettingsSubMenu.PLAYBACK, pd.autoPlayRecommendTitle, localMode)) {
                     HorizontalDivider(color = MelodiaColors.Divider)
                     SettingsSwitchRow(
@@ -165,13 +157,6 @@ fun PlaybackSettingsView(
                     subtitle = pd.playWithOthersSubtitle,
                     checked = playWithOtherApps,
                     onCheckedChange = { viewModel.updatePlayWithOtherApps(it) }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsSwitchRow(
-                    title = pd.hardwareDecodeTitle,
-                    subtitle = pd.hardwareDecodeSubtitle,
-                    checked = audioOffload,
-                    onCheckedChange = { viewModel.updateAudioOffload(it) }
                 )
                 HorizontalDivider(color = MelodiaColors.Divider)
                 SettingsSwitchRow(
@@ -193,30 +178,6 @@ fun PlaybackSettingsView(
                     subtitle = pd.previousRestartsTrackSubtitle,
                     checked = previousRestartsTrack,
                     onCheckedChange = { viewModel.updatePreviousRestartsTrack(it) }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsSwitchRow(
-                    title = pd.loudnessNormTitle,
-                    subtitle = pd.loudnessNormSubtitle,
-                    checked = loudnessNormalizationEnabled,
-                    onCheckedChange = { viewModel.updateLoudnessNormalizationEnabled(it) }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                val eqAudio = S.player.audio
-                val originalEffect by com.lin0721.linmusic.core.player.careffects.CarEffects.ui.collectAsStateWithLifecycle()
-                val eqSubtitle = if (originalEffect.selected != null) {
-                    eqAudio.eqEntrySubtitleOn(originalEffect.selected.orEmpty())
-                } else if (eqConfig.enabled) {
-                    eqAudio.eqEntrySubtitleOn(
-                        EqualizerPresets.displayName(eqProfile.presetId, eqConfig.customPresets)
-                    )
-                } else {
-                    eqAudio.eqEntrySubtitleOff
-                }
-                SettingsRow(
-                    title = eqAudio.eqTitle,
-                    subtitle = eqSubtitle,
-                    onClick = onOpenEqualizer
                 )
                 HorizontalDivider(color = MelodiaColors.Divider)
                 SettingsSwitchRow(
@@ -260,33 +221,54 @@ fun PlaybackSettingsView(
                         onCheckedChange = { viewModel.updateSmartCrossfadeEnabled(it) }
                     )
                 }
+                    }
+                    CarPlaybackSection.AUDIO -> {
+                SettingsSwitchRow(
+                    title = pd.hardwareDecodeTitle,
+                    subtitle = pd.hardwareDecodeSubtitle,
+                    checked = audioOffload,
+                    onCheckedChange = { viewModel.updateAudioOffload(it) }
+                )
                 HorizontalDivider(color = MelodiaColors.Divider)
                 SettingsSwitchRow(
-                    title = pd.dynamicCoverTitle,
-                    subtitle = pd.dynamicCoverSubtitle,
-                    checked = dynamicCoverEnabled,
-                    onCheckedChange = { viewModel.updateDynamicCoverEnabled(it) }
+                    title = pd.loudnessNormTitle,
+                    subtitle = pd.loudnessNormSubtitle,
+                    checked = loudnessNormalizationEnabled,
+                    onCheckedChange = { viewModel.updateLoudnessNormalizationEnabled(it) }
                 )
                 HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsSwitchRow(
-                    title = pd.mvBackgroundTitle,
-                    subtitle = pd.mvBackgroundSubtitle,
-                    checked = mvBackgroundEnabled,
-                    onCheckedChange = { viewModel.updateMvBackgroundEnabled(it) }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
+                val eqAudio = S.player.audio
+                val originalEffect by com.lin0721.linmusic.core.player.careffects.CarEffects.ui.collectAsStateWithLifecycle()
+                val eqSubtitle = if (originalEffect.selected != null) {
+                    eqAudio.eqEntrySubtitleOn(originalEffect.selected.orEmpty())
+                } else if (eqConfig.enabled) {
+                    eqAudio.eqEntrySubtitleOn(
+                        EqualizerPresets.displayName(eqProfile.presetId, eqConfig.customPresets)
+                    )
+                } else {
+                    eqAudio.eqEntrySubtitleOff
+                }
                 SettingsRow(
-                    title = pd.mvResolutionTitle,
-                    subtitle = pd.mvResolutionLabel(mvBackgroundResolution),
-                    onClick = { showMvResolutionSheet = true }
+                    title = eqAudio.eqTitle,
+                    subtitle = eqSubtitle,
+                    onClick = onOpenEqualizer
                 )
-                HorizontalDivider(color = MelodiaColors.Divider)
+                    }
+                    CarPlaybackSection.APPEARANCE -> {
+                val playerButtonsSummary = remember(playerButtonLayout, pd, listSeparator) {
+                    val actionTitles = playerButtonLayout.actionButtons.filter { it.visible }.map { pd.playerButtonTitle(it.item) }
+                    pd.playerButtonsSummary(
+                        pd.playerButtonTitle(playerButtonLayout.leftSlot),
+                        pd.playerButtonTitle(playerButtonLayout.rightSlot)
+                    ) + if (actionTitles.isNotEmpty()) pd.playerButtonsToolsSuffix(actionTitles.joinToString(listSeparator)) else ""
+                }
                 SettingsRow(
-                    title = pd.mvDisplayModeTitle,
-                    subtitle = pd.mvDisplayModeLabel(mvBackgroundDisplayMode),
-                    onClick = { showMvDisplayModeSheet = true }
+                    title = pd.playerButtonsTitle,
+                    subtitle = playerButtonsSummary,
+                    onClick = { showPlayerButtonsSheet = true }
                 )
-                HorizontalDivider(color = MelodiaColors.Divider)
+                    }
+                    CarPlaybackSection.ADVANCED -> {
                 val hasFfmpegUpdate = viewModel.hasFfmpegUpdate(ffmpegState, ffmpegCatalogInfo)
                 val ffmpegStatusText = componentStatusText(ffmpegState, ffmpegCatalogInfo, hasFfmpegUpdate, pd)
                 SettingsRow(
@@ -309,6 +291,8 @@ fun PlaybackSettingsView(
                         showDecryptDialog = true
                     }
                 )
+                    }
+                }
             }
         }
     }
@@ -364,31 +348,7 @@ fun PlaybackSettingsView(
         )
     }
 
-    if (showMvResolutionSheet) {
-        OptionPickerSheet(
-            title = pd.mvResolutionPickerTitle,
-            options = SettingsPreferences.MV_RESOLUTION_OPTIONS.map { it.toString() to pd.mvResolutionLabel(it) },
-            selected = mvBackgroundResolution.toString(),
-            onSelect = { selected ->
-                selected.toIntOrNull()?.let(viewModel::updateMvBackgroundResolution)
-                showMvResolutionSheet = false
-            },
-            onDismiss = { showMvResolutionSheet = false }
-        )
-    }
 
-    if (showMvDisplayModeSheet) {
-        OptionPickerSheet(
-            title = pd.mvDisplayModePickerTitle,
-            options = SettingsPreferences.MV_DISPLAY_MODE_OPTIONS.map { it to pd.mvDisplayModeLabel(it) },
-            selected = mvBackgroundDisplayMode,
-            onSelect = { selected ->
-                viewModel.updateMvBackgroundDisplayMode(selected)
-                showMvDisplayModeSheet = false
-            },
-            onDismiss = { showMvDisplayModeSheet = false }
-        )
-    }
 }
 
 private fun componentStatusText(

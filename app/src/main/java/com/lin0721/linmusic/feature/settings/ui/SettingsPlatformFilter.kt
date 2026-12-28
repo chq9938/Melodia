@@ -12,7 +12,10 @@ object SettingsPlatformFilter {
     private val carHiddenEntryIds = setOf(
         "appearance_predictive_back", "system_lockscreen", "system_clipboard_link",
         "lyrics_fluid_cloud", "lyrics_flyme_status_bar",
-        "playback_notification_buttons", "playback_exclusive_usb"
+        "playback_notification_buttons", "playback_exclusive_usb",
+        "lyrics_lyric_info", "lyrics_bluetooth", "lyrics_lyricon",
+        "playback_dynamic_cover", "playback_mv_background", "playback_mv_resolution", "playback_mv_display_mode",
+        "system_car_mode", "appearance_sidebar_message"
     )
     private val carHiddenSections = mapOf(SYSTEM to setOf(0))
 
@@ -61,7 +64,7 @@ object SettingsPlatformFilter {
     }
 
     fun isSubMenuVisible(subMenu: SettingsSubMenu, localMode: Boolean): Boolean =
-        if (localMode) subMenu !in onlineOnlySubMenus else subMenu !in localOnlySubMenus
+        subMenu != AI_GUIDE && if (localMode) subMenu !in onlineOnlySubMenus else subMenu !in localOnlySubMenus
 
     fun isSectionVisible(subMenu: SettingsSubMenu, sectionIndex: Int, localMode: Boolean): Boolean =
         isSubMenuVisible(subMenu, localMode) &&

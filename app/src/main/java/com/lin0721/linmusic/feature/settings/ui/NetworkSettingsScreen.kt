@@ -39,7 +39,7 @@ import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
 
 @Composable
-fun NetworkSettingsView(viewModel: SettingsViewModel) {
+fun NetworkSettingsView(viewModel: SettingsViewModel, advancedOnly: Boolean = false) {
     val useRealIp by viewModel.useRealIp.collectAsStateWithLifecycle()
     val realIpValue by viewModel.realIpValue.collectAsStateWithLifecycle()
     val wifiOnlyPlay by viewModel.wifiOnlyPlay.collectAsStateWithLifecycle()
@@ -71,7 +71,7 @@ fun NetworkSettingsView(viewModel: SettingsViewModel) {
         verticalArrangement = Arrangement.spacedBy(MelodiaSpacing.md),
         contentPadding = PaddingValues(top = 8.dp, bottom = LocalBottomOverlayInset.current + 16.dp)
     ) {
-        if (sectionVisible(0)) item {
+        if (!advancedOnly && sectionVisible(0)) item {
             SettingsGroupCard(sectionTitles[0]) {
                 SettingsSwitchRow(
                     title = ns.wifiOnlyTitle,
@@ -89,7 +89,7 @@ fun NetworkSettingsView(viewModel: SettingsViewModel) {
             }
         }
 
-        if (sectionVisible(1)) item {
+        if (advancedOnly && sectionVisible(1)) item {
             SettingsGroupCard(sectionTitles[1]) {
                 SettingsSwitchRow(
                     title = ns.useRealIpTitle,
@@ -125,7 +125,7 @@ fun NetworkSettingsView(viewModel: SettingsViewModel) {
             }
         }
 
-        item {
+        if (advancedOnly) item {
             SettingsGroupCard(sectionTitles[2]) {
                 SettingsSwitchRow(
                     title = ns.lanLinkTitle,

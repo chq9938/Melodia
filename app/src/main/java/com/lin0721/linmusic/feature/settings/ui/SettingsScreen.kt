@@ -80,20 +80,30 @@ enum class SettingsSubMenu(val icon: ImageVector) {
     AI_GUIDE(MelodiaIcons.Sparkle),
     APPEARANCE(MelodiaIcons.Palette),
     SYSTEM(MelodiaIcons.Plugin),
-    ABOUT(MelodiaIcons.Info);
+    ABOUT(MelodiaIcons.Info),
+    CAR_DATA(MelodiaIcons.Storage),
+    CAR_ADVANCED(MelodiaIcons.Plugin),
+    CAR_COMPONENTS(MelodiaIcons.HighQuality),
+    CAR_NETWORK_ADVANCED(MelodiaIcons.Wifi),
+    CAR_AUDIO_SOURCES(MelodiaIcons.Link);
 
     fun text(strings: SettingsStrings = AppI18n.current.settings): SettingsSubMenuText = when (this) {
         ACCOUNT -> strings.subMenuAccount
         LOCAL_SCAN -> strings.subMenuLocalScan
         PLAYBACK -> strings.subMenuPlayback
-        QUALITY_SOURCES -> strings.subMenuQualitySources
+        QUALITY_SOURCES -> strings.subMenuQualitySources.copy(title = carLabel(strings, "音质与音效", "Audio quality & effects"))
         DOWNLOAD_STORAGE -> strings.subMenuDownloadStorage
         NETWORK -> strings.subMenuNetwork
         LYRICS -> strings.subMenuLyrics
         AI_GUIDE -> strings.subMenuAiGuide
-        APPEARANCE -> strings.subMenuAppearance
-        SYSTEM -> strings.subMenuSystem
+        APPEARANCE -> strings.subMenuAppearance.copy(title = carLabel(strings, "外观与播放器", "Appearance & player"))
+        SYSTEM -> strings.subMenuSystem.copy(title = carLabel(strings, "插件", "Plugins"))
         ABOUT -> strings.subMenuAbout
+        CAR_DATA -> SettingsSubMenuText(carLabel(strings, "网络与存储", "Network & storage"), listOf(carLabel(strings, "网络、下载、缓存、本地音乐", "Network, downloads, cache, local music")))
+        CAR_ADVANCED -> SettingsSubMenuText(carLabel(strings, "高级设置", "Advanced settings"), listOf(carLabel(strings, "解码、音源、插件、局域网", "Decoders, sources, plugins, LAN")))
+        CAR_COMPONENTS -> SettingsSubMenuText(carLabel(strings, "音频解码组件", "Audio components"), listOf("FFmpeg", carLabel(strings, "解密组件", "Decryption")))
+        CAR_NETWORK_ADVANCED -> SettingsSubMenuText(carLabel(strings, "高级网络与联动", "Advanced network & LAN"), listOf(carLabel(strings, "网络与设备联动", "Network and device sync")))
+        CAR_AUDIO_SOURCES -> SettingsSubMenuText(carLabel(strings, "音源管理", "Audio sources"), listOf(carLabel(strings, "音源与备用音源", "Sources and fallback")))
     }
 
     val title: String get() = text().title
@@ -106,6 +116,25 @@ enum class SettingsSubMenu(val icon: ImageVector) {
     @Composable
     @ReadOnlyComposable
     fun localizedSectionTitles(): List<String> = text(S.settings).sectionTitles
+}
+
+private fun carLabel(strings: SettingsStrings, zh: String, en: String): String =
+    if (strings == com.lin0721.linmusic.core.i18n.EnStrings.settings) en else zh
+
+private fun SettingsSubMenu.parentCategory(): SettingsSubMenu? = when (this) {
+    SettingsSubMenu.NETWORK, SettingsSubMenu.DOWNLOAD_STORAGE, SettingsSubMenu.LOCAL_SCAN -> SettingsSubMenu.CAR_DATA
+    SettingsSubMenu.SYSTEM, SettingsSubMenu.CAR_COMPONENTS, SettingsSubMenu.CAR_NETWORK_ADVANCED,
+    SettingsSubMenu.CAR_AUDIO_SOURCES -> SettingsSubMenu.CAR_ADVANCED
+    else -> null
+}
+
+private fun SettingsSearchEntry.carTarget(): SettingsSubMenu = when {
+    id == "playback_player_buttons" || id in setOf("system_immersive", "system_extend_status_bar", "system_edge_to_edge_cards") -> SettingsSubMenu.APPEARANCE
+    id in setOf("playback_loudness", "playback_equalizer", "playback_offload") -> SettingsSubMenu.QUALITY_SOURCES
+    id in setOf("playback_ffmpeg", "playback_decrypt") -> SettingsSubMenu.CAR_COMPONENTS
+    id.startsWith("source_") -> SettingsSubMenu.CAR_AUDIO_SOURCES
+    subMenu == SettingsSubMenu.NETWORK && sectionIndex > 0 -> SettingsSubMenu.CAR_NETWORK_ADVANCED
+    else -> subMenu
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,10 +159,10 @@ fun SettingsScreen(
     MelodiaTransitionBackHandler(
         enabled = activeSubMenu != null && !LocalGlobalOverlayOpen.current,
         currentState = activeSubMenu,
-        targetState = null,
+        targetState = activeSubMenu?.parentCategory(),
         gestureState = backGestureState
     ) {
-        activeSubMenu = null
+        activeSubMenu = activeSubMenu?.parentCategory()
     }
     
     // 监听 Toast 提示消息
@@ -158,7 +187,7 @@ fun SettingsScreen(
                     MelodiaIconButton(
                         onClick = {
                             if (activeSubMenu != null) {
-                                activeSubMenu = null
+                                activeSubMenu = activeSubMenu?.parentCategory()
                             } else {
                                 onBack()
                             }
@@ -230,7 +259,8 @@ fun SettingsScreen(
                             subMenu = subMenu,
                             viewModel = viewModel,
                             context = context,
-                            onOpenEqualizer = onOpenEqualizer
+                            onOpenEqualizer = onOpenEqualizer,
+                            onNavigate = { activeSubMenu = it }
                         )
                     }
                 }
@@ -294,11 +324,11 @@ private fun MainSettingsMenu(
                     }
                 }
                 items(searchResult.entries, key = { it.id }) { entry ->
-                    val subtitle = "${entry.subMenu.text(settingsStrings).title} · ${entry.section}"
+                    val subtitle = "${entry.carTarget().text(settingsStrings).title} · ${entry.section}"
                     SettingsRow(
                         title = SettingsSearchMatcher.highlight(entry.title, searchResult.highlightTerms, highlightColor),
                         subtitle = SettingsSearchMatcher.highlight(subtitle, searchResult.highlightTerms, highlightColor),
-                        onClick = { onNavigate(entry.subMenu) }
+                        onClick = { onNavigate(entry.carTarget()) }
                     )
                 }
             }
@@ -315,11 +345,18 @@ private fun MainSettingsMenu(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = MelodiaSpacing.xs, bottom = MelodiaSpacing.sm)
                 )
-                SettingsPlatformFilter.visibleSubMenus(localMode).forEach { item ->
+                listOf(SettingsSubMenu.ACCOUNT, SettingsSubMenu.PLAYBACK, SettingsSubMenu.QUALITY_SOURCES,
+                    SettingsSubMenu.APPEARANCE, SettingsSubMenu.LYRICS, SettingsSubMenu.CAR_DATA,
+                    SettingsSubMenu.CAR_ADVANCED, SettingsSubMenu.ABOUT).forEach { item ->
                     SettingsMainMenuRow(
                         icon = item.icon,
                         title = item.text(settingsStrings).title,
-                        subtitle = SettingsPlatformFilter.subtitle(item, localMode, settingsStrings),
+                        subtitle = when (item) {
+                            SettingsSubMenu.QUALITY_SOURCES -> carLabel(settingsStrings, "播放音质、音效、均衡器", "Quality, effects, equalizer")
+                            SettingsSubMenu.APPEARANCE -> carLabel(settingsStrings, "主题、缩放、播放器布局", "Theme, scale, player layout")
+                            SettingsSubMenu.CAR_DATA, SettingsSubMenu.CAR_ADVANCED -> item.text(settingsStrings).sectionTitles.first()
+                            else -> SettingsPlatformFilter.subtitle(item, localMode, settingsStrings)
+                        },
                         onClick = { onNavigate(item) }
                     )
                 }
@@ -378,7 +415,8 @@ private fun SubMenuContent(
     subMenu: SettingsSubMenu,
     viewModel: SettingsViewModel,
     context: Context,
-    onOpenEqualizer: () -> Unit
+    onOpenEqualizer: () -> Unit,
+    onNavigate: (SettingsSubMenu) -> Unit
 ) {
     val localMode by viewModel.isLocalMode.collectAsStateWithLifecycle()
     Box(
@@ -393,8 +431,8 @@ private fun SubMenuContent(
             )
             SettingsSubMenu.PLAYBACK -> PlaybackSettingsView(viewModel, onOpenEqualizer = onOpenEqualizer)
             SettingsSubMenu.QUALITY_SOURCES -> SettingsMergedPage {
-                AudioQualitySettingsView(viewModel)
-                AudioSourcesSettingsView(viewModel)
+                PlaybackSettingsView(viewModel, onOpenEqualizer, CarPlaybackSection.AUDIO)
+                if (!localMode) AudioQualitySettingsView(viewModel)
             }
             SettingsSubMenu.DOWNLOAD_STORAGE -> SettingsMergedPage {
                 if (SettingsPlatformFilter.isSectionVisible(subMenu, subMenu.sectionTitles[0], localMode)) {
@@ -403,11 +441,37 @@ private fun SubMenuContent(
                 StorageSettingsView(viewModel, context)
             }
             SettingsSubMenu.NETWORK -> NetworkSettingsView(viewModel)
-            SettingsSubMenu.APPEARANCE -> AppearanceSettingsView(viewModel)
+            SettingsSubMenu.APPEARANCE -> SettingsMergedPage {
+                AppearanceSettingsView(viewModel)
+                PlaybackSettingsView(viewModel, onOpenEqualizer, CarPlaybackSection.APPEARANCE)
+                SystemSettingsView(viewModel, appearanceOnly = true)
+            }
             SettingsSubMenu.SYSTEM -> SystemSettingsView(viewModel)
+            SettingsSubMenu.CAR_DATA -> CarCategoryMenu(listOfNotNull(SettingsSubMenu.NETWORK.takeUnless { localMode }, SettingsSubMenu.DOWNLOAD_STORAGE, SettingsSubMenu.LOCAL_SCAN), onNavigate)
+            SettingsSubMenu.CAR_ADVANCED -> CarCategoryMenu(listOfNotNull(SettingsSubMenu.CAR_COMPONENTS, SettingsSubMenu.CAR_NETWORK_ADVANCED,
+                SettingsSubMenu.CAR_AUDIO_SOURCES.takeUnless { localMode }, SettingsSubMenu.SYSTEM), onNavigate)
+            SettingsSubMenu.CAR_COMPONENTS -> PlaybackSettingsView(viewModel, onOpenEqualizer, CarPlaybackSection.ADVANCED)
+            SettingsSubMenu.CAR_NETWORK_ADVANCED -> NetworkSettingsView(viewModel, advancedOnly = true)
+            SettingsSubMenu.CAR_AUDIO_SOURCES -> AudioSourcesSettingsView(viewModel)
             SettingsSubMenu.LYRICS -> LyricsSettingsView(viewModel)
             SettingsSubMenu.AI_GUIDE -> AiGuideSettingsContent()
             SettingsSubMenu.ABOUT -> AboutSettingsView(viewModel)
+        }
+    }
+}
+
+@Composable
+private fun CarCategoryMenu(entries: List<SettingsSubMenu>, onNavigate: (SettingsSubMenu) -> Unit) {
+    val strings = S.settings
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(MelodiaSpacing.md),
+        contentPadding = PaddingValues(top = 8.dp, bottom = LocalBottomOverlayInset.current + 16.dp)
+    ) {
+        items(entries) { entry ->
+            SettingsMainMenuRow(icon = entry.icon,
+                title = entry.text(strings).title,
+                subtitle = if (entry == SettingsSubMenu.SYSTEM) carLabel(strings, "插件管理与扩展", "Plugin management") else entry.text(strings).sectionTitles.take(2).joinToString(strings.listSeparator),
+                onClick = { onNavigate(entry) })
         }
     }
 }

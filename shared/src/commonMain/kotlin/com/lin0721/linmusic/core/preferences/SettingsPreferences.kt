@@ -727,7 +727,7 @@ class SettingsPreferences(
 
     // 车载模式蓝牙自动启动 Flow
     val carMode: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_CAR_MODE] ?: false
+        !carUiDefaults && (prefs[KEY_CAR_MODE] ?: false)
     }
 
     suspend fun saveCarMode(enabled: Boolean) {
@@ -1026,7 +1026,7 @@ class SettingsPreferences(
 
     // 预见式返回动画开关 Flow
     val predictiveBackEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_PREDICTIVE_BACK_ENABLED] ?: false
+        !carUiDefaults && (prefs[KEY_PREDICTIVE_BACK_ENABLED] ?: false)
     }
 
     suspend fun savePredictiveBackEnabled(enabled: Boolean) {
@@ -1257,7 +1257,7 @@ class SettingsPreferences(
 
     // 侧栏消息区开关，默认启用
     val sidebarMessageEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_SIDEBAR_MESSAGE_ENABLED] ?: true
+        !carUiDefaults && (prefs[KEY_SIDEBAR_MESSAGE_ENABLED] ?: true)
     }
 
     suspend fun saveSidebarMessageEnabled(enabled: Boolean) {
@@ -1417,7 +1417,7 @@ class SettingsPreferences(
 
     // 状态栏歌词胶囊 Flow
     val fluidCloudLyricEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_FLUID_CLOUD_LYRIC_ENABLED] ?: false
+        !carUiDefaults && (prefs[KEY_FLUID_CLOUD_LYRIC_ENABLED] ?: false)
     }
 
     suspend fun saveFluidCloudLyricEnabled(enabled: Boolean) {
@@ -1428,7 +1428,7 @@ class SettingsPreferences(
 
     // 魅族状态栏歌词开关，默认关闭
     val flymeStatusBarLyricEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_FLYME_STATUS_BAR_LYRIC_ENABLED] ?: false
+        !carUiDefaults && (prefs[KEY_FLYME_STATUS_BAR_LYRIC_ENABLED] ?: false)
     }
 
     suspend fun saveFlymeStatusBarLyricEnabled(enabled: Boolean) {
@@ -1448,7 +1448,7 @@ class SettingsPreferences(
 
     // 播放页动态封面开关 Flow，默认关闭
     val dynamicCoverEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_DYNAMIC_COVER_ENABLED] ?: false
+        !carUiDefaults && (prefs[KEY_DYNAMIC_COVER_ENABLED] ?: false)
     }.distinctUntilChanged()
 
     suspend fun saveDynamicCoverEnabled(enabled: Boolean) {
@@ -1459,7 +1459,7 @@ class SettingsPreferences(
 
     // 播放页 MV 背景开关 Flow，默认关闭
     val mvBackgroundEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_MV_BACKGROUND_ENABLED] ?: false
+        !carUiDefaults && (prefs[KEY_MV_BACKGROUND_ENABLED] ?: false)
     }.distinctUntilChanged()
 
     suspend fun saveMvBackgroundEnabled(enabled: Boolean) {
@@ -1538,7 +1538,7 @@ class SettingsPreferences(
 
     // 自动识别剪贴板链接开关 Flow，默认开启
     val clipboardLinkEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_CLIPBOARD_LINK_ENABLED] ?: true
+        !carUiDefaults && (prefs[KEY_CLIPBOARD_LINK_ENABLED] ?: true)
     }
 
     suspend fun setClipboardLinkEnabled(enabled: Boolean) {

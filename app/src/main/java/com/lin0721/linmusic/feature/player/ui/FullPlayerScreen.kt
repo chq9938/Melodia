@@ -363,9 +363,7 @@ private fun FullPlayerScreenContent(
     }
     // 仅在有歌词的歌曲间保留用户选择的卡片模式
     var cardShowAiGuide by remember { mutableStateOf(false) }
-    val aiGuideConfigStore: AiGuideConfigStore = koinInject()
     val aiGuideViewModel: AiGuideViewModel = koinViewModel()
-    val aiGuideConfig by aiGuideConfigStore.config.collectAsStateWithLifecycle(initialValue = AiGuideConfig())
     val currentLanguage by AppI18n.languageFlow.collectAsStateWithLifecycle(initialValue = AppI18n.currentLanguage)
     // 手机全屏歌词盖住状态栏且是有色底，浅色主题下状态栏图标切为浅色
     LightStatusBarIconsWhile(
@@ -764,8 +762,9 @@ private fun FullPlayerScreenContent(
     } else {
         podcast.isPodcast
     }
-    val aiGuideTrack = matchedQueueItem?.toAiGuideTrack()?.takeIf { !isCurrentPodcast }
-    val aiGuideAvailable = aiGuideConfig.isConfigured && aiGuideTrack != null
+    // 车机版不启用 AI 导听，避免生成内容与网络请求。
+    val aiGuideTrack: com.lin0721.linmusic.core.aiguide.AiGuideTrack? = null
+    val aiGuideAvailable = false
     val songLink = if (isCurrentPodcast) {
         null
     } else {
