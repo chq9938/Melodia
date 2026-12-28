@@ -88,18 +88,18 @@ enum class SettingsSubMenu(val icon: ImageVector) {
     CAR_AUDIO_SOURCES(MelodiaIcons.Link);
 
     fun text(strings: SettingsStrings = AppI18n.current.settings): SettingsSubMenuText = when (this) {
-        ACCOUNT -> strings.subMenuAccount
+        ACCOUNT -> strings.subMenuAccount.copy(title = carLabel(strings, "账号会员", "Account & membership"))
         LOCAL_SCAN -> strings.subMenuLocalScan
-        PLAYBACK -> strings.subMenuPlayback
-        QUALITY_SOURCES -> strings.subMenuQualitySources.copy(title = carLabel(strings, "音质与音效", "Audio quality & effects"))
+        PLAYBACK -> strings.subMenuPlayback.copy(title = carLabel(strings, "播放设置", "Playback"))
+        QUALITY_SOURCES -> strings.subMenuQualitySources.copy(title = carLabel(strings, "音质音效", "Audio quality & effects"))
         DOWNLOAD_STORAGE -> strings.subMenuDownloadStorage
         NETWORK -> strings.subMenuNetwork
         LYRICS -> strings.subMenuLyrics
         AI_GUIDE -> strings.subMenuAiGuide
-        APPEARANCE -> strings.subMenuAppearance.copy(title = carLabel(strings, "外观与播放器", "Appearance & player"))
+        APPEARANCE -> strings.subMenuAppearance.copy(title = carLabel(strings, "界面外观", "Appearance & player"))
         SYSTEM -> strings.subMenuSystem.copy(title = carLabel(strings, "插件", "Plugins"))
-        ABOUT -> strings.subMenuAbout
-        CAR_DATA -> SettingsSubMenuText(carLabel(strings, "网络与存储", "Network & storage"), listOf(carLabel(strings, "网络、下载、缓存、本地音乐", "Network, downloads, cache, local music")))
+        ABOUT -> strings.subMenuAbout.copy(title = carLabel(strings, "软件更新", "Software update"))
+        CAR_DATA -> SettingsSubMenuText(carLabel(strings, "清理缓存", "Clear cache"), listOf(carLabel(strings, "音乐、封面及临时文件", "Music, cover and temporary files")))
         CAR_ADVANCED -> SettingsSubMenuText(carLabel(strings, "高级设置", "Advanced settings"), listOf(carLabel(strings, "解码、音源、插件、局域网", "Decoders, sources, plugins, LAN")))
         CAR_COMPONENTS -> SettingsSubMenuText(carLabel(strings, "音频解码组件", "Audio components"), listOf("FFmpeg", carLabel(strings, "解密组件", "Decryption")))
         CAR_NETWORK_ADVANCED -> SettingsSubMenuText(carLabel(strings, "高级网络与联动", "Advanced network & LAN"), listOf(carLabel(strings, "网络与设备联动", "Network and device sync")))
@@ -122,7 +122,7 @@ private fun carLabel(strings: SettingsStrings, zh: String, en: String): String =
     if (strings == com.lin0721.linmusic.core.i18n.EnStrings.settings) en else zh
 
 private fun SettingsSubMenu.parentCategory(): SettingsSubMenu? = when (this) {
-    SettingsSubMenu.NETWORK, SettingsSubMenu.DOWNLOAD_STORAGE, SettingsSubMenu.LOCAL_SCAN -> SettingsSubMenu.CAR_DATA
+    SettingsSubMenu.NETWORK, SettingsSubMenu.DOWNLOAD_STORAGE, SettingsSubMenu.LOCAL_SCAN -> SettingsSubMenu.CAR_ADVANCED
     SettingsSubMenu.SYSTEM, SettingsSubMenu.CAR_COMPONENTS, SettingsSubMenu.CAR_NETWORK_ADVANCED,
     SettingsSubMenu.CAR_AUDIO_SOURCES -> SettingsSubMenu.CAR_ADVANCED
     else -> null
@@ -133,6 +133,8 @@ private fun SettingsSearchEntry.carTarget(): SettingsSubMenu = when {
     id in setOf("playback_loudness", "playback_equalizer", "playback_offload") -> SettingsSubMenu.QUALITY_SOURCES
     id in setOf("playback_ffmpeg", "playback_decrypt") -> SettingsSubMenu.CAR_COMPONENTS
     id.startsWith("source_") -> SettingsSubMenu.CAR_AUDIO_SOURCES
+    subMenu == SettingsSubMenu.DOWNLOAD_STORAGE && sectionIndex == 1 -> SettingsSubMenu.CAR_DATA
+    subMenu == SettingsSubMenu.NETWORK && sectionIndex == 0 -> SettingsSubMenu.PLAYBACK
     subMenu == SettingsSubMenu.NETWORK && sectionIndex > 0 -> SettingsSubMenu.CAR_NETWORK_ADVANCED
     else -> subMenu
 }
@@ -345,21 +347,31 @@ private fun MainSettingsMenu(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = MelodiaSpacing.xs, bottom = MelodiaSpacing.sm)
                 )
-                listOf(SettingsSubMenu.ACCOUNT, SettingsSubMenu.PLAYBACK, SettingsSubMenu.QUALITY_SOURCES,
-                    SettingsSubMenu.APPEARANCE, SettingsSubMenu.LYRICS, SettingsSubMenu.CAR_DATA,
-                    SettingsSubMenu.CAR_ADVANCED, SettingsSubMenu.ABOUT).forEach { item ->
-                    SettingsMainMenuRow(
-                        icon = item.icon,
-                        iconColor = item.carIconColor(),
-                        title = item.text(settingsStrings).title,
-                        subtitle = when (item) {
-                            SettingsSubMenu.QUALITY_SOURCES -> carLabel(settingsStrings, "播放音质、音效、均衡器", "Quality, effects, equalizer")
-                            SettingsSubMenu.APPEARANCE -> carLabel(settingsStrings, "主题、缩放、播放器布局", "Theme, scale, player layout")
-                            SettingsSubMenu.CAR_DATA, SettingsSubMenu.CAR_ADVANCED -> item.text(settingsStrings).sectionTitles.first()
-                            else -> SettingsPlatformFilter.subtitle(item, localMode, settingsStrings)
-                        },
-                        onClick = { onNavigate(item) }
-                    )
+                val entries = listOf(SettingsSubMenu.ACCOUNT, SettingsSubMenu.PLAYBACK,
+                    SettingsSubMenu.QUALITY_SOURCES, SettingsSubMenu.APPEARANCE, SettingsSubMenu.LYRICS, SettingsSubMenu.ABOUT)
+                entries.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { entry ->
+                            Box(Modifier.weight(1f)) {
+                                SettingsMainMenuRow(
+                                    icon = entry.icon, iconColor = entry.carIconColor(),
+                                    title = entry.text(settingsStrings).title,
+                                    subtitle = when (entry) {
+                                        SettingsSubMenu.QUALITY_SOURCES -> "播放音质、音效、均衡器"
+                                        SettingsSubMenu.APPEARANCE -> "主题、缩放、播放器布局"
+                                        SettingsSubMenu.ABOUT -> "版本与在线更新"
+                                        else -> SettingsPlatformFilter.subtitle(entry, localMode, settingsStrings)
+                                    },
+                                    onClick = { onNavigate(entry) }
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                listOf(SettingsSubMenu.CAR_DATA, SettingsSubMenu.CAR_ADVANCED).forEach { entry ->
+                    SettingsRow(title = entry.title, subtitle = entry.text(settingsStrings).sectionTitles.first(),
+                        onClick = { onNavigate(entry) })
                 }
             }
         }
@@ -430,7 +442,10 @@ private fun SubMenuContent(
             SettingsSubMenu.LOCAL_SCAN -> LocalMusicSettingsContent(
                 contentPadding = PaddingValues(top = 8.dp, bottom = LocalBottomOverlayInset.current + 16.dp)
             )
-            SettingsSubMenu.PLAYBACK -> PlaybackSettingsView(viewModel, onOpenEqualizer = onOpenEqualizer)
+            SettingsSubMenu.PLAYBACK -> SettingsMergedPage {
+                PlaybackSettingsView(viewModel, onOpenEqualizer = onOpenEqualizer)
+                if (!localMode) NetworkSettingsView(viewModel)
+            }
             SettingsSubMenu.QUALITY_SOURCES -> SettingsMergedPage {
                 PlaybackSettingsView(viewModel, onOpenEqualizer, CarPlaybackSection.AUDIO)
                 if (!localMode) AudioQualitySettingsView(viewModel)
@@ -448,9 +463,9 @@ private fun SubMenuContent(
                 SystemSettingsView(viewModel, appearanceOnly = true)
             }
             SettingsSubMenu.SYSTEM -> SystemSettingsView(viewModel)
-            SettingsSubMenu.CAR_DATA -> CarCategoryMenu(listOfNotNull(SettingsSubMenu.NETWORK.takeUnless { localMode }, SettingsSubMenu.DOWNLOAD_STORAGE, SettingsSubMenu.LOCAL_SCAN), onNavigate)
+            SettingsSubMenu.CAR_DATA -> StorageSettingsView(viewModel, context)
             SettingsSubMenu.CAR_ADVANCED -> CarCategoryMenu(listOfNotNull(SettingsSubMenu.CAR_COMPONENTS, SettingsSubMenu.CAR_NETWORK_ADVANCED,
-                SettingsSubMenu.CAR_AUDIO_SOURCES.takeUnless { localMode }, SettingsSubMenu.SYSTEM), onNavigate)
+                SettingsSubMenu.CAR_AUDIO_SOURCES.takeUnless { localMode }, SettingsSubMenu.SYSTEM, SettingsSubMenu.LOCAL_SCAN.takeIf { localMode }), onNavigate)
             SettingsSubMenu.CAR_COMPONENTS -> PlaybackSettingsView(viewModel, onOpenEqualizer, CarPlaybackSection.ADVANCED)
             SettingsSubMenu.CAR_NETWORK_ADVANCED -> NetworkSettingsView(viewModel, advancedOnly = true)
             SettingsSubMenu.CAR_AUDIO_SOURCES -> AudioSourcesSettingsView(viewModel)
@@ -497,7 +512,8 @@ fun SettingsGroupCard(
 }
 
 private fun SettingsSubMenu.carIconColor(): Color = when (this) {
-    SettingsSubMenu.ACCOUNT -> Color(0xFFB8C2D1)
+    SettingsSubMenu.ACCOUNT -> Color(0xFF48BCE6)
+    SettingsSubMenu.ABOUT -> Color(0xFF58A6FF)
     SettingsSubMenu.PLAYBACK -> Color(0xFF58C879)
     SettingsSubMenu.QUALITY_SOURCES, SettingsSubMenu.CAR_COMPONENTS -> Color(0xFFF04E65)
     SettingsSubMenu.APPEARANCE -> Color(0xFFFFB64D)

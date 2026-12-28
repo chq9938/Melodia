@@ -273,7 +273,7 @@ fun MelodiaApp() {
     val libraryViewModel: LibraryViewModel = koinViewModel()
     val settingsPreferences: SettingsPreferences = koinInject()
     val bottomBarLayout by settingsPreferences.bottomBarLayout.collectAsStateWithLifecycle(initialValue = BottomBarLayout.DEFAULT)
-    val carTopNavigationEnabled by settingsPreferences.carTopNavigationEnabled.collectAsStateWithLifecycle(initialValue = true)
+    val carTopNavigationEnabled by settingsPreferences.carTopNavigationEnabled.collectAsStateWithLifecycle(initialValue = false)
     val bottomBarIconOnly by settingsPreferences.bottomBarIconOnly.collectAsStateWithLifecycle(initialValue = false)
     val bottomBarGradient by settingsPreferences.bottomBarGradient.collectAsStateWithLifecycle(initialValue = false)
     val playerPageMode by settingsPreferences.playerPageMode
@@ -1187,7 +1187,8 @@ fun MelodiaApp() {
                 val edgeToEdgeStatus = isPanelDocked && tabletExtendStatusBar
                 val fixedCarNavigation = windowSizeClass == MelodiaWindowSizeClass.Expanded
                 val carPageLayout = fixedCarNavigation && !isLoginScreenVisible && !showSidebarWebLogin
-                val showCarTopNavigation = carPageLayout && carTopNavigationEnabled
+                val showCarTopNavigation = carPageLayout && carTopNavigationEnabled &&
+                    (navigation.currentScreen != Screen.Home || browsePlatform != MusicPlatform.NETEASE)
                 // Home's mini-player is a real overlay: never shorten the feed viewport by its height.
                 // The extension preference only decides whether to draw underneath the OEM system bar.
                 val carHomeOverlay = carPageLayout && navigation.currentScreen == Screen.Home && browsePlatform != MusicPlatform.LOCAL
@@ -1241,6 +1242,11 @@ fun MelodiaApp() {
                                 LocalCarTopNavigationVisible provides showCarTopNavigation,
                                 LocalCarNavigationLayout provides carPageLayout,
                                 LocalCarTopSearchVisible provides (showCarTopNavigation && bottomBarLayout.any { it.visible && it.item == BottomBarItem.SEARCH }),
+                                LocalCarLibraryAction provides (if (carPageLayout) ({
+                                    val target = if (browsePlatform == MusicPlatform.LOCAL) Screen.LocalPlaylists else Screen.Library
+                                    navigation.navigateTo(target)
+                                    if (target == Screen.Library) libraryViewModel.loadLibraryData()
+                                }) else null),
                                 LocalCarSettingsAction provides (if (carPageLayout) ({ navigation.navigateTo(Screen.Settings) }) else null),
                                 LocalMelodiaNavigationBarConsumed provides (fixedCarNavigation || (isPanelDocked && !edgeToEdgeCards)),
                                 // Reserve the mini-player plus OEM bar in the scroll tail, never by clipping the whole page.

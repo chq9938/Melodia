@@ -99,28 +99,12 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
     SettingsPageColumn {
             item {
                 SettingsGroupCard(sectionTitles[0]) {
-                    SettingsRow(
-                        title = settingsStrings.languageTitle,
-                        subtitle = currentLanguageLabel,
-                        onClick = { showLanguageSheet = true }
-                    )
-                    HorizontalDivider(color = MelodiaColors.Divider)
                     ThemeSettingSection(
                         settings = themeSettings,
                         onModeChange = viewModel::updateThemeMode,
                         onAccentChange = viewModel::updateThemeAccent,
                         onCustomColorChange = viewModel::updateThemeCustomColor,
                         onPureBlackChange = viewModel::updatePureBlack,
-                    )
-                    HorizontalDivider(color = MelodiaColors.Divider)
-                    SkinSettingSection(settings = themeSettings, repository = viewModel.skins)
-                    HorizontalDivider(color = MelodiaColors.Divider)
-                    val fontSettings by viewModel.fontSettings.collectAsState()
-                    FontSettingSection(
-                        settings = fontSettings,
-                        repository = viewModel.fonts,
-                        store = viewModel.fontStore,
-                        onSelectRoleFont = viewModel::setRoleFont
                     )
                     HorizontalDivider(color = MelodiaColors.Divider)
                     // 松手后才应用（会重建界面）；拖动中不应用，避免滑块在手指下移位
@@ -257,49 +241,7 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
                             onCheckedChange = { viewModel.updateHomeForYouEnabled(it) }
                         )
                     }
-                    HorizontalDivider(color = MelodiaColors.Divider)
-                    SettingsSwitchRow(
-                        title = settingsStrings.homeSearchButtonTitle,
-                        subtitle = settingsStrings.homeSearchButtonSubtitle,
-                        checked = homeSearchButtonEnabled,
-                        onCheckedChange = { viewModel.updateHomeSearchButtonEnabled(it) }
-                    )
-                    if (SettingsPlatformFilter.isItemVisible(SettingsSubMenu.APPEARANCE, settingsStrings.searchDefaultKeywordTitle, localMode)) {
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = settingsStrings.searchDefaultKeywordTitle,
-                            subtitle = settingsStrings.searchDefaultKeywordSubtitle,
-                            checked = searchDefaultKeywordEnabled,
-                            onCheckedChange = { viewModel.updateSearchDefaultKeywordEnabled(it) }
-                        )
-                    }
-                    if (SettingsPlatformFilter.isItemVisible(SettingsSubMenu.APPEARANCE, settingsStrings.hotSearchTitle, localMode)) {
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = settingsStrings.hotSearchTitle,
-                            subtitle = settingsStrings.hotSearchSubtitle,
-                            checked = hotSearchEnabled,
-                            onCheckedChange = { viewModel.updateHotSearchEnabled(it) }
-                        )
-                    }
-                    if (SettingsPlatformFilter.isItemVisible(SettingsSubMenu.APPEARANCE, settingsStrings.playlistTagsTitle, localMode)) {
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = settingsStrings.playlistTagsTitle,
-                            subtitle = settingsStrings.playlistTagsSubtitle,
-                            checked = playlistTagsEnabled,
-                            onCheckedChange = { viewModel.updatePlaylistTagsEnabled(it) }
-                        )
-                    }
-                    if (SettingsPlatformFilter.isItemVisible(SettingsSubMenu.APPEARANCE, settingsStrings.searchSuggestionTitle, localMode)) {
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = settingsStrings.searchSuggestionTitle,
-                            subtitle = settingsStrings.searchSuggestionSubtitle,
-                            checked = searchSuggestionEnabled,
-                            onCheckedChange = { viewModel.updateSearchSuggestionEnabled(it) }
-                        )
-                    }
+
                 }
             }
     }

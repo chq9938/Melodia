@@ -289,6 +289,7 @@ internal val EnSettingsDetailStrings: SettingsDetailStrings = object : SettingsD
             PlayerButton.SLEEP_TIMER -> playerButtonSleepTimer
             PlayerButton.DEVICE -> playerButtonDevice
             PlayerButton.QUALITY -> playerButtonQuality
+            PlayerButton.AUDIO_EFFECTS -> "Audio effects"
             PlayerButton.SHARE -> playerButtonShare
             PlayerButton.QUEUE -> playerButtonQueue
             PlayerButton.MORE -> playerButtonMore

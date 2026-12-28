@@ -26,6 +26,7 @@ internal val CarTopNavigationHeight = 48.dp
 internal val LocalCarTopNavigationVisible = compositionLocalOf { false }
 internal val LocalCarNavigationLayout = compositionLocalOf { false }
 internal val LocalCarTopSearchVisible = compositionLocalOf { false }
+internal val LocalCarLibraryAction = compositionLocalOf<(() -> Unit)?> { null }
 internal val LocalCarSettingsAction = compositionLocalOf<(() -> Unit)?> { null }
 
 @Composable

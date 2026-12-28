@@ -372,7 +372,7 @@ class SettingsPreferences(
         val key = mobileQualityKeyFor(target)
         return dataStore.data.map { prefs ->
             val raw = prefs[key] ?: prefs[KEY_MOBILE_QUALITY]
-            PlatformQualityOptions.normalize(target, raw, PlatformQualityOptions.DEFAULT_MOBILE_QUALITY)
+            PlatformQualityOptions.normalize(target, raw, if (carUiDefaults) "lossless" else PlatformQualityOptions.DEFAULT_MOBILE_QUALITY)
         }.distinctUntilChanged()
     }
 
@@ -752,7 +752,7 @@ class SettingsPreferences(
 
     // Independent of item visibility: disabling the car header keeps the saved item layout.
     val carTopNavigationEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_CAR_TOP_NAVIGATION_ENABLED] ?: true
+        prefs[KEY_CAR_TOP_NAVIGATION_ENABLED] ?: !carUiDefaults
     }
 
     suspend fun saveCarTopNavigationEnabled(enabled: Boolean) {
@@ -794,7 +794,14 @@ class SettingsPreferences(
 
     // 播放页自定义按钮布局 Flow
     val playerButtonLayout: Flow<PlayerButtonLayoutConfig> = dataStore.data.map { prefs ->
-        prefs[KEY_PLAYER_BUTTON_LAYOUT]?.let(PlayerButtonLayout::decode) ?: defaultPlayerButtonLayout
+        val raw = prefs[KEY_PLAYER_BUTTON_LAYOUT]
+        val layout = raw?.let(PlayerButtonLayout::decode) ?: defaultPlayerButtonLayout
+        if (carUiDefaults && raw != null && "audioEffects:" !in raw) {
+            val actions = layout.actionButtons.filterNot { it.item == PlayerButton.AUDIO_EFFECTS }.toMutableList()
+            val index = (actions.indexOfFirst { it.item == PlayerButton.QUALITY } + 1).coerceAtLeast(0)
+            actions.add(index, PlayerActionButtonSetting(PlayerButton.AUDIO_EFFECTS, true))
+            layout.copy(actionButtons = actions)
+        } else layout
     }.distinctUntilChanged()
 
     suspend fun savePlayerButtonLayout(config: PlayerButtonLayoutConfig) {

@@ -115,7 +115,17 @@ fun HomeHighlightsSection(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val cardWidth = rememberHomeCardWidth(maxWidth)
 
-        if (sideBySide && showForYou && dailySongs.isNotEmpty()) {
+        if (com.lin0721.linmusic.LocalCarNavigationLayout.current && showForYou) {
+            val daily = dailySongs.firstOrNull()?.let { song ->
+                ForYouEntry("daily", S.home.dailyRecommendTitle, "", MelodiaColors.ShellFill,
+                    ForYouArtwork.Daily(song.al?.picUrl.orEmpty(), onDailyPlay), onDailyOpen)
+            }
+            val combined = listOfNotNull(daily) + entries
+            val compactWidth = ((maxWidth - HomeEdgePadding * 2 - HomeCardGap * 4) / 5)
+                .coerceAtLeast(76.dp)
+            ForYouSection(combined, compactWidth, PaddingValues(horizontal = HomeEdgePadding),
+                modifier = Modifier.fillMaxWidth().padding(top = HomeSectionSpacing), compact = true)
+        } else if (sideBySide && showForYou && dailySongs.isNotEmpty()) {
             val forYouWidth = min(
                 HomeEdgePadding + cardWidth * entries.size + HomeCardGap * entries.size,
                 maxWidth * FOR_YOU_SIDE_MAX_FRACTION

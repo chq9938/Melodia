@@ -69,7 +69,7 @@ internal fun CarOfficialEffectsPanel() {
                     Text("其他导入方式")
                 }
             }
-            Button(onClick = { opened = true; CarEffects.refresh() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { opened = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                 Text("官方精选音效")
             }
             CarOriginalSoundButton(
@@ -108,15 +108,24 @@ internal fun CarOfficialEffectsPanel() {
         },
         confirmButton = { TextButton(onClick = { alternatives = false }) { Text("关闭") } }
     )
-    if (opened) AlertDialog(
-        onDismissRequest = { opened = false },
+    if (opened) CarOfficialEffectsPicker(onDismiss = { opened = false })
+}
+
+@Composable
+internal fun CarOfficialEffectsPicker(onDismiss: () -> Unit) {
+    val state by CarEffects.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { CarEffects.refresh() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
         title = { Text("官方精选音效") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(state.status)
+                if (!state.ready) Text("请先在设置 → 音质音效 → 均衡器中安装兼容音效引擎。", style = MaterialTheme.typography.bodySmall)
                 state.selected?.let { Text("当前音效：$it", style = MaterialTheme.typography.labelMedium) }
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item { CarOriginalSoundButton(state.selectedId == null, !state.busy, CarEffects::disable) }
                     items(state.items, key = { it.id }) { effect ->
                         val isSelected = state.selectedId == effect.id
                         val accent = Color(0xFFE34A50)
@@ -169,7 +178,7 @@ internal fun CarOfficialEffectsPanel() {
             }
         },
         confirmButton = {
-            TextButton(onClick = { opened = false }) { Text("完成") }
+            TextButton(onClick = onDismiss) { Text("完成") }
         },
         dismissButton = { TextButton(onClick = { CarEffects.refresh() }, enabled = !state.busy) { Text("刷新") } }
     )

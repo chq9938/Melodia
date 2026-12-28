@@ -50,6 +50,8 @@ import com.lin0721.linmusic.LocalCarTopNavigationVisible
 import com.lin0721.linmusic.LocalCarNavigationLayout
 import com.lin0721.linmusic.LocalCarTopSearchVisible
 import com.lin0721.linmusic.LocalCarSettingsAction
+import com.lin0721.linmusic.LocalCarLibraryAction
+import androidx.compose.ui.text.style.TextOverflow
 import com.lin0721.linmusic.core.auth.UserProfile
 import com.lin0721.linmusic.core.auth.resolveCurrentPlatformAvatarUrl
 import com.lin0721.linmusic.core.i18n.S
@@ -96,6 +98,7 @@ fun HomeSharedHeader(
     val carTopNavigationVisible = LocalCarTopNavigationVisible.current
     val carLayout = LocalCarNavigationLayout.current
     val carSettings = LocalCarSettingsAction.current
+    val carLibrary = LocalCarLibraryAction.current
     val localSearchButton = (showSearchButton || (carLayout && !carTopNavigationVisible)) && !LocalCarTopSearchVisible.current
     val avatarModel = resolveCurrentPlatformAvatarUrl(
         currentPlatform = browsePlatform,
@@ -150,6 +153,24 @@ fun HomeSharedHeader(
             }
 
             val isExternalPlatform = browsePlatform != MusicPlatform.NETEASE && browsePlatform != MusicPlatform.LOCAL
+            if (carLayout && !isExternalPlatform && browsePlatform != MusicPlatform.LOCAL && carLibrary != null && carSettings != null) {
+                Row(
+                    modifier = Modifier.weight(1f).padding(end = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val tabs = if (capabilities.supportsPodcast) listOf(h.filterAll, h.filterMusic, h.filterPodcast)
+                        else listOf(h.filterAll, h.filterMusic)
+                    tabs.forEachIndexed { index, label ->
+                        FilterPillChip(label, selectedTab == index, { onTabSelected(index) },
+                            modifier = Modifier.weight(1f), compact = true)
+                    }
+                    FilterPillChip("搜索", false, onSearchClick, modifier = Modifier.weight(1f), compact = true)
+                    FilterPillChip("乐库", false, carLibrary, modifier = Modifier.weight(1f), compact = true)
+                    FilterPillChip("设置", false, carSettings, modifier = Modifier.weight(1f), compact = true)
+                }
+                return@Row
+            }
             if (isExternalPlatform) {
                 FilterPills(
                     selectedIndex = selectedTab,
@@ -367,7 +388,8 @@ private fun FilterPillChip(
     activeColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = MelodiaColors.FilterPillInactive,
     labelStartInset: Dp = 0.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     val targetBackground = if (selected) activeColor else inactiveColor
     val targetContent = if (selected) MaterialTheme.colorScheme.onPrimary else MelodiaColors.PillContent
@@ -382,9 +404,9 @@ private fun FilterPillChip(
             .pressable(pressStyle, onClick = onClick)
             .clip(shape)
             .background(backgroundColor)
-            .padding(start = 18.dp + labelStartInset, end = 18.dp),
+            .padding(start = (if (compact) 3.dp else 18.dp) + labelStartInset, end = if (compact) 3.dp else 18.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = text, color = contentColor, fontSize = 14.sp)
+        Text(text = text, color = contentColor, fontSize = if (compact) 13.sp else 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

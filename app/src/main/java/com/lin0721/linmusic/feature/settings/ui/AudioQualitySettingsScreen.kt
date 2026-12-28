@@ -59,19 +59,7 @@ fun AudioQualitySettingsView(viewModel: SettingsViewModel) {
                     subtitle = PlatformQualityOptions.displayName(qualityPlatform, mobileQuality),
                     onClick = { qualityDialogTarget = "mobile" }
                 )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsRow(
-                    title = qs.downloadQualityTitle,
-                    subtitle = PlatformQualityOptions.displayName(qualityPlatform, downloadQuality),
-                    onClick = { qualityDialogTarget = "download" }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsSwitchRow(
-                    title = qs.downloadFallbackTitle,
-                    subtitle = qs.downloadFallbackSubtitle,
-                    checked = downloadFallbackHighestQuality,
-                    onCheckedChange = { viewModel.updateDownloadFallbackHighestQuality(it) }
-                )
+
             }
         }
 

@@ -289,6 +289,7 @@ internal val ZhCnSettingsDetailStrings: SettingsDetailStrings = object : Setting
             PlayerButton.SLEEP_TIMER -> playerButtonSleepTimer
             PlayerButton.DEVICE -> playerButtonDevice
             PlayerButton.QUALITY -> playerButtonQuality
+            PlayerButton.AUDIO_EFFECTS -> "音效"
             PlayerButton.SHARE -> playerButtonShare
             PlayerButton.QUEUE -> playerButtonQueue
             PlayerButton.MORE -> playerButtonMore

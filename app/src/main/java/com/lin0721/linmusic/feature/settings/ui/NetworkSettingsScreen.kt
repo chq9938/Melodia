@@ -67,10 +67,7 @@ fun NetworkSettingsView(viewModel: SettingsViewModel, advancedOnly: Boolean = fa
     var pairingSubmitting by remember { mutableStateOf(false) }
     var pairingError by remember { mutableStateOf<String?>(null) }
 
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(MelodiaSpacing.md),
-        contentPadding = PaddingValues(top = 8.dp, bottom = LocalBottomOverlayInset.current + 16.dp)
-    ) {
+    SettingsPageColumn {
         if (!advancedOnly && sectionVisible(0)) item {
             SettingsGroupCard(sectionTitles[0]) {
                 SettingsSwitchRow(
@@ -79,13 +76,7 @@ fun NetworkSettingsView(viewModel: SettingsViewModel, advancedOnly: Boolean = fa
                     checked = wifiOnlyPlay,
                     onCheckedChange = { viewModel.updateWifiOnlyPlay(it) }
                 )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsSwitchRow(
-                    title = ns.mobileWarningTitle,
-                    subtitle = ns.mobileWarningSubtitle,
-                    checked = mobileAlert,
-                    onCheckedChange = { viewModel.updateMobileAlert(it) }
-                )
+
             }
         }
 

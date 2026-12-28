@@ -7,6 +7,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lin0721.linmusic.core.player.careffects.CarEffects
+import com.lin0721.linmusic.feature.settings.ui.CarOfficialEffectsPicker
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,6 +106,7 @@ fun PlayerActionRow(
                 } else {
                     QualityBadgeText(label = qualityLabel, onClick = onQualityClick)
                 }
+                "audioEffects" -> PlayerAudioEffectsButton()
                 "more" -> MelodiaIconButton(onClick = onMoreClick) {
                     Icon(MelodiaIcons.MoreVert, contentDescription = coreStrings.moreDesc, tint = MelodiaColors.TextSecondary, modifier = Modifier.size(24.dp))
                 }
@@ -307,6 +311,7 @@ fun ActionButtons(
                 "queue" -> MelodiaIconButton(onClick = onQueueClick) {
                     Icon(MelodiaIcons.Queue, contentDescription = coreStrings.queueDesc, tint = MelodiaColors.TextSecondary, modifier = Modifier.size(24.dp))
                 }
+                "audioEffects" -> PlayerAudioEffectsButton()
                 "more" -> MelodiaIconButton(onClick = onMoreClick) {
                     Icon(MelodiaIcons.MoreVert, contentDescription = coreStrings.moreDesc, tint = MelodiaColors.TextSecondary, modifier = Modifier.size(24.dp))
                 }
@@ -493,4 +498,16 @@ private fun ActionRowLayout(modifier: Modifier = Modifier, content: @Composable 
             }
         }
     }
+}
+
+@Composable
+private fun PlayerAudioEffectsButton() {
+    val state by CarEffects.ui.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    MelodiaIconButton(onClick = { open = true }) {
+        Icon(MelodiaIcons.Tune, contentDescription = "音效",
+            tint = if (state.selectedId != null) MaterialTheme.colorScheme.primary else MelodiaColors.TextSecondary,
+            modifier = Modifier.size(24.dp))
+    }
+    if (open) CarOfficialEffectsPicker(onDismiss = { open = false })
 }

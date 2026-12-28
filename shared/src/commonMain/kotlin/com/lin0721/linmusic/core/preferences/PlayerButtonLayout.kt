@@ -22,6 +22,7 @@ enum class PlayerButton(
     SLEEP_TIMER("sleepTimer", "定时关闭", allowInSlot = true, allowInActionRow = true, defaultActionVisible = false),
     DEVICE("device", "连接设备", allowInSlot = false, allowInActionRow = true, defaultActionVisible = true),
     QUALITY("quality", "音质", allowInSlot = false, allowInActionRow = true, defaultActionVisible = true),
+    AUDIO_EFFECTS("audioEffects", "音效", allowInSlot = false, allowInActionRow = true),
     SHARE("share", "分享", allowInSlot = false, allowInActionRow = true, defaultActionVisible = true),
     QUEUE("queue", "播放队列", allowInSlot = false, allowInActionRow = true, defaultActionVisible = true),
     MORE("more", "更多", allowInSlot = false, allowInActionRow = true, defaultActionVisible = false),
@@ -71,7 +72,7 @@ object PlayerButtonLayout {
         leftSlot = PlayerButton.LIKE,
         rightSlot = PlayerButton.PLAY_MODE,
         actionButtons = listOf(
-            PlayerButton.QUALITY, PlayerButton.COMMENTS, PlayerButton.QUEUE, PlayerButton.MORE
+            PlayerButton.QUALITY, PlayerButton.AUDIO_EFFECTS, PlayerButton.COMMENTS, PlayerButton.QUEUE, PlayerButton.MORE
         ).let { visible ->
             (visible + PlayerButton.ACTION_CANDIDATES.filterNot { it in visible }).map {
                 PlayerActionButtonSetting(it, visible = it in visible)

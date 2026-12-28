@@ -15,9 +15,12 @@ object SettingsPlatformFilter {
         "playback_notification_buttons", "playback_exclusive_usb",
         "lyrics_lyric_info", "lyrics_bluetooth", "lyrics_lyricon",
         "playback_dynamic_cover", "playback_mv_background", "playback_mv_resolution", "playback_mv_display_mode",
-        "system_car_mode", "appearance_sidebar_message"
+        "system_car_mode", "appearance_sidebar_message",
+        "appearance_search_default_kw", "appearance_hot_search", "appearance_playlist_tags", "appearance_search_suggestion",
+        "appearance_home_search_btn", "appearance_language", "appearance_font", "appearance_skin",
+        "network_mobile_alert", "quality_download", "quality_download_fallback"
     )
-    private val carHiddenSections = mapOf(SYSTEM to setOf(0))
+    private val carHiddenSections = mapOf(SYSTEM to setOf(0), LYRICS to setOf(1), DOWNLOAD_STORAGE to setOf(0))
 
     private val onlineOnlySubMenus = setOf(QUALITY_SOURCES)
     private val localOnlySubMenus = setOf(LOCAL_SCAN)

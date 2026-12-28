@@ -148,58 +148,6 @@ fun LyricsSettingsView(viewModel: SettingsViewModel) {
             }
 
             item {
-                SettingsGroupCard(sectionTitles[1]) {
-                    SettingsSwitchRow(
-                        title = lyricsStrings.floatingEnableTitle,
-                        subtitle = lyricsStrings.floatingEnableSubtitle,
-                        checked = showDesktopLrc,
-                        onCheckedChange = { viewModel.updateShowDesktopLrc(it) }
-                    )
-                    if (showDesktopLrc) {
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = lyricsStrings.floatingLockTitle,
-                            subtitle = lyricsStrings.floatingLockSubtitle,
-                            checked = floatingLocked,
-                            onCheckedChange = { viewModel.updateFloatingLyricLocked(it) }
-                        )
-                        FloatingSheet.entries.filterNot { it.shadowDetail }.forEach { sheet ->
-                            HorizontalDivider(color = MelodiaColors.Divider)
-                            SettingsRow(
-                                title = sheet.title(lyricsStrings),
-                                subtitle = sheet.currentLabel(floatingStyle, lyricsStrings),
-                                onClick = { floatingSheet = sheet }
-                            )
-                        }
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = lyricsStrings.floatingShadowTitle,
-                            subtitle = lyricsStrings.floatingShadowSubtitle,
-                            checked = floatingStyle.shadow,
-                            onCheckedChange = { on -> viewModel.updateFloatingLyricStyle { it.copy(shadow = on) } }
-                        )
-                        if (floatingStyle.shadow) {
-                            FloatingSheet.entries.filter { it.shadowDetail }.forEach { sheet ->
-                                HorizontalDivider(color = MelodiaColors.Divider)
-                                SettingsRow(
-                                    title = sheet.title(lyricsStrings),
-                                    subtitle = sheet.currentLabel(floatingStyle, lyricsStrings),
-                                    onClick = { floatingSheet = sheet }
-                                )
-                            }
-                        }
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = lyricsStrings.floatingBoldTitle,
-                            subtitle = lyricsStrings.floatingBoldSubtitle,
-                            checked = floatingStyle.bold,
-                            onCheckedChange = { on -> viewModel.updateFloatingLyricStyle { it.copy(bold = on) } }
-                        )
-                    }
-                }
-            }
-
-            item {
                 SettingsGroupCard(sectionTitles[2]) {
                     SettingsSwitchRow(
                         title = lyricsStrings.superLyricTitle,

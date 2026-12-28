@@ -94,6 +94,7 @@ private const val FOR_YOU_COVER_RETRY_BASE_DELAY_MS = 1000L
 private val TranslucentWhiteFallback = Color.White.copy(alpha = 0.22f)
 
 internal sealed interface ForYouArtwork {
+    data class Daily(val coverUrl: String, val onPlay: () -> Unit) : ForYouArtwork
     data class PersonalFm(
         val coverUrls: List<String>,
         val isPlaying: Boolean
@@ -112,6 +113,7 @@ internal sealed interface ForYouArtwork {
 // 卡片底色取色所依据的封面：与每日推荐一样跟随封面，拿不到时退回入口固定色
 private fun ForYouArtwork.colorSourceUrl(): String = when (this) {
     is ForYouArtwork.PersonalFm -> coverUrls.firstOrNull { it.isNotBlank() }.orEmpty()
+    is ForYouArtwork.Daily -> coverUrl
     is ForYouArtwork.HotChart -> coverUrl
     is ForYouArtwork.Radar -> coverUrl
     is ForYouArtwork.Roaming -> coverUrl
@@ -230,7 +232,8 @@ internal fun ForYouSection(
     entries: List<ForYouEntry>,
     cardWidth: Dp,
     contentPadding: PaddingValues,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     val motionEnabled = LocalUiMotion.current.enabled
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -255,7 +258,8 @@ internal fun ForYouSection(
                 ForYouCard(
                     entry = entry,
                     cardWidth = cardWidth,
-                    canAnimate = motionEnabled && isStarted
+                    canAnimate = motionEnabled && isStarted && !compact,
+                    compact = compact
                 )
             }
         }
@@ -267,7 +271,8 @@ private fun ForYouCard(
     entry: ForYouEntry,
     cardWidth: Dp,
     canAnimate: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     var isOnScreen by remember { mutableStateOf(true) }
     val shouldAnimate = canAnimate && isOnScreen
@@ -305,6 +310,17 @@ private fun ForYouCard(
                 .background(cardColor)
         ) {
             when (val artwork = entry.artwork) {
+                is ForYouArtwork.Daily -> {
+                    AsyncImage(model = artwork.coverUrl, contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = cardWidth * 0.09f)
+                            .size(cardWidth * 0.58f).clip(RoundedCornerShape(6.dp)))
+                    Box(Modifier.align(Alignment.CenterEnd).padding(end = 5.dp)
+                        .size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
+                        .pressable(MelodiaPress.Icon, onClick = artwork.onPlay), contentAlignment = Alignment.Center) {
+                        Text("▶", color = Color.White, fontSize = 17.sp)
+                    }
+                }
                 is ForYouArtwork.PersonalFm -> PrivateFmCardVisual(
                     coverUrls = artwork.coverUrls,
                     isPlaying = artwork.isPlaying,
@@ -334,7 +350,7 @@ private fun ForYouCard(
                 text = entry.title,
                 color = Color.White,
                 style = TextStyle(
-                    fontSize = 19.sp,
+                    fontSize = if (compact) 14.sp else 19.sp,
                     lineHeight = 20.sp,
                     letterSpacing = (-0.6).sp,
                     fontWeight = FontWeight.Black,
@@ -348,7 +364,7 @@ private fun ForYouCard(
             )
         }
 
-        Text(
+        if (!compact) Text(
             text = entry.subtitle,
             color = MelodiaColors.TextSecondary,
             fontSize = 11.5.sp,

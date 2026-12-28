@@ -149,7 +149,7 @@ class SettingsViewModel(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val mobileQuality: StateFlow<String> = qualityPlatform
         .flatMapLatest { settingsPreferences.mobileQuality(it) }
-        .asState(PlatformQualityOptions.DEFAULT_MOBILE_QUALITY)
+        .asState("lossless")
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val downloadQuality: StateFlow<String> = qualityPlatform
         .flatMapLatest { settingsPreferences.downloadQuality(it) }
@@ -221,7 +221,7 @@ class SettingsViewModel(
     val clipboardLinkEnabled = settingsPreferences.clipboardLinkEnabled.asState(true)
 
     val bottomBarLayout = settingsPreferences.bottomBarLayout.asState(BottomBarLayout.DEFAULT)
-    val carTopNavigationEnabled = settingsPreferences.carTopNavigationEnabled.asState(true)
+    val carTopNavigationEnabled = settingsPreferences.carTopNavigationEnabled.asState(false)
 
     val bottomBarIconOnly = settingsPreferences.bottomBarIconOnly.asState(false)
     val bottomBarGradient = settingsPreferences.bottomBarGradient.asState(false)
