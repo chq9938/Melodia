@@ -1173,27 +1173,13 @@ fun MelodiaApp() {
                 val edgeToEdgeCards = isPanelDocked && tabletEdgeToEdgeCards
                 val edgeToEdgeStatus = isPanelDocked && tabletExtendStatusBar
                 val fixedCarNavigation = windowSizeClass == MelodiaWindowSizeClass.Expanded
-                val showCarRail = fixedCarNavigation && !isLoginScreenVisible && !showSidebarWebLogin
+                val showCarTopNavigation = fixedCarNavigation && !isLoginScreenVisible && !showSidebarWebLogin
                 val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
                 val expectedFooterHeight = when {
                     !isPanelDocked && currentTrack != null && miniPlayerSuppressor.requestCount == 0 && !isLoginScreenVisible && !showSidebarWebLogin -> ExpandedBottomBarHeight + MelodiaSpacing.sm + safeBottomInside
                     else -> safeBottomInside
                 }
                 val fixedFooterHeight = maxOf(expectedFooterHeight, bottomOverlayHeight)
-                if (showCarRail) {
-                    CarNavigationRail(
-                        currentScreen = navigation.currentScreen,
-                        activeTab = navigation.activeTab,
-                        isLocalMode = browsePlatform == MusicPlatform.LOCAL,
-                        onNavigate = { screen ->
-                            navigation.openTab(screen)
-                            if (screen == Screen.Library) libraryViewModel.loadLibraryData()
-                        },
-                        onSettings = { navigation.navigateTo(Screen.Settings) },
-                        modifier = Modifier.fillMaxHeight().padding(top = carStatusBarTop, bottom = carNavigationBarBottom)
-                    )
-                    Spacer(Modifier.width(MelodiaSpacing.xs))
-                }
                 CompositionLocalProvider(
                     LocalBottomOverlayInset provides bottomOverlayHeight,
                     LocalMiniPlayerSuppressor provides miniPlayerSuppressor,
@@ -1229,59 +1215,83 @@ fun MelodiaApp() {
                     ) {
                         // 页面密度按内容区宽度判定；底栏与面板属于外壳，仍按整屏宽度，不在此覆盖范围内
                         ProvideMelodiaContentSizeClass(
-                            reservedWidth = (if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp) +
-                                (if (showCarRail) CarNavigationRailWidth + MelodiaSpacing.xs else 0.dp)
+                            reservedWidth = if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp
                         ) {
                             CompositionLocalProvider(
-                                LocalMelodiaStatusBarConsumed provides isPanelDocked,
+                                LocalMelodiaStatusBarConsumed provides (isPanelDocked || showCarTopNavigation),
+                                LocalCarTopNavigationVisible provides showCarTopNavigation,
                                 LocalMelodiaNavigationBarConsumed provides (fixedCarNavigation || (isPanelDocked && !edgeToEdgeCards)),
                                 LocalBottomOverlayInset provides (if (fixedCarNavigation) 0.dp else bottomOverlayHeight)
                             ) {
-                                // Frost only the page beneath the floating tabs, never the tabs themselves.
-                                Box(
+                                // Fixed navigation occupies normal layout space above the page, not an overlay.
+                                Column(
                                     modifier = Modifier.fillMaxSize()
-                                        .then(if (edgeToEdgeStatus) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+                                        .then(if (edgeToEdgeStatus || (showCarTopNavigation && !isPanelDocked)) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
                                         .then(if (fixedCarNavigation) Modifier.padding(bottom = fixedFooterHeight).consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
                                 ) {
-                                    MelodiaNavHost(
-                                        currentEntry = navigation.currentEntry,
-                                        liveEntryIds = navigation.liveEntryIds,
-                                        backGestureState = pageBackGesture,
-                                        homeViewModel = viewModel,
-                                        homeTab = navigation.homeTab,
-                                        showMusicNewWorks = navigation.showMusicNewWorks,
-                                        searchFocusRequest = navigation.searchFocusRequest,
-                                        onSearchFocusConsumed = navigation::consumeSearchFocusRequest,
-                                        onOpenSidebar = { sidebar.open() },
-                                        onLoginScreenVisibilityChanged = { isLoginScreenVisible = it },
-                                        onNavigateToPlaylist = { id, isAlbum -> navigation.openPlaylist(id, isAlbum) },
-                                        onNavigateToArtist = { id -> navigation.openArtist(id) },
-                                        onNavigateToPlaylistEntity = { entityId, isAlbum -> navigation.openPlaylistEntity(entityId, isAlbum) },
-                                        onNavigateToArtistEntity = { entityId -> navigation.openArtistEntity(entityId) },
-                                        onNavigateToRadio = { id -> navigation.openRadio(id) },
-                                        onNavigateToPlaylistCategory = { category -> navigation.openPlaylistCategory(category) },
-                                        onNavigateToPlatformCategory = { platform, id, name, parentId, parentName, colorIndex ->
-                                            navigation.openPlatformCategory(platform, id, name, parentId, parentName, colorIndex)
-                                        },
-                                        onNavigateToProfile = { uid -> navigation.openProfile(uid) },
-                                        onNavigateToFollowList = { uid, mode -> navigation.openFollowList(uid, mode) },
-                                        onNavigateToPrivateChat = { uid -> navigation.openPrivateChat(uid) },
-                                        onHomeTabSelected = { navigation.selectHomeTab(it) },
-                                        onShowMusicNewWorksChanged = { navigation.updateShowMusicNewWorks(it) },
-                                        onNavigateToSearch = navigation::openSearch,
-                                        onNavigateToLocalMusic = { navigation.openLocalMusic() },
-                                        onNavigateToScreen = { navigation.navigateTo(it) },
-                                        onOpenRecognition = { showRecognition = true },
-                                        onOpenPlayer = {
-                                            if (usePanel) {
-                                                openPanel()
-                                            } else {
-                                                playerSheet.animateTo(true, 0f)
-                                            }
-                                        },
-                                        onBack = { handleBack() },
-                                        isLocalPlaylistsRootTab = navigation.activeTab == Screen.LocalPlaylists
-                                    )
+                                    if (showCarTopNavigation) {
+                                        CarTopNavigation(
+                                            currentScreen = navigation.currentScreen,
+                                            activeTab = navigation.activeTab,
+                                            isLocalMode = browsePlatform == MusicPlatform.LOCAL,
+                                            avatarUrl = com.lin0721.linmusic.core.auth.resolveCurrentPlatformAvatarUrl(
+                                                currentPlatform = browsePlatform,
+                                                neteaseAvatarUrl = userProfile?.avatarUrl,
+                                                kugouAvatarUrl = platformAccounts[MusicPlatform.KUGOU]?.avatarUrl,
+                                                isKugouEnabled = MusicPlatform.KUGOU in enabledPlatforms,
+                                                neteaseSizeParam = "200y200",
+                                                qqAvatarUrl = platformAccounts[MusicPlatform.QQ]?.avatarUrl,
+                                                isQqEnabled = MusicPlatform.QQ in enabledPlatforms
+                                            ),
+                                            onOpenProfile = { sidebar.open() },
+                                            onNavigate = { screen ->
+                                                navigation.openTab(screen)
+                                                if (screen == Screen.Library) libraryViewModel.loadLibraryData()
+                                            },
+                                            onSettings = { navigation.navigateTo(Screen.Settings) }
+                                        )
+                                    }
+                                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                                        MelodiaNavHost(
+                                            currentEntry = navigation.currentEntry,
+                                            liveEntryIds = navigation.liveEntryIds,
+                                            backGestureState = pageBackGesture,
+                                            homeViewModel = viewModel,
+                                            homeTab = navigation.homeTab,
+                                            showMusicNewWorks = navigation.showMusicNewWorks,
+                                            searchFocusRequest = navigation.searchFocusRequest,
+                                            onSearchFocusConsumed = navigation::consumeSearchFocusRequest,
+                                            onOpenSidebar = { sidebar.open() },
+                                            onLoginScreenVisibilityChanged = { isLoginScreenVisible = it },
+                                            onNavigateToPlaylist = { id, isAlbum -> navigation.openPlaylist(id, isAlbum) },
+                                            onNavigateToArtist = { id -> navigation.openArtist(id) },
+                                            onNavigateToPlaylistEntity = { entityId, isAlbum -> navigation.openPlaylistEntity(entityId, isAlbum) },
+                                            onNavigateToArtistEntity = { entityId -> navigation.openArtistEntity(entityId) },
+                                            onNavigateToRadio = { id -> navigation.openRadio(id) },
+                                            onNavigateToPlaylistCategory = { category -> navigation.openPlaylistCategory(category) },
+                                            onNavigateToPlatformCategory = { platform, id, name, parentId, parentName, colorIndex ->
+                                                navigation.openPlatformCategory(platform, id, name, parentId, parentName, colorIndex)
+                                            },
+                                            onNavigateToProfile = { uid -> navigation.openProfile(uid) },
+                                            onNavigateToFollowList = { uid, mode -> navigation.openFollowList(uid, mode) },
+                                            onNavigateToPrivateChat = { uid -> navigation.openPrivateChat(uid) },
+                                            onHomeTabSelected = { navigation.selectHomeTab(it) },
+                                            onShowMusicNewWorksChanged = { navigation.updateShowMusicNewWorks(it) },
+                                            onNavigateToSearch = navigation::openSearch,
+                                            onNavigateToLocalMusic = { navigation.openLocalMusic() },
+                                            onNavigateToScreen = { navigation.navigateTo(it) },
+                                            onOpenRecognition = { showRecognition = true },
+                                            onOpenPlayer = {
+                                                if (usePanel) {
+                                                    openPanel()
+                                                } else {
+                                                    playerSheet.animateTo(true, 0f)
+                                                }
+                                            },
+                                            onBack = { handleBack() },
+                                            isLocalPlaylistsRootTab = navigation.activeTab == Screen.LocalPlaylists
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1488,7 +1498,7 @@ fun MelodiaApp() {
                         isPlayerVisible = isPanelVisible && !showRecognition && !showSidebarWebLogin,
                         edgeToEdgeCards = panelEdgeToEdge,
                         bottomFrostHeight = if (panelEdgeToEdge && !isLyricsFullScreen)
-                            carNavigationBarBottom + 44.dp else 0.dp,
+                            carNavigationBarBottom + 24.dp else 0.dp,
                         extendIntoStatusBar = panelExtendStatusBar && !isLyricsFullScreen,
                         topStatusBarSafety = if (panelExtendStatusBar && !isLyricsFullScreen) carStatusBarTop else 0.dp,
                         bottomNavigationSafety = if (panelEdgeToEdge && !isLyricsFullScreen) carNavigationBarBottom else 0.dp,

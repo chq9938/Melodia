@@ -793,9 +793,12 @@ private fun FullPlayerScreenContent(
     val pluginWideLayout = pluginLayouts[PlayerLayoutArea.ANDROID_FULL_PLAYER_WIDE]
     val pluginLyricsLayout = pluginLayouts[PlayerLayoutArea.ANDROID_LYRICS]
     // 插件关掉卡片流时首屏就是整页
-    val showInfoCards = pluginFullLayout?.frame?.cards != false
-    val allCardsHidden = cardLayout.none { it.visible }
-    val fillTail = MelodiaSpacing.md + navigationBarBottomPadding
+    // A docked car player is a dedicated playback surface; saved cards remain available in full screen.
+    val cleanCarDock = fitCoverToViewport && isLandscape && !isSidebarFullscreen && pluginFullLayout == null
+    val showInfoCards = !cleanCarDock && pluginFullLayout?.frame?.cards != false
+    val allCardsHidden = cleanCarDock || cardLayout.none { it.visible }
+    val carDockClearance = if (cleanCarDock) 24.dp else 0.dp
+    val fillTail = MelodiaSpacing.md + navigationBarBottomPadding + carDockClearance
     // 小歌词腾出的高度均分给各区块间距
     val animatedItemGap by animateDpAsState(
         targetValue = if (showMiniLyric) 0.dp else MelodiaSpacing.sm,
@@ -901,7 +904,7 @@ private fun FullPlayerScreenContent(
     var mvFitCenterYInViewport by remember { mutableFloatStateOf(-1f) }
     val fillGap = rememberFullPlayerFillGap(
         listState = listState,
-        enabled = allCardsHidden,
+        enabled = allCardsHidden && !cleanCarDock,
         gapCount = FullPlayerFillGapCount,
         contentKeys = if (showMiniLyric) FullPlayerPlaybackItemKeys else FullPlayerPlaybackItemKeysWithoutMiniLyric,
         bottomReserve = fillTail,
@@ -911,7 +914,7 @@ private fun FullPlayerScreenContent(
         listState = listState,
         // 动态封面激活与插件布局均无需缩小方形封面；过渡期间冻结内缩值避免首帧跳变
         enabled = pluginFullLayout?.hostContent != false && (fitCoverToViewport || fitCoverAboveNavigationBar),
-        bottomReservePx = if (fitCoverAboveNavigationBar) with(density) { navigationBarBottomPadding.toPx() } else 0f,
+        bottomReservePx = with(density) { ((if (fitCoverAboveNavigationBar) navigationBarBottomPadding else 0.dp) + carDockClearance).toPx() },
         paused = pauseStaticLayoutMetrics
     )
     val coverExtraInset = with(density) { coverFitInsetPx.toDp() }
@@ -1090,7 +1093,7 @@ private fun FullPlayerScreenContent(
                 if (isCoverBackdrop(CoverGroup.PLAYER)) {
                     Modifier.playerBackdrop(MaterialTheme.colorScheme.background)
                 } else {
-                    Modifier.background(MaterialTheme.colorScheme.background)
+                    Modifier.background(if (cleanCarDock && outerIsDark) Color.Black else MaterialTheme.colorScheme.background)
                 }
             )
     ) {
@@ -1219,14 +1222,14 @@ private fun FullPlayerScreenContent(
 
                 val viewportHeightPx = constraints.maxHeight
                 val statusBarTopPx = with(density) { melodiaStatusBarTopPadding().roundToPx() }
-                val coverColumnVerticalPaddingPx = with(density) { (MelodiaSpacing.md + MelodiaSpacing.sm).roundToPx() }
+                val coverColumnVerticalPaddingPx = with(density) { ((if (cleanCarDock) 0.dp else MelodiaSpacing.md) + MelodiaSpacing.sm).roundToPx() }
                 val itemGapTotalPx = if (animatedItemGap > 0.dp) {
                     with(density) { animatedItemGap.roundToPx() } * FullPlayerFillGapCount
                 } else {
                     0
                 }
-                val bottomReservePx = with(density) { (MelodiaSpacing.md + navigationBarBottomPadding).roundToPx() }
-                val sourceBarTopMarginPx = with(density) { MelodiaSpacing.md.roundToPx() }
+                val bottomReservePx = with(density) { (MelodiaSpacing.md + navigationBarBottomPadding + carDockClearance).roundToPx() }
+                val sourceBarTopMarginPx = with(density) { (if (cleanCarDock) 0.dp else MelodiaSpacing.md).roundToPx() }
                 val playbackAreaHeightPx = songInfoHeightPx + miniLyricHeightPx + progressHeightPx + controlsHeightPx + actionsHeightPx + itemGapTotalPx
                 val fitRegionTopY = statusBarTopPx + sourceBarTopMarginPx + sourceBarHeightPx
                 val fitRegionBottomY = viewportHeightPx - bottomReservePx - playbackAreaHeightPx
@@ -1279,7 +1282,7 @@ private fun FullPlayerScreenContent(
                         start = startInset,
                         end = endInset,
                         top = if (keepCarTopClear) 0.dp else safePlayerTop,
-                        bottom = (if (allCardsHidden || !showInfoCards) MelodiaSpacing.md else 80.dp) + melodiaNavigationBarBottomPadding()
+                        bottom = (if (allCardsHidden || !showInfoCards) MelodiaSpacing.md else 80.dp) + melodiaNavigationBarBottomPadding() + carDockClearance
                     )
                 ) {
                     if (pluginFullLayout != null && !pluginFullLayout.hostContent && pluginParts != null) {
@@ -1329,7 +1332,7 @@ private fun FullPlayerScreenContent(
                         onArtistClick = openSongArtist,
                         onAlbumClick = openSongAlbum,
                         onPlaylistClick = openPlaylistSource,
-                        onMiniLyricClick = scrollToLyricsCard,
+                        onMiniLyricClick = if (cleanCarDock) ({ openFullScreenLyrics(false) }) else scrollToLyricsCard,
                         onSeek = viewModel::seekToTime,
                         onTogglePlay = onTogglePlay,
                         onPlayNext = viewModel.playerManager::playNext,
@@ -1350,7 +1353,8 @@ private fun FullPlayerScreenContent(
                         onQualityClick = { showQualityDetailSheet = true },
                         showMiniLyric = showMiniLyric,
                         itemGap = animatedItemGap,
-                        fillGap = if (allCardsHidden) fillGap else null,
+                        fillGap = if (allCardsHidden && !cleanCarDock) fillGap else null,
+                        compactCarHeader = cleanCarDock,
                         fillTail = fillTail,
                         onCoverLongClick = onCoverLongClick,
                         playerButtonLayout = playerButtonLayout,

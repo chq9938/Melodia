@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
+import com.lin0721.linmusic.LocalCarTopNavigationVisible
 import com.lin0721.linmusic.core.auth.UserProfile
 import com.lin0721.linmusic.core.auth.resolveCurrentPlatformAvatarUrl
 import com.lin0721.linmusic.core.i18n.S
@@ -89,6 +90,8 @@ fun HomeSharedHeader(
 ) {
     val capabilities = PlatformCapabilities.of(browsePlatform)
     val h = S.home
+    val carTopNavigationVisible = LocalCarTopNavigationVisible.current
+    val localSearchButton = showSearchButton && !carTopNavigationVisible
     val avatarModel = resolveCurrentPlatformAvatarUrl(
         currentPlatform = browsePlatform,
         neteaseAvatarUrl = userProfile?.avatarUrl,
@@ -111,7 +114,7 @@ fun HomeSharedHeader(
                 .padding(top = MelodiaSpacing.sm, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.padding(start = 20.dp, end = 12.dp)) {
+            if (!carTopNavigationVisible) Box(modifier = Modifier.padding(start = 20.dp, end = 12.dp)) {
                 if (avatarModel != null) {
                     AsyncImage(
                         model = avatarModel,
@@ -141,6 +144,7 @@ fun HomeSharedHeader(
                 }
             }
 
+            if (carTopNavigationVisible) Spacer(Modifier.width(20.dp))
             val isExternalPlatform = browsePlatform != MusicPlatform.NETEASE && browsePlatform != MusicPlatform.LOCAL
             if (isExternalPlatform) {
                 FilterPills(
@@ -169,7 +173,7 @@ fun HomeSharedHeader(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(end = 20.dp),
                     // 搜索与胶囊同处一行滚动，二级胶囊展开时把它挤出屏幕而不是截断胶囊
-                    trailing = if (showSearchButton) {
+                    trailing = if (localSearchButton) {
                         { HomeSearchButton(onSearchClick) }
                     } else {
                         null
@@ -177,7 +181,7 @@ fun HomeSharedHeader(
                 )
             }
 
-            if (showSearchButton && (isExternalPlatform || browsePlatform == MusicPlatform.LOCAL)) {
+            if (localSearchButton && (isExternalPlatform || browsePlatform == MusicPlatform.LOCAL)) {
                 Box(modifier = Modifier.padding(end = 20.dp)) {
                     HomeSearchButton(onSearchClick)
                 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
+import com.lin0721.linmusic.CarTopNavigationHeight
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.player.playSourceText
 import com.lin0721.linmusic.core.ui.components.CoverPreviewBounds
@@ -78,6 +79,7 @@ fun FullPlayerCoverArt(
     queueTarget: SwipeQueueTarget? = null,
     // 在默认左右留白之外再内缩的距离，封面随之居中缩小
     coverExtraInset: Dp = 0.dp,
+    compactCarHeader: Boolean = false,
     // 平板常驻面板用：侧栏与全屏互切，为 null 时不显示该按钮
     onToggleSidebarFullscreen: (() -> Unit)? = null,
     isSidebarFullscreen: Boolean = false,
@@ -100,7 +102,7 @@ fun FullPlayerCoverArt(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = MelodiaSpacing.md, bottom = MelodiaSpacing.sm),
+            .padding(top = if (compactCarHeader) 0.dp else MelodiaSpacing.md, bottom = MelodiaSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         FullPlayerSourceBar(
@@ -113,6 +115,7 @@ fun FullPlayerCoverArt(
             onPlaylistClick = onPlaylistClick,
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (compactCarHeader) Modifier.heightIn(min = CarTopNavigationHeight) else Modifier)
                 .zIndex(1f)
                 .onSizeChanged { onSourceBarHeightChanged(it.height) }
                 .padding(horizontal = MelodiaSpacing.lg)
@@ -148,7 +151,7 @@ fun FullPlayerCoverArt(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(44.dp))
+                Spacer(modifier = Modifier.height(if (compactCarHeader) 12.dp else 44.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
