@@ -83,6 +83,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lin0721.linmusic.core.ui.components.navigationEdgeFrost
 import com.lin0721.linmusic.core.ui.components.CoverPreviewOverlay
 import com.lin0721.linmusic.core.ui.components.CoverPreviewState
 import com.lin0721.linmusic.core.platform.PlatformCapabilities
@@ -1199,45 +1200,56 @@ fun MelodiaApp() {
                                 LocalMelodiaStatusBarConsumed provides (isPanelDocked && !edgeToEdgeStatus),
                                 LocalMelodiaNavigationBarConsumed provides (isPanelDocked && !edgeToEdgeCards)
                             ) {
-                                MelodiaNavHost(
-                                    currentEntry = navigation.currentEntry,
-                                    liveEntryIds = navigation.liveEntryIds,
-                                    backGestureState = pageBackGesture,
-                                    homeViewModel = viewModel,
-                                    homeTab = navigation.homeTab,
-                                    showMusicNewWorks = navigation.showMusicNewWorks,
-                                    searchFocusRequest = navigation.searchFocusRequest,
-                                    onSearchFocusConsumed = navigation::consumeSearchFocusRequest,
-                                    onOpenSidebar = { sidebar.open() },
-                                    onLoginScreenVisibilityChanged = { isLoginScreenVisible = it },
-                                    onNavigateToPlaylist = { id, isAlbum -> navigation.openPlaylist(id, isAlbum) },
-                                    onNavigateToArtist = { id -> navigation.openArtist(id) },
-                                    onNavigateToPlaylistEntity = { entityId, isAlbum -> navigation.openPlaylistEntity(entityId, isAlbum) },
-                                    onNavigateToArtistEntity = { entityId -> navigation.openArtistEntity(entityId) },
-                                    onNavigateToRadio = { id -> navigation.openRadio(id) },
-                                    onNavigateToPlaylistCategory = { category -> navigation.openPlaylistCategory(category) },
-                                    onNavigateToPlatformCategory = { platform, id, name, parentId, parentName, colorIndex ->
-                                        navigation.openPlatformCategory(platform, id, name, parentId, parentName, colorIndex)
-                                    },
-                                    onNavigateToProfile = { uid -> navigation.openProfile(uid) },
-                                    onNavigateToFollowList = { uid, mode -> navigation.openFollowList(uid, mode) },
-                                    onNavigateToPrivateChat = { uid -> navigation.openPrivateChat(uid) },
-                                    onHomeTabSelected = { navigation.selectHomeTab(it) },
-                                    onShowMusicNewWorksChanged = { navigation.updateShowMusicNewWorks(it) },
-                                    onNavigateToSearch = navigation::openSearch,
-                                    onNavigateToLocalMusic = { navigation.openLocalMusic() },
-                                    onNavigateToScreen = { navigation.navigateTo(it) },
-                                    onOpenRecognition = { showRecognition = true },
-                                    onOpenPlayer = {
-                                        if (usePanel) {
-                                            openPanel()
-                                        } else {
-                                            playerSheet.animateTo(true, 0f)
-                                        }
-                                    },
-                                    onBack = { handleBack() },
-                                    isLocalPlaylistsRootTab = navigation.activeTab == Screen.LocalPlaylists
-                                )
+                                // Frost only the page beneath the floating tabs, never the tabs themselves.
+                                Box(
+                                    modifier = Modifier.fillMaxSize().then(
+                                        if (edgeToEdgeCards && !isLoginScreenVisible && !showSidebarWebLogin)
+                                            Modifier.navigationEdgeFrost(
+                                                navigationBarBottom + ExpandedBottomBarHeight + MelodiaSpacing.sm + 28.dp,
+                                                MelodiaColors.ShellFill
+                                            ) else Modifier
+                                    )
+                                ) {
+                                    MelodiaNavHost(
+                                        currentEntry = navigation.currentEntry,
+                                        liveEntryIds = navigation.liveEntryIds,
+                                        backGestureState = pageBackGesture,
+                                        homeViewModel = viewModel,
+                                        homeTab = navigation.homeTab,
+                                        showMusicNewWorks = navigation.showMusicNewWorks,
+                                        searchFocusRequest = navigation.searchFocusRequest,
+                                        onSearchFocusConsumed = navigation::consumeSearchFocusRequest,
+                                        onOpenSidebar = { sidebar.open() },
+                                        onLoginScreenVisibilityChanged = { isLoginScreenVisible = it },
+                                        onNavigateToPlaylist = { id, isAlbum -> navigation.openPlaylist(id, isAlbum) },
+                                        onNavigateToArtist = { id -> navigation.openArtist(id) },
+                                        onNavigateToPlaylistEntity = { entityId, isAlbum -> navigation.openPlaylistEntity(entityId, isAlbum) },
+                                        onNavigateToArtistEntity = { entityId -> navigation.openArtistEntity(entityId) },
+                                        onNavigateToRadio = { id -> navigation.openRadio(id) },
+                                        onNavigateToPlaylistCategory = { category -> navigation.openPlaylistCategory(category) },
+                                        onNavigateToPlatformCategory = { platform, id, name, parentId, parentName, colorIndex ->
+                                            navigation.openPlatformCategory(platform, id, name, parentId, parentName, colorIndex)
+                                        },
+                                        onNavigateToProfile = { uid -> navigation.openProfile(uid) },
+                                        onNavigateToFollowList = { uid, mode -> navigation.openFollowList(uid, mode) },
+                                        onNavigateToPrivateChat = { uid -> navigation.openPrivateChat(uid) },
+                                        onHomeTabSelected = { navigation.selectHomeTab(it) },
+                                        onShowMusicNewWorksChanged = { navigation.updateShowMusicNewWorks(it) },
+                                        onNavigateToSearch = navigation::openSearch,
+                                        onNavigateToLocalMusic = { navigation.openLocalMusic() },
+                                        onNavigateToScreen = { navigation.navigateTo(it) },
+                                        onOpenRecognition = { showRecognition = true },
+                                        onOpenPlayer = {
+                                            if (usePanel) {
+                                                openPanel()
+                                            } else {
+                                                playerSheet.animateTo(true, 0f)
+                                            }
+                                        },
+                                        onBack = { handleBack() },
+                                        isLocalPlaylistsRootTab = navigation.activeTab == Screen.LocalPlaylists
+                                    )
+                                }
                             }
                         }
 
@@ -1440,6 +1452,8 @@ fun MelodiaApp() {
                         fullscreenWidth = contentLayerWidth - MelodiaSpacing.sm * 2,
                         isPlayerVisible = isPanelVisible && !showRecognition && !showSidebarWebLogin,
                         edgeToEdgeCards = panelEdgeToEdge,
+                        bottomFrostHeight = if (panelEdgeToEdge && !isLyricsFullScreen)
+                            navigationBarBottom + 44.dp else 0.dp,
                         extendIntoStatusBar = panelExtendStatusBar && !isLyricsFullScreen,
                         onLyricsFullScreenChange = { isLyricsFullScreen = it }
                     )

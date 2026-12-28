@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.lin0721.linmusic.core.ui.components.navigationEdgeFrost
+import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.player.NowPlaying
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaNavigationBarConsumed
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarConsumed
@@ -44,6 +47,7 @@ fun PlayerDockPanel(
     fullscreenWidth: Dp,
     isPlayerVisible: Boolean = true,
     edgeToEdgeCards: Boolean = false,
+    bottomFrostHeight: Dp = 0.dp,
     extendIntoStatusBar: Boolean = false,
     onLyricsFullScreenChange: (Boolean) -> Unit = {},
     onNavigateToPrivateChat: (Long) -> Unit = {},
@@ -56,6 +60,9 @@ fun PlayerDockPanel(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(if (bottomFrostHeight > 0.dp) Modifier.navigationEdgeFrost(
+                bottomFrostHeight, MelodiaColors.NavigationBar
+            ) else Modifier)
             .then(if (!extendIntoStatusBar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
             .then(if (!edgeToEdgeCards) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
     ) {

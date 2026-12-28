@@ -72,7 +72,11 @@ internal fun CarOfficialEffectsPanel() {
             Button(onClick = { opened = true; CarEffects.refresh() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                 Text("官方精选音效")
             }
-            OutlinedButton(onClick = { CarEffects.disable() }, enabled = !state.busy) { Text("原声 / 关闭音效") }
+            CarOriginalSoundButton(
+                selected = state.selectedId == null,
+                enabled = !state.busy,
+                onClick = CarEffects::disable
+            )
             Text("音效直接处理解码 PCM；会员音效需验证网易云账号权益。", style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -171,6 +175,47 @@ internal fun CarOfficialEffectsPanel() {
     )
 }
 
+
+// A full-width, state-aware action; keep the existing audio control and authorization unchanged.
+@Composable
+private fun CarOriginalSoundButton(selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val foreground = if (selected) colors.primary else colors.onSurface
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .semantics { this.selected = selected },
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, if (selected) colors.primary.copy(alpha = 0.7f) else colors.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (selected) colors.primary.copy(alpha = 0.09f) else colors.surface.copy(alpha = 0.45f),
+            contentColor = foreground
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // A neutral power/bypass icon, not a mute symbol: playback remains audible.
+            Canvas(Modifier.size(24.dp)) {
+                val stroke = 1.8.dp.toPx()
+                drawArc(foreground, -47f, 274f, useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(stroke, stroke),
+                    size = androidx.compose.ui.geometry.Size(size.width - 2 * stroke, size.height - 2 * stroke),
+                    style = Stroke(width = stroke, cap = StrokeCap.Round))
+                drawLine(foreground, androidx.compose.ui.geometry.Offset(size.width / 2f, stroke),
+                    androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * .48f),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("原声 / 关闭音效", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(if (selected) "当前为原声" else "关闭当前原版音效", style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant)
+            }
+            CarEffectSelectionMark(selected, colors.primary)
+        }
+    }
+}
 
 // Catalog artwork is loaded from the already validated HTTPS NetEase image URL.
 // This is not a copy of the original application's layout; local art is always available.
