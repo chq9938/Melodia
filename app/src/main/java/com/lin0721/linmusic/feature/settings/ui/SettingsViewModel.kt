@@ -287,7 +287,7 @@ class SettingsViewModel(
 
     val logLevel = settingsPreferences.logLevel.asState(if (BuildConfig.DEBUG) "DEBUG" else "WARN")
 
-    val autoCheckUpdateEnabled = settingsPreferences.autoCheckUpdateEnabled.asState(true)
+    val autoCheckUpdateEnabled = settingsPreferences.carAutoCheckUpdateEnabled.asState(false)
 
     val allowPrereleaseChannel = settingsPreferences.allowPrereleaseChannel.asState(false)
 
@@ -661,7 +661,7 @@ class SettingsViewModel(
 
     fun updateFlymeStatusBarLyricEnabled(enabled: Boolean) = launchSave { settingsPreferences.saveFlymeStatusBarLyricEnabled(enabled) }
 
-    fun updateAutoCheckUpdateEnabled(enabled: Boolean) = launchSave { settingsPreferences.saveAutoCheckUpdateEnabled(enabled) }
+    fun updateAutoCheckUpdateEnabled(enabled: Boolean) = launchSave { settingsPreferences.saveCarAutoCheckUpdateEnabled(enabled) }
 
     fun updateAllowPrereleaseChannel(enabled: Boolean) = launchSave { settingsPreferences.saveAllowPrereleaseChannel(enabled) }
 

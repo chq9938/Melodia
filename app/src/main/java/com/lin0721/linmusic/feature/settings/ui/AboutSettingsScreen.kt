@@ -51,7 +51,7 @@ import org.koin.compose.koinInject
 import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
 import com.lin0721.linmusic.core.ui.icons.Check
 
-private const val PROJECT_URL = "https://github.com/ShuiGongYU/Melodia"
+private const val PROJECT_URL = "https://github.com/chq9938/Melodia"
 private const val QQ_GROUP = "331832966"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,7 +88,7 @@ fun AboutSettingsView(viewModel: SettingsViewModel) {
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Text(accountAbout.appDisplayTitle, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Melodia 车机版", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(appVersionLabel(accountAbout), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -96,27 +96,19 @@ fun AboutSettingsView(viewModel: SettingsViewModel) {
         item {
             val updateChecker: UpdateChecker = koinInject()
             val autoCheckUpdateEnabled by viewModel.autoCheckUpdateEnabled.collectAsStateWithLifecycle()
-            val allowPrereleaseChannel by viewModel.allowPrereleaseChannel.collectAsStateWithLifecycle()
 
             SettingsGroupCard(sectionTitles[0]) {
                 SettingsRow(
-                    title = accountAbout.checkUpdateTitle,
-                    subtitle = accountAbout.checkUpdateSubtitle,
+                    title = "软件更新",
+                    subtitle = "仅检查 Melodia 车机版 · 当前 V${BuildConfig.VERSION_NAME}",
                     onClick = { updateChecker.checkForUpdate(manual = true) }
                 )
                 HorizontalDivider(color = MelodiaColors.Divider)
                 SettingsSwitchRow(
                     title = accountAbout.autoCheckUpdateTitle,
-                    subtitle = accountAbout.autoCheckUpdateSubtitle,
+                    subtitle = "启动时静默检查，不弹窗、不显示横幅",
                     checked = autoCheckUpdateEnabled,
                     onCheckedChange = { viewModel.updateAutoCheckUpdateEnabled(it) }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsSwitchRow(
-                    title = accountAbout.prereleaseChannelTitle,
-                    subtitle = accountAbout.prereleaseChannelSubtitle,
-                    checked = allowPrereleaseChannel,
-                    onCheckedChange = { viewModel.updateAllowPrereleaseChannel(it) }
                 )
             }
         }

@@ -138,7 +138,7 @@ class MelodiaApplication : Application() {
             androidContext(this@MelodiaApplication)
             modules(
                 networkModule, localModule, repositoryModule, kugouModule, qqModule, platformRouterModule, sourceModule, lxPluginModule, viewModelModule, playerModule,
-                updateModule(BuildConfig.VERSION_CODE), downloadModule, localMusicModule, recognitionModule,
+                updateModule(BuildConfig.VERSION_CODE, carChannel = true), downloadModule, localMusicModule, recognitionModule,
                 pluginModule { File(androidContext().filesDir, "plugins") },
                 listenTogetherModule(Dispatchers.Main), widgetModule
             )

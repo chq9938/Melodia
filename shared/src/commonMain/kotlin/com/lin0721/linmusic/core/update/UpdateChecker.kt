@@ -25,7 +25,8 @@ class UpdateChecker(
     private val updateRepository: UpdateRepository,
     private val settingsPreferences: SettingsPreferences,
     private val currentVersionCode: Int?,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val carChannel: Boolean = false
 ) {
     private val _availableUpdate = MutableStateFlow<UpdateInfo?>(null)
     val availableUpdate: StateFlow<UpdateInfo?> = _availableUpdate.asStateFlow()
@@ -55,9 +56,9 @@ class UpdateChecker(
                 if (manual) _messages.tryEmit(com.lin0721.linmusic.core.i18n.AppI18n.current.coreUi.updateDevUnsupportedToast)
                 return@launch
             }
-            if (!manual && !settingsPreferences.autoCheckUpdateEnabled.first()) return@launch
+            if (!manual && !(if (carChannel) settingsPreferences.carAutoCheckUpdateEnabled.first() else settingsPreferences.autoCheckUpdateEnabled.first())) return@launch
 
-            val allowPrerelease = settingsPreferences.allowPrereleaseChannel.first()
+            val allowPrerelease = !carChannel && settingsPreferences.allowPrereleaseChannel.first()
             updateRepository.fetchLatestUpdate(versionCode, allowPrerelease)
                 .onSuccess { info ->
                     if (info == null) {
@@ -69,8 +70,8 @@ class UpdateChecker(
                     val ignoredTag = settingsPreferences.ignoredUpdateTag.first()
                     if (!manual && info.versionName == ignoredTag) return@onSuccess
                     _availableUpdate.value = info
-                    _isBannerVisible.value = true
-                    if (manual || showDialogOnAutoFound) _isDialogVisible.value = true
+                    _isBannerVisible.value = !carChannel
+                    if (manual || (!carChannel && showDialogOnAutoFound)) _isDialogVisible.value = true
                 }
                 .onFailure { e ->
                     AppLogger.e(TAG, "检查更新失败", e)

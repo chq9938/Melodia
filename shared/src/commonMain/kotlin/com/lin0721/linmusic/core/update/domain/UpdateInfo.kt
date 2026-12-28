@@ -6,5 +6,9 @@ data class UpdateInfo(
     val versionCode: Int,
     val isPrerelease: Boolean,
     val changelog: String,
-    val releasePageUrl: String
+    val releasePageUrl: String,
+    val carApkUrl: String? = null,
+    val carApkSize: Long = 0,
+    val carApkDigest: String? = null,
+    val carChecksumUrl: String? = null
 )

@@ -18,5 +18,7 @@ data class GithubReleaseDto(
 @Serializable
 data class GithubReleaseAssetDto(
     val name: String = "",
-    @SerialName("browser_download_url") val browserDownloadUrl: String = ""
+    @SerialName("browser_download_url") val browserDownloadUrl: String = "",
+    val size: Long = 0,
+    val digest: String? = null
 )

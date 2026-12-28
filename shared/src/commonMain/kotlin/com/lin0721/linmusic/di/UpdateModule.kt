@@ -23,7 +23,7 @@ private const val GITHUB_CLIENT = "github"
  *
  * GitHub API 与网易业务网络隔离，不经过加密拦截器；currentVersionCode 为 null 表示开发构建
  */
-fun updateModule(currentVersionCode: Int?): Module = module {
+fun updateModule(currentVersionCode: Int?, carChannel: Boolean = false): Module = module {
 
     single(named(GITHUB_CLIENT)) {
         OkHttpClient.Builder()
@@ -49,6 +49,6 @@ fun updateModule(currentVersionCode: Int?): Module = module {
 
     single<GithubReleaseApi> { get<Retrofit>(named(GITHUB_CLIENT)).create(GithubReleaseApi::class.java) }
 
-    single { UpdateRepository(get()) }
-    single { UpdateChecker(updateRepository = get(), settingsPreferences = get(), currentVersionCode = currentVersionCode) }
+    single { UpdateRepository(get(), carChannel) }
+    single { UpdateChecker(updateRepository = get(), settingsPreferences = get(), currentVersionCode = currentVersionCode, carChannel = carChannel) }
 }

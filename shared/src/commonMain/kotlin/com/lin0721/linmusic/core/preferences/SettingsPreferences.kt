@@ -212,6 +212,7 @@ class SettingsPreferences(
         private val KEY_LOG_LEVEL = stringPreferencesKey("log_level")
         // 启动时自动检查更新，默认 true
         private val KEY_AUTO_CHECK_UPDATE = booleanPreferencesKey("auto_check_update")
+        private val KEY_CAR_AUTO_CHECK_UPDATE = booleanPreferencesKey("car_auto_check_update")
         // 是否接收测试版（beta/rc）更新推送，默认 false 只接收正式版
         private val KEY_ALLOW_PRERELEASE_CHANNEL = booleanPreferencesKey("allow_prerelease_channel")
         // 界面过渡动画开关，默认 true；不影响歌词与音频淡入淡出
@@ -1010,6 +1011,14 @@ class SettingsPreferences(
         dataStore.edit { prefs ->
             prefs[KEY_AUTO_CHECK_UPDATE] = enabled
         }
+    }
+
+    val carAutoCheckUpdateEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_CAR_AUTO_CHECK_UPDATE] ?: false
+    }
+
+    suspend fun saveCarAutoCheckUpdateEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_CAR_AUTO_CHECK_UPDATE] = enabled }
     }
 
     // 接收测试版更新通道 Flow

@@ -25,7 +25,7 @@ class UpdateRepositoryTest {
         ]
     """.trimIndent()
 
-    private fun withRepository(body: String, block: suspend (UpdateRepository) -> Unit) = runTest {
+    private fun withRepository(body: String, carChannel: Boolean = false, block: suspend (UpdateRepository) -> Unit) = runTest {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody(body))
             val json = Json { ignoreUnknownKeys = true }
@@ -35,7 +35,7 @@ class UpdateRepositoryTest {
                 .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
                 .build()
                 .create(GithubReleaseApi::class.java)
-            block(UpdateRepository(api))
+            block(UpdateRepository(api, carChannel))
         }
     }
 
@@ -67,5 +67,33 @@ class UpdateRepositoryTest {
     @Test
     fun `响应异常时返回失败结果`() = withRepository("not json") { repo ->
         assertTrue(repo.fetchLatestUpdate(currentVersionCode = 1, allowPrerelease = true).isFailure)
+    }
+
+    @Test
+    fun carChannelUsesActualVersionCodeAndOwnAsset() = withRepository(
+        """[
+            {"tag_name":"v99.0.0","body":"upstream"},
+            {"tag_name":"car-v1.6.5-21","draft":true},
+            {"tag_name":"car-v1.6.4-20","body":"车机更新","assets":[
+                {"name":"Melodia-Car-1.6.4.apk","size":38800000,"browser_download_url":"https://github.com/chq9938/Melodia/releases/download/car-v1.6.4-20/Melodia-Car-1.6.4.apk"},
+                {"name":"SHA256SUMS","size":100,"browser_download_url":"https://github.com/chq9938/Melodia/releases/download/car-v1.6.4-20/SHA256SUMS"}
+            ]}
+        ]""", carChannel = true
+    ) { repo ->
+        val info = repo.fetchLatestUpdate(19, false).getOrThrow()
+        assertEquals("1.6.4", info?.versionName)
+        assertEquals(20, info?.versionCode)
+        assertEquals("车机更新", info?.changelog)
+        assertTrue(info?.carApkUrl?.endsWith("Melodia-Car-1.6.4.apk") == true)
+    }
+
+    @Test
+    fun carChannelRejectsWrongAssetUrl() = withRepository(
+        """[{"tag_name":"car-v1.6.4-20","assets":[
+            {"name":"Melodia-Car-1.6.4.apk","size":38800000,"browser_download_url":"https://example.com/Melodia-Car-1.6.4.apk"},
+            {"name":"SHA256SUMS","size":100,"browser_download_url":"https://github.com/chq9938/Melodia/releases/download/car-v1.6.4-20/SHA256SUMS"}
+        ]}]""", carChannel = true
+    ) { repo ->
+        assertNull(repo.fetchLatestUpdate(19, false).getOrThrow())
     }
 }
