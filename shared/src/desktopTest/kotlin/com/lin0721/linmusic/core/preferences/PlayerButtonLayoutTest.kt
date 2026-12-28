@@ -180,8 +180,17 @@ class PlayerButtonLayoutTest {
         val layout = prefs.playerButtonLayout.first()
         assertEquals(PlayerButton.LIKE, layout.leftSlot)
         assertEquals(PlayerButton.PLAY_MODE, layout.rightSlot)
-        assertEquals(listOf("comments", "lyrics", "queue", "share", "more"),
+        assertEquals(listOf("quality", "comments", "queue", "more"),
             PlayerButtonLayout.resolveActionButtons(emptyList(), layout))
+        assertEquals(SettingsPreferences.PLAYER_PAGE_MODE_SIDE, prefs.playerPageMode.first())
+        assertTrue(prefs.tabletExtendStatusBar.first())
+        assertTrue(prefs.tabletEdgeToEdgeCards.first())
+        assertEquals(FullPlayerCard.COMMENTS_PREVIEW, prefs.fullPlayerCardLayout.first().first().card)
+        assertFalse(prefs.fullPlayerCardLayout.first().first { it.card == FullPlayerCard.LYRICS }.visible)
+        prefs.saveTabletExtendStatusBar(false)
+        prefs.saveTabletEdgeToEdgeCards(false)
+        assertFalse(prefs.tabletExtendStatusBar.first())
+        assertFalse(prefs.tabletEdgeToEdgeCards.first())
         prefs.saveUiScalePercent(125)
         prefs.saveUiAnimationsEnabled(true)
         prefs.savePlayerButtonLayout(PlayerButtonLayout.DEFAULT)
