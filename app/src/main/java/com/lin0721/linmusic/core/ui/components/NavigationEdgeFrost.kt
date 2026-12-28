@@ -27,7 +27,12 @@ import kotlin.math.roundToInt
  * Only the narrow strip is rasterized for blur; Android < 31 uses the same gradient scrim.
  */
 @Composable
-internal fun Modifier.navigationEdgeFrost(height: Dp, tint: Color): Modifier {
+internal fun Modifier.navigationEdgeFrost(
+    height: Dp,
+    tint: Color,
+    allowBlur: Boolean = true,
+    maxTintAlpha: Float? = null
+): Modifier {
     val source = rememberGraphicsLayer()
     val blur = rememberGraphicsLayer()
     val mask = rememberGraphicsLayer()
@@ -40,7 +45,7 @@ internal fun Modifier.navigationEdgeFrost(height: Dp, tint: Color): Modifier {
             return@drawWithContent
         }
         val fadeTop = h - fadeHeight
-        val canBlur = Build.VERSION.SDK_INT >= 31 && drawContext.canvas.nativeCanvas.isHardwareAccelerated
+        val canBlur = allowBlur && Build.VERSION.SDK_INT >= 31 && drawContext.canvas.nativeCanvas.isHardwareAccelerated
         if (canBlur) {
             // Keep a little extra source above the visible strip to avoid blurring a clipped edge.
             val radius = 16.dp.toPx().coerceAtLeast(1f)
@@ -72,7 +77,7 @@ internal fun Modifier.navigationEdgeFrost(height: Dp, tint: Color): Modifier {
             drawContent()
         }
         // Keep underlying media colors visible, but hide busy text beneath vehicle system controls.
-        val bottomAlpha = if (canBlur) 0.72f else 0.96f
+        val bottomAlpha = maxTintAlpha ?: if (canBlur) 0.72f else 0.96f
         drawRect(
             brush = Brush.verticalGradient(
                 0f to tint.copy(alpha = 0f),

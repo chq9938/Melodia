@@ -275,10 +275,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun applySystemBarStyle(isDark: Boolean) {
         val transparent = android.graphics.Color.TRANSPARENT
         val style = if (isDark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        // Some Android car builds add a navigation-bar contrast scrim on top of a transparent window.
+        // Explicitly request transparency after AndroidX applies its edge-to-edge defaults.
+        window.navigationBarColor = transparent
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.navigationBarDividerColor = transparent
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
     }
 
     override fun onStart() {
