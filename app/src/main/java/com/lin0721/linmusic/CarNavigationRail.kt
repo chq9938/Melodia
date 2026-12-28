@@ -19,6 +19,7 @@ import com.lin0721.linmusic.core.preferences.BottomBarItem
 import com.lin0721.linmusic.core.preferences.BottomBarItemSetting
 import com.lin0721.linmusic.core.ui.components.localizedTitle
 import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
+import com.lin0721.linmusic.core.ui.icons.Download
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 
 internal val CarTopNavigationHeight = 48.dp
