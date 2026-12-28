@@ -15,6 +15,7 @@ val LocalMelodiaStatusBarConsumed = compositionLocalOf { false }
 // OEM automotive status bars may overlay the app without reporting their full inset.
 val LocalMelodiaStatusBarSafety = compositionLocalOf { 0.dp }
 val LocalMelodiaNavigationBarConsumed = compositionLocalOf { false }
+val LocalMelodiaNavigationBarSafety = compositionLocalOf { 0.dp }
 
 @Composable
 fun melodiaStatusBarTopPadding(): Dp =
@@ -24,4 +25,4 @@ fun melodiaStatusBarTopPadding(): Dp =
 @Composable
 fun melodiaNavigationBarBottomPadding(): Dp =
     if (LocalMelodiaNavigationBarConsumed.current) 0.dp
-    else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    else maxOf(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), LocalMelodiaNavigationBarSafety.current)

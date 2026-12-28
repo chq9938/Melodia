@@ -836,8 +836,8 @@ fun MelodiaNavigationBar(
                     }
                 )
                 .padding(
-                    top = if (iconOnly) 4.dp else 6.dp,
-                    bottom = if (iconOnly) 4.dp else 4.dp
+                    top = if (expanded) 0.dp else if (iconOnly) 4.dp else 6.dp,
+                    bottom = if (expanded) 0.dp else 4.dp
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -868,12 +868,31 @@ fun MelodiaNavigationBar(
                 val isSidebarAction = isLocalMode && targetScreen == Screen.MyProfile
                 val isSelected = if (isSidebarAction) false else activeTab?.let { it == targetScreen } ?: (currentScreen == targetScreen)
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .pressable(MelodiaPress.Tab) {
-                            if (isSidebarAction) onOpenSidebar() else onNavigate(targetScreen)
-                        },
+                val tabModifier = Modifier.weight(1f).pressable(MelodiaPress.Tab) {
+                    if (isSidebarAction) onOpenSidebar() else onNavigate(targetScreen)
+                }
+                if (expanded) {
+                    Row(
+                        modifier = tabModifier.fillMaxHeight(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected && targetScreen == Screen.Home) MelodiaIcons.HomeFilled else icon,
+                            contentDescription = label,
+                            tint = if (isSelected) MelodiaColors.Accent else MelodiaColors.TextSecondary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        if (!iconOnly) Text(
+                            text = label,
+                            color = if (isSelected) MelodiaColors.AccentText else MelodiaColors.TextSecondary,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                } else Column(
+                    modifier = tabModifier,
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {

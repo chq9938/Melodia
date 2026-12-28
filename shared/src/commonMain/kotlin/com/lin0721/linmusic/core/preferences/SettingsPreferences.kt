@@ -806,7 +806,7 @@ class SettingsPreferences(
     // 播放页模式：auto 按方向（竖屏全屏式、横屏侧边式）、fullscreen、side；未设置时沿用旧「默认全屏」开关
     val playerPageMode: Flow<String> = dataStore.data.map { prefs ->
         prefs[KEY_PLAYER_PAGE_MODE]
-            ?: if (prefs[KEY_PANEL_DEFAULT_FULLSCREEN] == true) PLAYER_PAGE_MODE_FULLSCREEN else PLAYER_PAGE_MODE_AUTO
+            ?: if (prefs[KEY_PANEL_DEFAULT_FULLSCREEN] == true) PLAYER_PAGE_MODE_FULLSCREEN else if (carUiDefaults) PLAYER_PAGE_MODE_SIDE else PLAYER_PAGE_MODE_AUTO
     }
 
     suspend fun savePlayerPageMode(mode: String) {
@@ -850,7 +850,7 @@ class SettingsPreferences(
 
     // 平板双卡片延伸至手势条 Flow
     val tabletEdgeToEdgeCards: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_TABLET_EDGE_TO_EDGE_CARDS] ?: false
+        prefs[KEY_TABLET_EDGE_TO_EDGE_CARDS] ?: carUiDefaults
     }
 
     suspend fun saveTabletEdgeToEdgeCards(enabled: Boolean) {
@@ -860,7 +860,7 @@ class SettingsPreferences(
     }
 
     val tabletExtendStatusBar: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_TABLET_EXTEND_STATUS_BAR] ?: false
+        prefs[KEY_TABLET_EXTEND_STATUS_BAR] ?: carUiDefaults
     }
 
     suspend fun saveTabletExtendStatusBar(enabled: Boolean) {
@@ -1352,7 +1352,8 @@ class SettingsPreferences(
 
     // 全屏播放页信息卡片顺序与显隐 Flow
     val fullPlayerCardLayout: Flow<List<FullPlayerCardSetting>> = dataStore.data.map { prefs ->
-        FullPlayerCardLayout.decode(prefs[KEY_FULL_PLAYER_CARD_LAYOUT])
+        if (carUiDefaults && prefs[KEY_FULL_PLAYER_CARD_LAYOUT].isNullOrBlank()) FullPlayerCardLayout.CAR_DEFAULT
+        else FullPlayerCardLayout.decode(prefs[KEY_FULL_PLAYER_CARD_LAYOUT])
     }
 
     suspend fun saveFullPlayerCardLayout(layout: List<FullPlayerCardSetting>) {

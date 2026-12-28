@@ -64,6 +64,7 @@ val LocalBottomOverlayInset = compositionLocalOf { 0.dp }
 // Expanded 下底栏与迷你条共用的固定高度，取迷你条自然高度（上下内边距 10dp×2 + 内容 52dp + 进度条 2dp），
 // 也是播放面板向上生长的起始高度。不用 IntrinsicSize：迷你条隐藏后导航栏会回落到自身较矮的高度
 internal val ExpandedBottomBarHeight = 74.dp
+internal val CarNavigationBarHeight = 48.dp
 
 // 面板让位后 Tab 栏在内容卡片内的最大宽度
 private val ExpandedNavigationBarMaxWidth = 560.dp
@@ -137,7 +138,9 @@ fun MelodiaBottomOverlay(
     isLocalMode: Boolean = false,
     onOpenSidebar: () -> Unit = {},
     activeTab: Screen? = null,
-    onOverlayHeightChanged: (Dp) -> Unit = {}
+    onOverlayHeightChanged: (Dp) -> Unit = {},
+    showNavigationTabs: Boolean = true,
+    carNavigationInset: Dp? = null
 ) {
     val density = LocalDensity.current
     Column(
@@ -171,12 +174,14 @@ fun MelodiaBottomOverlay(
                     // 平板宽屏：Tab 组件 + 迷你播放组件左右并排，两个独立悬浮卡片，
                     // 都不贴屏幕边缘；系统手势条避让在这一层统一处理一次。迷你条跟随播放面板停靠的一侧
                     val isPanelAtStart = LocalMelodiaPlayerPanelAtStart.current
+                    val showTabs = showNavigationTabs && !isLoginScreenVisible
+                    val showMini = !isPanelDocked && currentTrack != null && !isLoginScreenVisible && !isMiniPlayerHidden
                     val navigationTabs: @Composable RowScope.() -> Unit = {
                         AnimatedVisibility(
-                            visible = !isLoginScreenVisible,
-                            enter = uiEnter(expandVertically() + fadeIn()),
-                            exit = uiExit(shrinkVertically() + fadeOut()),
-                            modifier = Modifier.weight(1f).fillMaxHeight()
+                            visible = showTabs,
+                            enter = uiEnter(fadeIn()),
+                            exit = uiExit(fadeOut()),
+                            modifier = Modifier.weight(1f).height(CarNavigationBarHeight)
                         ) {
                             // 面板收起时 Tab 栏铺满到迷你条前；面板让位后在内容卡片里居中限宽
                             Box(
@@ -248,13 +253,13 @@ fun MelodiaBottomOverlay(
                         }
                     }
 
-                    Row(
+                    if (showTabs || showMini) Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .navigationBarsPadding()
+                            .then(if (carNavigationInset != null) Modifier.padding(bottom = carNavigationInset) else Modifier.navigationBarsPadding())
                             .padding(horizontal = MelodiaSpacing.sm)
                             .padding(bottom = MelodiaSpacing.sm)
-                            .height(ExpandedBottomBarHeight),
+                            .height(if (showMini) ExpandedBottomBarHeight else CarNavigationBarHeight),
                         verticalAlignment = Alignment.Bottom
                     ) {
                         if (isPanelAtStart) {

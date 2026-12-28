@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.lin0721.linmusic.core.ui.components.navigationEdgeFrost
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.player.NowPlaying
+import com.lin0721.linmusic.core.ui.theme.LocalMelodiaNavigationBarSafety
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaNavigationBarConsumed
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarSafety
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarConsumed
@@ -51,6 +52,7 @@ fun PlayerDockPanel(
     bottomFrostHeight: Dp = 0.dp,
     extendIntoStatusBar: Boolean = false,
     topStatusBarSafety: Dp = 0.dp,
+    bottomNavigationSafety: Dp = 0.dp,
     onLyricsFullScreenChange: (Boolean) -> Unit = {},
     onNavigateToPrivateChat: (Long) -> Unit = {},
     onOpenAiGuideSettings: () -> Unit = {}
@@ -71,7 +73,8 @@ fun PlayerDockPanel(
         CompositionLocalProvider(
             LocalMelodiaStatusBarConsumed provides !extendIntoStatusBar,
             LocalMelodiaStatusBarSafety provides topStatusBarSafety,
-            LocalMelodiaNavigationBarConsumed provides !edgeToEdgeCards
+            LocalMelodiaNavigationBarConsumed provides !edgeToEdgeCards,
+            LocalMelodiaNavigationBarSafety provides bottomNavigationSafety
         ) {
             FullPlayerScreen(
                 currentTrack = currentTrack,

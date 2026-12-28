@@ -282,8 +282,8 @@ fun MelodiaApp() {
         .collectAsStateWithLifecycle(initialValue = settingsPreferences.defaultSidePlayerPosition)
     val isPanelAtStart = sidePlayerPosition == SettingsPreferences.SIDE_PLAYER_POSITION_LEFT
     val tabletImmersiveMode by settingsPreferences.tabletImmersiveMode.collectAsStateWithLifecycle(initialValue = false)
-    val tabletExtendStatusBar by settingsPreferences.tabletExtendStatusBar.collectAsStateWithLifecycle(initialValue = false)
-    val tabletEdgeToEdgeCards by settingsPreferences.tabletEdgeToEdgeCards.collectAsStateWithLifecycle(initialValue = false)
+    val tabletExtendStatusBar by settingsPreferences.tabletExtendStatusBar.collectAsStateWithLifecycle(initialValue = true)
+    val tabletEdgeToEdgeCards by settingsPreferences.tabletEdgeToEdgeCards.collectAsStateWithLifecycle(initialValue = true)
     val sidebarMessageEnabled by settingsPreferences.sidebarMessageEnabled.collectAsStateWithLifecycle(initialValue = true)
     val showSongVipBadge by settingsPreferences.showSongVipBadge.collectAsStateWithLifecycle(initialValue = true)
     val browsePlatform by viewModel.browsePlatform.collectAsStateWithLifecycle()
@@ -661,6 +661,10 @@ fun MelodiaApp() {
         val fallbackTop = with(LocalDensity.current) { (context.resources.displayMetrics.heightPixels * 0.08f).toDp() }
         maxOf(reportedTop, fallbackTop)
     } else statusBarTop
+
+    val carNavigationBarBottom = if (!shouldHideSystemBars && usePanel && orientationClass == MelodiaOrientationClass.Landscape) {
+        maxOf(navigationBarBottom, with(LocalDensity.current) { (context.resources.displayMetrics.heightPixels * 0.08f).toDp() })
+    } else navigationBarBottom
 
     DisposableEffect(shouldHideSystemBars, insetsController) {
         if (shouldHideSystemBars) {
@@ -1168,6 +1172,15 @@ fun MelodiaApp() {
                 )
                 val edgeToEdgeCards = isPanelDocked && tabletEdgeToEdgeCards
                 val edgeToEdgeStatus = isPanelDocked && tabletExtendStatusBar
+                val fixedCarNavigation = windowSizeClass == MelodiaWindowSizeClass.Expanded
+                val showCarTabs = !navigation.canNavigateBack && !isLoginScreenVisible && !showSidebarWebLogin
+                val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
+                val expectedFooterHeight = when {
+                    !isPanelDocked && currentTrack != null && miniPlayerSuppressor.requestCount == 0 && !isLoginScreenVisible && !showSidebarWebLogin -> ExpandedBottomBarHeight + MelodiaSpacing.sm + safeBottomInside
+                    showCarTabs -> CarNavigationBarHeight + MelodiaSpacing.sm + safeBottomInside
+                    else -> safeBottomInside
+                }
+                val fixedFooterHeight = maxOf(expectedFooterHeight, bottomOverlayHeight)
                 CompositionLocalProvider(
                     LocalBottomOverlayInset provides bottomOverlayHeight,
                     LocalMiniPlayerSuppressor provides miniPlayerSuppressor,
@@ -1189,7 +1202,7 @@ fun MelodiaApp() {
                                     Modifier
                                         .padding(
                                             top = if (edgeToEdgeStatus) 0.dp else carStatusBarTop,
-                                            bottom = if (edgeToEdgeCards) 0.dp else navigationBarBottom
+                                            bottom = if (edgeToEdgeCards) 0.dp else carNavigationBarBottom
                                         )
                                         .then(if (!edgeToEdgeStatus) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
                                         .then(if (!edgeToEdgeCards) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
@@ -1207,19 +1220,14 @@ fun MelodiaApp() {
                         ) {
                             CompositionLocalProvider(
                                 LocalMelodiaStatusBarConsumed provides isPanelDocked,
-                                LocalMelodiaNavigationBarConsumed provides (isPanelDocked && !edgeToEdgeCards)
+                                LocalMelodiaNavigationBarConsumed provides (fixedCarNavigation || (isPanelDocked && !edgeToEdgeCards)),
+                                LocalBottomOverlayInset provides (if (fixedCarNavigation) 0.dp else bottomOverlayHeight)
                             ) {
                                 // Frost only the page beneath the floating tabs, never the tabs themselves.
                                 Box(
                                     modifier = Modifier.fillMaxSize()
                                         .then(if (edgeToEdgeStatus) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
-                                        .then(
-                                        if (edgeToEdgeCards && !isLoginScreenVisible && !showSidebarWebLogin)
-                                            Modifier.navigationEdgeFrost(
-                                                navigationBarBottom + ExpandedBottomBarHeight + MelodiaSpacing.sm + 28.dp,
-                                                MelodiaColors.ShellFill
-                                            ) else Modifier
-                                    )
+                                        .then(if (fixedCarNavigation) Modifier.padding(bottom = fixedFooterHeight).consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
                                 ) {
                                     MelodiaNavHost(
                                         currentEntry = navigation.currentEntry,
@@ -1312,7 +1320,9 @@ fun MelodiaApp() {
                             isLocalMode = browsePlatform == MusicPlatform.LOCAL,
                             onOpenSidebar = { sidebar.open() },
                             activeTab = navigation.activeTab,
-                            onOverlayHeightChanged = { bottomOverlayHeight = it }
+                            onOverlayHeightChanged = { bottomOverlayHeight = it },
+                            showNavigationTabs = showCarTabs,
+                            carNavigationInset = if (fixedCarNavigation) safeBottomInside else null
                         )
 
                         // 侧边栏打开时的遮罩与点击收起事件；进度只在绘制阶段读取，动画期间不触发重组
@@ -1357,7 +1367,7 @@ fun MelodiaApp() {
                             start = if (isPanelAtStart) panelEdgePadding else 0.dp,
                             top = if (isLyricsFullScreen || panelExtendStatusBar) 0.dp else carStatusBarTop,
                             end = if (isPanelAtStart) 0.dp else panelEdgePadding,
-                            bottom = if (isLyricsFullScreen || panelEdgeToEdge) 0.dp else navigationBarBottom
+                            bottom = if (isLyricsFullScreen || panelEdgeToEdge) 0.dp else carNavigationBarBottom
                         )
                         .layout { measurable, constraints ->
                             val sidebarWidthPx = panelWidth.roundToPx()
@@ -1380,7 +1390,7 @@ fun MelodiaApp() {
                                 alpha = 1f
                             } else {
                                 val progress = panelRise.value.coerceIn(0f, 1f)
-                                val miniBottomInset = if (panelEdgeToEdge) navigationBarBottom.toPx() else 0f
+                                val miniBottomInset = if (panelEdgeToEdge) carNavigationBarBottom.toPx() else 0f
                                 val miniBottom = size.height - miniBottomInset - MelodiaSpacing.sm.toPx()
                                 val miniTop = miniBottom - ExpandedBottomBarHeight.toPx()
                                 val topRadius = PanelRiseStartRadius.toPx() +
@@ -1464,9 +1474,10 @@ fun MelodiaApp() {
                         isPlayerVisible = isPanelVisible && !showRecognition && !showSidebarWebLogin,
                         edgeToEdgeCards = panelEdgeToEdge,
                         bottomFrostHeight = if (panelEdgeToEdge && !isLyricsFullScreen)
-                            navigationBarBottom + 44.dp else 0.dp,
+                            carNavigationBarBottom + 44.dp else 0.dp,
                         extendIntoStatusBar = panelExtendStatusBar && !isLyricsFullScreen,
                         topStatusBarSafety = if (panelExtendStatusBar && !isLyricsFullScreen) carStatusBarTop else 0.dp,
+                        bottomNavigationSafety = if (panelEdgeToEdge && !isLyricsFullScreen) carNavigationBarBottom else 0.dp,
                         onLyricsFullScreenChange = { isLyricsFullScreen = it }
                     )
                 }

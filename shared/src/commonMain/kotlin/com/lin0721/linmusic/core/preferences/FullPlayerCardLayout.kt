@@ -26,6 +26,11 @@ object FullPlayerCardLayout {
     val DEFAULT: List<FullPlayerCardSetting> =
         FullPlayerCard.entries.map { FullPlayerCardSetting(it, visible = true) }
 
+    // Vehicle layout: comments first, no redundant full-size lyric preview.
+    val CAR_DEFAULT: List<FullPlayerCardSetting> =
+        (listOf(FullPlayerCard.COMMENTS_PREVIEW) + FullPlayerCard.entries.filter { it != FullPlayerCard.COMMENTS_PREVIEW })
+            .map { FullPlayerCardSetting(it, visible = it != FullPlayerCard.LYRICS) }
+
     fun encode(layout: List<FullPlayerCardSetting>): String =
         normalize(layout).joinToString(",") { "${it.card.key}:${if (it.visible) 1 else 0}" }
 
