@@ -18,6 +18,9 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lin0721.linmusic.core.player.careffects.CarEffects
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -153,11 +156,13 @@ fun buildPlaybackQualityDetailItems(
         ),
         PlaybackQualityDetailItem(
             label = audioStrings.labelBitDepth,
-            value = formatBitDepthLabel(stream?.bitDepth) ?: QUALITY_MISSING_TEXT
+            value = formatBitDepthLabel(stream?.bitDepth) ?: if (formatCodecLabel(stream?.codec) in setOf("MP3", "AAC", "Opus", "Vorbis")) "不适用（有损编码）" else "未提供"
         ),
         PlaybackQualityDetailItem(
             label = audioStrings.labelBitrate,
-            value = formatBitrateLabel(stream?.bitrateBps) ?: QUALITY_MISSING_TEXT
+            value = formatBitrateLabel(stream?.bitrateBps)
+                ?: formatBitrateLabel(quality.reportedBitrateBps)?.let { "$it（接口参考）" }
+                ?: "未检测到"
         ),
         PlaybackQualityDetailItem(
             label = audioStrings.labelChannels,
@@ -165,7 +170,7 @@ fun buildPlaybackQualityDetailItems(
         ),
         PlaybackQualityDetailItem(
             label = audioStrings.labelOutputDevice,
-            value = quality.output?.deviceName?.trim()?.takeIf { it.isNotEmpty() } ?: QUALITY_MISSING_TEXT
+            value = quality.output?.deviceName?.trim()?.takeIf { it.isNotEmpty() } ?: "系统输出（设备未识别）"
         )
     )
 }
@@ -179,9 +184,15 @@ fun PlaybackQualityDetailSheet(
 ) {
     val audioStrings = S.player.audio
     val qualityStrings = S.settingsDetail.qualitySources
-    val items = remember(display, audioStrings, qualityStrings) {
+    val effectState by CarEffects.ui.collectAsStateWithLifecycle()
+    val items = remember(display, audioStrings, qualityStrings, effectState.selected, effectState.status) {
         val quality = display.quality ?: PlaybackQuality(mediaId = display.source?.mediaId.orEmpty())
-        buildPlaybackQualityDetailItems(quality, display.source, audioStrings)
+        buildPlaybackQualityDetailItems(quality, display.source, audioStrings) + PlaybackQualityDetailItem(
+            label = "网易云音效",
+            value = effectState.selected?.let { name ->
+                if (effectState.status == "原版 PCM 音效已生效") name else "$name（待生效）"
+            } ?: "未启用"
+        )
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val nestedScrollConnection = remember(sheetState) {

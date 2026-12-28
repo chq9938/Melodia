@@ -51,6 +51,8 @@ private fun fallbackOutputDeviceTypeName(type: Int): String? {
         AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> audio.outputDeviceWired
         AudioDeviceInfo.TYPE_USB_HEADSET -> audio.outputDeviceUsbHeadset
         AudioDeviceInfo.TYPE_USB_DEVICE -> audio.outputDeviceUsbAudio
+        AudioDeviceInfo.TYPE_BUS -> "车机音频总线"
+        AudioDeviceInfo.TYPE_LINE_ANALOG, AudioDeviceInfo.TYPE_LINE_DIGITAL -> "线路输出"
         else -> null
     }
 }
@@ -72,7 +74,7 @@ internal fun resolveCurrentMediaOutputDevice(
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
-                audioManager.getAudioDevicesForAttributes(attrs).firstOrNull()
+                runCatching { audioManager.getAudioDevicesForAttributes(attrs).firstOrNull() }.getOrNull()
             } else {
                 null
             }
@@ -80,6 +82,7 @@ internal fun resolveCurrentMediaOutputDevice(
             val relevant = allOutputs.filter { it.type in RELEVANT_OUTPUT_DEVICE_TYPES }
             val effectiveId = resolveEffectiveDeviceId(relevant, preferredDeviceId)
             relevant.firstOrNull { it.id == effectiveId }
+                ?: allOutputs.filter { it.type == AudioDeviceInfo.TYPE_BUS }.singleOrNull()
         }
     }.getOrNull()
 }
@@ -89,7 +92,17 @@ internal fun resolveCurrentMediaOutputDeviceName(
     audioManager: AudioManager?,
     preferredDeviceId: Int?
 ): String? {
-    val activeDevice = resolveCurrentMediaOutputDevice(audioManager, preferredDeviceId) ?: return null
-    return activeDevice.productName?.toString()?.takeIf { it.isNotBlank() && it != "?" }
-        ?: fallbackOutputDeviceTypeName(activeDevice.type)
+    if (audioManager == null) return null
+    val route = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        runCatching {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            audioManager.getAudioDevicesForAttributes(attrs).firstOrNull()
+        }.getOrNull()
+    } else null
+    if (route != null) return formatOutputDeviceLabel(route)
+    val candidate = resolveCurrentMediaOutputDevice(audioManager, preferredDeviceId) ?: return null
+    return formatOutputDeviceLabel(candidate) + "（候选）"
 }

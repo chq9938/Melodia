@@ -94,7 +94,11 @@ class PlaybackRepositoryImpl(
                 url = upgradeAudioUrlToHttps(item.url.orEmpty()),
                 isFreeTrial = item.isTrialAudio(expectedDurationMs),
                 level = item.level?.takeIf { it.isNotBlank() },
-                loudness = loudness
+                loudness = loudness,
+                reportedBitrateBps = item.br.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()
+                    ?: item.size.takeIf { it > 0 && item.time > 0 }?.let { size ->
+                        (size.toDouble() * 8000.0 / item.time).takeIf { it in 1.0..Int.MAX_VALUE.toDouble() }?.toInt()
+                    }
             )
         }
     )

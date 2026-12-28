@@ -86,10 +86,10 @@ class PlaybackQualityDetailFormatterTest {
         assertEquals("—", items.getValue("接口声明档位").value)
         assertEquals("MP3", items.getValue("编码").value)
         assertEquals("—", items.getValue("采样率").value)
-        assertEquals("—", items.getValue("位深").value)
+        assertEquals("不适用（有损编码）", items.getValue("位深").value)
         assertEquals("192 kbps", items.getValue("码率").value)
         assertEquals("—", items.getValue("声道").value)
-        assertEquals("—", items.getValue("输出设备").value)
+        assertEquals("系统输出（设备未识别）", items.getValue("输出设备").value)
     }
 
     @Test

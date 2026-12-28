@@ -28,7 +28,8 @@ data class PlaybackQuality(
     val mediaId: String,
     val declaredLevel: String? = null,
     val stream: StreamAudioInfo? = null,
-    val output: OutputAudioInfo? = null
+    val output: OutputAudioInfo? = null,
+    val reportedBitrateBps: Int? = null
 )
 
 private val PRESERVABLE_LOSSLESS_LEVELS = setOf("jymaster", "sky", "jyeffect")

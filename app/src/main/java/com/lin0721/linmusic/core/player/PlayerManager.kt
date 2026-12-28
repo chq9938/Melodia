@@ -110,11 +110,14 @@ private const val GAIN_SYNC_EPSILON_DB = 0.05
 private const val PERIODIC_STATE_SAVE_INTERVAL_MS = 3000L
 
 // 预取到的下一首播放链接，按 songId 校验有效性
+private data class DeclaredQuality(val first: String, val second: String?, val bitrateBps: Int?)
+
 private data class PrefetchedUrl(
     val songId: Long,
     val url: String,
     val level: String? = null,
-    val source: PlaybackSourceInfo? = null
+    val source: PlaybackSourceInfo? = null,
+    val reportedBitrateBps: Int? = null
 )
 
 // 播放遇系统不支持格式时弹窗引导下载 ffmpeg 组件的上下文
@@ -203,8 +206,8 @@ class PlayerManager(
     private var previousPlaybackSource: PlaybackSourceInfo? = null
 
     // 接口下发的声明档位，按 mediaId 绑定（本地、离线缓存与换源为 null）
-    private var declaredQualityLevel: Pair<String, String?>? = null
-    private var previousDeclaredQualityLevel: Pair<String, String?>? = null
+    private var declaredQualityLevel: DeclaredQuality? = null
+    private var previousDeclaredQualityLevel: DeclaredQuality? = null
 
     // 当前有效播放倍速（仅播客模式应用记忆倍速，普通音乐固定 1.0x）
     private val _playbackSpeed = MutableStateFlow(PodcastSpeedPolicy.DEFAULT_SPEED)
@@ -1467,6 +1470,7 @@ class PlayerManager(
         prefetchedUrl: String? = null,
         prefetchedLevel: String? = null,
         prefetchedSource: PlaybackSourceInfo? = null,
+        prefetchedBitrateBps: Int? = null,
         playWhenReady: Boolean = true,
         autoTransition: Boolean = false,
         fadeInMs: Long = 0L,
@@ -1621,7 +1625,7 @@ class PlayerManager(
                 }
                 if (prefetchedUrl != null && maxQualityCap == null) {
                     val mediaItem = item.toMediaItem(prefetchedUrl, playbackQueue.playContext.value)
-                    setDeclaredQualityLevel(mediaItem.mediaId, prefetchedLevel)
+                    setDeclaredQualityLevel(mediaItem.mediaId, prefetchedLevel, prefetchedBitrateBps)
                     _playbackSource.value = prefetchedSource
                     pendingSkipFromIndex = null
                     playOnActiveOutput(
@@ -1769,7 +1773,7 @@ class PlayerManager(
             // 命中预取缓存时跳过网络请求，最大限度缩短切歌间隙
             if (prefetchedUrl != null && maxQualityCap == null) {
                 val mediaItem = item.toMediaItem(prefetchedUrl, playbackQueue.playContext.value)
-                setDeclaredQualityLevel(mediaItem.mediaId, prefetchedLevel)
+                setDeclaredQualityLevel(mediaItem.mediaId, prefetchedLevel, prefetchedBitrateBps)
                 _playbackSource.value = prefetchedSource
                 pendingSkipFromIndex = null
                 playOnActiveOutput(
@@ -1808,7 +1812,7 @@ class PlayerManager(
                         skipToNextOnError(index)
                         return@onSuccess
                     }
-                    setDeclaredQualityLevel(mediaItem.mediaId, info.level)
+                    setDeclaredQualityLevel(mediaItem.mediaId, info.level, info.reportedBitrateBps)
                     rememberNeteaseGain(item.songId, info)
                     _playbackSource.value = playbackSourceOf(item, info)
                     pendingSkipFromIndex = null
@@ -1947,8 +1951,8 @@ class PlayerManager(
         resolveCurrentMediaOutputDeviceName(audioManager, _preferredOutputDeviceId.value)
             ?.let { OutputAudioInfo(deviceName = it) }
 
-    private fun setDeclaredQualityLevel(mediaId: String, level: String?) {
-        declaredQualityLevel = mediaId to level
+    private fun setDeclaredQualityLevel(mediaId: String, level: String?, bitrateBps: Int? = null) {
+        declaredQualityLevel = DeclaredQuality(mediaId, level, bitrateBps)
         val existingStream = _playbackQuality.value?.takeIf { it.mediaId == mediaId }?.stream
         publishPlaybackQuality(mediaId, level, existingStream)
     }
@@ -1979,7 +1983,8 @@ class PlayerManager(
             mediaId = mediaId,
             declaredLevel = declaredLevel,
             stream = stream,
-            output = currentOutputAudioInfo()
+            output = currentOutputAudioInfo(),
+            reportedBitrateBps = declaredQualityLevel?.takeIf { it.first == mediaId }?.bitrateBps
         )
     }
 
@@ -2141,7 +2146,8 @@ class PlayerManager(
                     if (officialInfo.encrypted) return@launch
                     prefetchedNextUrl = PrefetchedUrl(
                         nextItem.songId, officialInfo.url, officialInfo.level,
-                        PlaybackSourceInfo(nextItem.songId.toString(), PlaybackSourceKind.OFFICIAL, nextItem.effectivePlatform)
+                        PlaybackSourceInfo(nextItem.songId.toString(), PlaybackSourceKind.OFFICIAL, nextItem.effectivePlatform),
+                        officialInfo.reportedBitrateBps
                     )
                     rememberTrackGain(nextItem.effectiveTrackId, officialInfo)
                     return@launch
@@ -2177,7 +2183,8 @@ class PlayerManager(
                             info.source ?: PlaybackSourceKind.OFFICIAL,
                             nextItem.effectivePlatform,
                             info.sourceName
-                        )
+                        ),
+                        info.reportedBitrateBps
                     )
                     rememberNeteaseGain(nextItem.songId, info)
                 }
@@ -2249,6 +2256,7 @@ class PlayerManager(
             prefetchedUrl = cached?.url,
             prefetchedLevel = cached?.level,
             prefetchedSource = cached?.source,
+            prefetchedBitrateBps = cached?.reportedBitrateBps,
             autoTransition = true
         )
     }
@@ -2958,7 +2966,7 @@ class PlayerManager(
             skipToNextOnError(index)
             return
         }
-        setDeclaredQualityLevel(mediaItem.mediaId, officialInfo.level)
+        setDeclaredQualityLevel(mediaItem.mediaId, officialInfo.level, officialInfo.reportedBitrateBps)
         rememberTrackGain(item.effectiveTrackId, officialInfo)
         pendingSkipFromIndex = null
         publishPlaybackSource(item, PlaybackSourceKind.OFFICIAL)

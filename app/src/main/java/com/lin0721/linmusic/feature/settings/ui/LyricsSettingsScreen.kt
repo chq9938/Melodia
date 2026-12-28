@@ -43,9 +43,6 @@ fun LyricsSettingsView(viewModel: SettingsViewModel) {
     val floatingStyle by viewModel.floatingLyricStyle.collectAsStateWithLifecycle()
     val floatingLocked by viewModel.floatingLyricLocked.collectAsStateWithLifecycle()
     val superLyricEnabled by viewModel.superLyricEnabled.collectAsStateWithLifecycle()
-    val lyricInfoEnabled by viewModel.lyricInfoEnabled.collectAsStateWithLifecycle()
-    val bluetoothLyricEnabled by viewModel.bluetoothLyricEnabled.collectAsStateWithLifecycle()
-    val lyriconEnabled by viewModel.lyriconEnabled.collectAsStateWithLifecycle()
     val fullScreenLyricTextSize by viewModel.fullScreenLyricTextSize.collectAsStateWithLifecycle()
     val fullScreenLyricAlignment by viewModel.fullScreenLyricAlignment.collectAsStateWithLifecycle()
     val fullScreenKaraokeAdvancedEffect by viewModel.fullScreenKaraokeAdvancedEffect.collectAsStateWithLifecycle()
@@ -210,27 +207,7 @@ fun LyricsSettingsView(viewModel: SettingsViewModel) {
                         checked = superLyricEnabled,
                         onCheckedChange = { viewModel.updateSuperLyricEnabled(it) }
                     )
-                    HorizontalDivider(color = MelodiaColors.Divider)
-                    SettingsSwitchRow(
-                        title = lyricsStrings.lyricInfoTitle,
-                        subtitle = lyricsStrings.lyricInfoSubtitle,
-                        checked = lyricInfoEnabled,
-                        onCheckedChange = { viewModel.updateLyricInfoEnabled(it) }
-                    )
-                    HorizontalDivider(color = MelodiaColors.Divider)
-                    SettingsSwitchRow(
-                        title = lyricsStrings.bluetoothLyricTitle,
-                        subtitle = lyricsStrings.bluetoothLyricSubtitle,
-                        checked = bluetoothLyricEnabled,
-                        onCheckedChange = { viewModel.updateBluetoothLyricEnabled(it) }
-                    )
-                    HorizontalDivider(color = MelodiaColors.Divider)
-                    SettingsSwitchRow(
-                        title = lyricsStrings.lyriconTitle,
-                        subtitle = lyricsStrings.lyriconSubtitle,
-                        checked = lyriconEnabled,
-                        onCheckedChange = { viewModel.updateLyriconEnabled(it) }
-                    )
+
                 }
             }
 

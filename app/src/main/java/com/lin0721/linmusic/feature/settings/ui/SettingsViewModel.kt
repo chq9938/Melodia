@@ -236,7 +236,7 @@ class SettingsViewModel(
 
     val sidePlayerPinned = settingsPreferences.sidePlayerPinned.asState(true)
 
-    val sidePlayerPosition = settingsPreferences.sidePlayerPosition.asState(SettingsPreferences.SIDE_PLAYER_POSITION_RIGHT)
+    val sidePlayerPosition = settingsPreferences.sidePlayerPosition.asState(settingsPreferences.defaultSidePlayerPosition)
 
     val tabletImmersiveMode = settingsPreferences.tabletImmersiveMode.asState(false)
 
@@ -258,7 +258,7 @@ class SettingsViewModel(
 
     val floatingLyricLocked = settingsPreferences.floatingLyricLocked.asState(false)
 
-    val fullScreenLyricTextSize = settingsPreferences.fullScreenLyricTextSize.asState(22)
+    val fullScreenLyricTextSize = settingsPreferences.fullScreenLyricTextSize.asState(settingsPreferences.defaultFullScreenLyricTextSize)
 
     val fullScreenLyricAlignment = settingsPreferences.fullScreenLyricAlignment.asState("left")
 
@@ -273,9 +273,9 @@ class SettingsViewModel(
 
     val fullScreenLyricKeepScreenOn = settingsPreferences.fullScreenLyricKeepScreenOn.asState(false)
 
-    val superLyricEnabled = settingsPreferences.superLyricEnabled.asState(false)
+    val superLyricEnabled = settingsPreferences.superLyricEnabled.asState(settingsPreferences.defaultSuperLyricEnabled)
 
-    val lyricInfoEnabled = settingsPreferences.lyricInfoEnabled.asState(true)
+    val lyricInfoEnabled = settingsPreferences.lyricInfoEnabled.asState(false)
 
     val bluetoothLyricEnabled = settingsPreferences.bluetoothLyricEnabled.asState(false)
 

@@ -278,7 +278,7 @@ fun MelodiaApp() {
         .collectAsStateWithLifecycle(initialValue = SettingsPreferences.PLAYER_PAGE_MODE_AUTO)
     val sidePlayerPinned by settingsPreferences.sidePlayerPinned.collectAsStateWithLifecycle(initialValue = true)
     val sidePlayerPosition by settingsPreferences.sidePlayerPosition
-        .collectAsStateWithLifecycle(initialValue = SettingsPreferences.SIDE_PLAYER_POSITION_RIGHT)
+        .collectAsStateWithLifecycle(initialValue = settingsPreferences.defaultSidePlayerPosition)
     val isPanelAtStart = sidePlayerPosition == SettingsPreferences.SIDE_PLAYER_POSITION_LEFT
     val tabletImmersiveMode by settingsPreferences.tabletImmersiveMode.collectAsStateWithLifecycle(initialValue = false)
     val tabletExtendStatusBar by settingsPreferences.tabletExtendStatusBar.collectAsStateWithLifecycle(initialValue = false)

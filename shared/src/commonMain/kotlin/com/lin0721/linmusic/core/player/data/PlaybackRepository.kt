@@ -28,7 +28,9 @@ data class SongPlaybackInfo(
     val ekey: String? = null,
     // 仅加密结果有值：文件总大小与去掉尾部附加数据后的音频长度
     val encryptedFileSize: Long? = null,
-    val audioLength: Long? = null
+    val audioLength: Long? = null,
+    // 接口声明/按文件大小估算的码率，只在播放器无法测得时显示
+    val reportedBitrateBps: Int? = null
 ) {
     override fun toString(): String =
         "SongPlaybackInfo(url=$url, isFreeTrial=$isFreeTrial, level=$level, trialFallback=$trialFallback, " +

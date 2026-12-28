@@ -64,6 +64,11 @@ class SettingsPreferences(
     private val clockMs: () -> Long = { System.currentTimeMillis() }
 ) : LanLinkPlaybackModeStore {
 
+    val defaultSidePlayerPosition = if (carUiDefaults) SIDE_PLAYER_POSITION_LEFT else SIDE_PLAYER_POSITION_RIGHT
+    val defaultFullScreenLyricTextSize = if (carUiDefaults) 35 else 22
+    val defaultFullScreenLyricLineSpacing = if (carUiDefaults) 8 else 24
+    val defaultFullScreenLyricSecondarySpacing = if (carUiDefaults) 3 else 6
+    val defaultSuperLyricEnabled = carUiDefaults
     val defaultUiScalePercent = if (carUiDefaults) 200 else UiScale.DEFAULT_PERCENT
     val defaultUiAnimationsEnabled = !carUiDefaults
     val defaultPlayerButtonLayout = if (carUiDefaults) PlayerButtonLayout.CAR_DEFAULT else PlayerButtonLayout.DEFAULT
@@ -823,7 +828,7 @@ class SettingsPreferences(
 
     // 平板侧边播放页停靠在哪一侧
     val sidePlayerPosition: Flow<String> = dataStore.data.map { prefs ->
-        prefs[KEY_SIDE_PLAYER_POSITION] ?: SIDE_PLAYER_POSITION_RIGHT
+        prefs[KEY_SIDE_PLAYER_POSITION] ?: defaultSidePlayerPosition
     }
 
     suspend fun saveSidePlayerPosition(position: String) {
@@ -1054,7 +1059,7 @@ class SettingsPreferences(
 
     // 全屏歌词字号设置 Flow
     val fullScreenLyricTextSize: Flow<Int> = dataStore.data.map { prefs ->
-        prefs[KEY_FULL_SCREEN_LYRIC_TEXT_SIZE] ?: 22
+        prefs[KEY_FULL_SCREEN_LYRIC_TEXT_SIZE] ?: defaultFullScreenLyricTextSize
     }
 
     suspend fun saveFullScreenLyricTextSize(size: Int) {
@@ -1292,7 +1297,7 @@ class SettingsPreferences(
 
     // 全屏歌词行与行间距 Flow
     val fullScreenLyricLineSpacing: Flow<Int> = dataStore.data.map { prefs ->
-        prefs[KEY_FULL_SCREEN_LYRIC_LINE_SPACING] ?: 24
+        prefs[KEY_FULL_SCREEN_LYRIC_LINE_SPACING] ?: defaultFullScreenLyricLineSpacing
     }
 
     suspend fun saveFullScreenLyricLineSpacing(spacing: Int) {
@@ -1303,7 +1308,7 @@ class SettingsPreferences(
 
     // 全屏歌词原文与翻译/罗马音间距 Flow
     val fullScreenLyricSecondarySpacing: Flow<Int> = dataStore.data.map { prefs ->
-        prefs[KEY_FULL_SCREEN_LYRIC_SECONDARY_SPACING] ?: 6
+        prefs[KEY_FULL_SCREEN_LYRIC_SECONDARY_SPACING] ?: defaultFullScreenLyricSecondarySpacing
     }
 
     suspend fun saveFullScreenLyricSecondarySpacing(spacing: Int) {
@@ -1368,7 +1373,7 @@ class SettingsPreferences(
 
     // SuperLyric 实时歌词 Flow
     val superLyricEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_SUPER_LYRIC_ENABLED] ?: false
+        prefs[KEY_SUPER_LYRIC_ENABLED] ?: defaultSuperLyricEnabled
     }
 
     suspend fun saveSuperLyricEnabled(enabled: Boolean) {
@@ -1379,7 +1384,7 @@ class SettingsPreferences(
 
     // LyricInfo 系统歌词注入 Flow
     val lyricInfoEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_LYRIC_INFO_ENABLED] ?: true
+        !carUiDefaults && (prefs[KEY_LYRIC_INFO_ENABLED] ?: true)
     }
 
     suspend fun saveLyricInfoEnabled(enabled: Boolean) {
@@ -1390,7 +1395,7 @@ class SettingsPreferences(
 
     // 车载蓝牙歌词 (AVRCP) Flow
     val bluetoothLyricEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_BLUETOOTH_LYRIC_ENABLED] ?: false
+        !carUiDefaults && (prefs[KEY_BLUETOOTH_LYRIC_ENABLED] ?: false)
     }
 
     suspend fun saveBluetoothLyricEnabled(enabled: Boolean) {
@@ -1401,7 +1406,7 @@ class SettingsPreferences(
 
     // Lyricon 词幕协议 Flow
     val lyriconEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_LYRICON_ENABLED] ?: false
+        !carUiDefaults && (prefs[KEY_LYRICON_ENABLED] ?: false)
     }
 
     suspend fun saveLyriconEnabled(enabled: Boolean) {
