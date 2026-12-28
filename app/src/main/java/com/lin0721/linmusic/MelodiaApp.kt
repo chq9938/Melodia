@@ -1173,14 +1173,27 @@ fun MelodiaApp() {
                 val edgeToEdgeCards = isPanelDocked && tabletEdgeToEdgeCards
                 val edgeToEdgeStatus = isPanelDocked && tabletExtendStatusBar
                 val fixedCarNavigation = windowSizeClass == MelodiaWindowSizeClass.Expanded
-                val showCarTabs = !navigation.canNavigateBack && !isLoginScreenVisible && !showSidebarWebLogin
+                val showCarRail = fixedCarNavigation && !isLoginScreenVisible && !showSidebarWebLogin
                 val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
                 val expectedFooterHeight = when {
                     !isPanelDocked && currentTrack != null && miniPlayerSuppressor.requestCount == 0 && !isLoginScreenVisible && !showSidebarWebLogin -> ExpandedBottomBarHeight + MelodiaSpacing.sm + safeBottomInside
-                    showCarTabs -> CarNavigationBarHeight + MelodiaSpacing.sm + safeBottomInside
                     else -> safeBottomInside
                 }
                 val fixedFooterHeight = maxOf(expectedFooterHeight, bottomOverlayHeight)
+                if (showCarRail) {
+                    CarNavigationRail(
+                        currentScreen = navigation.currentScreen,
+                        activeTab = navigation.activeTab,
+                        isLocalMode = browsePlatform == MusicPlatform.LOCAL,
+                        onNavigate = { screen ->
+                            navigation.openTab(screen)
+                            if (screen == Screen.Library) libraryViewModel.loadLibraryData()
+                        },
+                        onSettings = { navigation.navigateTo(Screen.Settings) },
+                        modifier = Modifier.fillMaxHeight().padding(top = carStatusBarTop, bottom = carNavigationBarBottom)
+                    )
+                    Spacer(Modifier.width(MelodiaSpacing.xs))
+                }
                 CompositionLocalProvider(
                     LocalBottomOverlayInset provides bottomOverlayHeight,
                     LocalMiniPlayerSuppressor provides miniPlayerSuppressor,
@@ -1216,7 +1229,8 @@ fun MelodiaApp() {
                     ) {
                         // 页面密度按内容区宽度判定；底栏与面板属于外壳，仍按整屏宽度，不在此覆盖范围内
                         ProvideMelodiaContentSizeClass(
-                            reservedWidth = if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp
+                            reservedWidth = (if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp) +
+                                (if (showCarRail) CarNavigationRailWidth + MelodiaSpacing.xs else 0.dp)
                         ) {
                             CompositionLocalProvider(
                                 LocalMelodiaStatusBarConsumed provides isPanelDocked,
@@ -1321,7 +1335,7 @@ fun MelodiaApp() {
                             onOpenSidebar = { sidebar.open() },
                             activeTab = navigation.activeTab,
                             onOverlayHeightChanged = { bottomOverlayHeight = it },
-                            showNavigationTabs = showCarTabs,
+                            showNavigationTabs = !fixedCarNavigation,
                             carNavigationInset = if (fixedCarNavigation) safeBottomInside else null
                         )
 

@@ -337,7 +337,7 @@ private fun MainSettingsMenu(
 
         // 多级设置菜单入口组
         item {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = settingsStrings.generalSettingsGroup,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -350,6 +350,7 @@ private fun MainSettingsMenu(
                     SettingsSubMenu.CAR_ADVANCED, SettingsSubMenu.ABOUT).forEach { item ->
                     SettingsMainMenuRow(
                         icon = item.icon,
+                        iconColor = item.carIconColor(),
                         title = item.text(settingsStrings).title,
                         subtitle = when (item) {
                             SettingsSubMenu.QUALITY_SOURCES -> carLabel(settingsStrings, "播放音质、音效、均衡器", "Quality, effects, equalizer")
@@ -464,11 +465,11 @@ private fun SubMenuContent(
 private fun CarCategoryMenu(entries: List<SettingsSubMenu>, onNavigate: (SettingsSubMenu) -> Unit) {
     val strings = S.settings
     LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(MelodiaSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         contentPadding = PaddingValues(top = 8.dp, bottom = LocalBottomOverlayInset.current + 16.dp)
     ) {
         items(entries) { entry ->
-            SettingsMainMenuRow(icon = entry.icon,
+            SettingsMainMenuRow(icon = entry.icon, iconColor = entry.carIconColor(),
                 title = entry.text(strings).title,
                 subtitle = if (entry == SettingsSubMenu.SYSTEM) carLabel(strings, "插件管理与扩展", "Plugin management") else entry.text(strings).sectionTitles.take(2).joinToString(strings.listSeparator),
                 onClick = { onNavigate(entry) })
@@ -495,9 +496,21 @@ fun SettingsGroupCard(
     }
 }
 
+private fun SettingsSubMenu.carIconColor(): Color = when (this) {
+    SettingsSubMenu.ACCOUNT -> Color(0xFFB8C2D1)
+    SettingsSubMenu.PLAYBACK -> Color(0xFF58C879)
+    SettingsSubMenu.QUALITY_SOURCES, SettingsSubMenu.CAR_COMPONENTS -> Color(0xFFF04E65)
+    SettingsSubMenu.APPEARANCE -> Color(0xFFFFB64D)
+    SettingsSubMenu.LYRICS, SettingsSubMenu.AI_GUIDE -> Color(0xFFAD8AF5)
+    SettingsSubMenu.CAR_DATA, SettingsSubMenu.NETWORK, SettingsSubMenu.DOWNLOAD_STORAGE,
+    SettingsSubMenu.LOCAL_SCAN, SettingsSubMenu.CAR_NETWORK_ADVANCED, SettingsSubMenu.CAR_AUDIO_SOURCES -> Color(0xFF48BCE6)
+    else -> Color(0xFFA1A1AA)
+}
+
 @Composable
 private fun SettingsMainMenuRow(
     icon: ImageVector,
+    iconColor: Color,
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -505,17 +518,18 @@ private fun SettingsMainMenuRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.54f), RoundedCornerShape(10.dp))
             .pressable(MelodiaPress.Row, onClick = onClick)
-            .padding(vertical = 14.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = iconColor,
             modifier = Modifier.size(22.dp)
         )
-        Spacer(modifier = Modifier.width(MelodiaSpacing.md))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f).padding(end = MelodiaSpacing.sm)) {
             Text(
                 text = title,

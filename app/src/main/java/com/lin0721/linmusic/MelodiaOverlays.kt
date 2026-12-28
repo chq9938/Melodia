@@ -264,9 +264,9 @@ fun MelodiaBottomOverlay(
                     ) {
                         if (isPanelAtStart) {
                             miniPlayer()
-                            navigationTabs()
+                            if (showTabs) navigationTabs() else Spacer(Modifier.weight(1f))
                         } else {
-                            navigationTabs()
+                            if (showTabs) navigationTabs() else Spacer(Modifier.weight(1f))
                             miniPlayer()
                         }
                     }
