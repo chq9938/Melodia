@@ -7,7 +7,17 @@ import com.lin0721.linmusic.feature.home.domain.ToplistInfo
 import kotlinx.coroutines.flow.Flow
 
 // 首页数据仓储（home 业务域）
+data class CachedHomeFeed(
+    val page: HomeBlockPage,
+    val playlists: List<PersonalizedPlaylist>,
+    val dailySongs: List<DailySong>,
+    val toplists: List<ToplistInfo>
+)
+
 interface HomeRepository {
+    // Local-only account-scoped snapshot; default keeps alternate implementations compatible.
+    suspend fun getCachedHomeFeed(): CachedHomeFeed? = null
+
 
     // 获取首页区块页，cursor 为空取第一页
     fun getHomeBlockPage(refresh: Boolean = false, cursor: String = ""): Flow<Result<HomeBlockPage>>

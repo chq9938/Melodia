@@ -162,7 +162,8 @@ class MelodiaApplication : Application() {
 
         // 异步预加载已保存启用的 LX 音源插件
         val lxPluginManager: LxPluginManager by inject()
-        CoroutineScope(Dispatchers.IO).launch {
+        appScope.launch {
+            delay(1200)
             lxPluginManager.warmUp()
         }
 
@@ -192,7 +193,7 @@ class MelodiaApplication : Application() {
         // 延迟几秒后台检查更新，避开启动关键路径；进程生命周期内只检查这一次
         CoroutineScope(Dispatchers.IO).launch {
             launch { updateChecker.messages.collect(ToastManager::showToast) }
-            delay(3000)
+            delay(8000)
             updateChecker.checkForUpdate(manual = false)
         }
         // 启动局域网联动客户端、Wi-Fi 监听、双向遥控协调器与系统输出路由协调器（开关关闭时保持静默）

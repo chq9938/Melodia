@@ -13,6 +13,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -73,6 +76,8 @@ import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
+import coil3.request.crossfade
+import com.lin0721.linmusic.LocalCarNavigationLayout
 import com.lin0721.linmusic.core.download.DownloadPreferences
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.download.DownloadRecord
@@ -419,6 +424,7 @@ private fun SongRowCover(
 ) {
     val context = LocalContext.current
     val normalizedUrl = remember(coverUrl) { normalizeRowCoverUrl(coverUrl) }
+    val carLayout = LocalCarNavigationLayout.current
     var isLoaded by remember(normalizedUrl) { mutableStateOf(false) }
 
     Box(modifier = modifier) {
@@ -426,10 +432,11 @@ private fun SongRowCover(
             CoverPlaceholder()
         }
         if (normalizedUrl != null) {
-            val imageRequest = remember(normalizedUrl, context) {
+            val imageRequest = remember(normalizedUrl, context, carLayout) {
                 ImageRequest.Builder(context)
                     .data(normalizedUrl)
                     .size(144, 144)
+                    .apply { if (carLayout) crossfade(false) }
                     .build()
             }
             AsyncImage(
@@ -477,19 +484,18 @@ fun PlayingEqualizerBars(color: Color, animate: Boolean) {
         }
     }
 
-    Row(
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier.height(16.dp)
-    ) {
-        listOf(bar1.value, bar2.value, bar3.value).forEach { barHeight ->
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(barHeight.dp)
-                    .background(color, RoundedCornerShape(1.dp))
-            )
+    // Read animated heights in draw only: no per-frame composition or row remeasurement.
+    Canvas(Modifier.size(width = 13.dp, height = 16.dp)) {
+        val width = 3.dp.toPx()
+        val step = 5.dp.toPx()
+        val radius = CornerRadius(1.dp.toPx())
+        fun bar(index: Int, height: Float) {
+            val h = height.dp.toPx()
+            drawRoundRect(color, Offset(step * index, size.height - h), Size(width, h), radius)
         }
+        bar(0, bar1.value)
+        bar(1, bar2.value)
+        bar(2, bar3.value)
     }
 }
 

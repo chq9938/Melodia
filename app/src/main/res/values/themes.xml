@@ -6,6 +6,17 @@
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 
+    <!-- Dedicated launch window: no light-theme or OEM accent-colored bars before Activity draws. -->
+    <style name="Theme.Melodia.CarLaunchBase" parent="Theme.Melodia">
+        <item name="android:windowBackground">@drawable/car_startup_background</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">#FFFF1738</item>
+    </style>
+    <style name="Theme.Melodia.CarLaunch" parent="Theme.Melodia.CarLaunchBase"/>
+
     <!-- 仅供 com.canhub.cropper.CropImageActivity 使用：该 Activity 继承 AppCompatActivity，
          要求宿主主题在 AppCompat 体系内，跟 Theme.Melodia 无关，不要挪作他用。
          不能带 NoActionBar：裁剪确认是 ActionBar 上的菜单项，没有 ActionBar 就没有确认入口，

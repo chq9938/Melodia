@@ -418,7 +418,7 @@ fun PlaylistContent(
                     selectionUi        = selectionUi,
                     externalPlatforms  = externalPlatforms,
                     showIndex          = showTrackIndex,
-                    animateItems       = animateSortTransition && searchQuery.isEmpty() && pendingLocateTrackId == null,
+                    animateItems       = animateSortTransition && searchQuery.isEmpty() && pendingLocateTrackId == null && !com.lin0721.linmusic.LocalCarNavigationLayout.current,
                     onSwipeToQueue     = onAddToPlayNext
                 )
 

@@ -27,6 +27,10 @@ import com.lin0721.linmusic.feature.home.domain.ToplistInfo
 import com.lin0721.linmusic.feature.home.domain.pickHotlist
 import com.lin0721.linmusic.feature.home.domain.pickRadarPlaylist
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import com.lin0721.linmusic.core.network.AppError
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.collectLatest
@@ -578,18 +582,54 @@ class HomeViewModel(
         _uiState.value = HomeUiState.Loading
 
         loadHomeJob = viewModelScope.launch {
-            val result = fetchHomeFeedData(refresh)
-            _uiState.value = result.fold(
-                onSuccess = { HomeUiState.Success(it) },
-                onFailure = { HomeUiState.Error(it.toUserMessage(resourceProvider)) }
-            )
-            result.onSuccess { _homeFeedLoaded.tryEmit(it) }
+            // Start network refresh in parallel with the account-scoped disk snapshot.
+            // Never reuse cached pagination cursors from a previous network session.
+            coroutineScope {
+                val platform = resolveEffectiveBrowsePlatform()
+                val account = if (platform == MusicPlatform.NETEASE)
+                    userPreferences.activeAccountOf(platform).first()?.accountId?.canonical else null
+                val fresh = async { fetchHomeFeedData(refresh) }
+                var cachedShown = false
+                if (!refresh && platform == MusicPlatform.NETEASE && account != null) {
+                    val cached = runCatchingCancellable { homeRepository.getCachedHomeFeed() }.getOrNull()
+                    if (cached != null &&
+                        resolveEffectiveBrowsePlatform() == platform &&
+                        userPreferences.activeAccountOf(platform).first()?.accountId?.canonical == account) {
+                        val recent = recentStore?.observe(RecentStoreKey(platform, account))?.value?.data
+                        currentCoroutineContext().ensureActive()
+                        _uiState.value = HomeUiState.Success(HomeFeedData(
+                            shelves = cached.page.shelves,
+                            recommendPlaylists = cached.playlists,
+                            recentPlaylists = recent?.playlists.orEmpty(),
+                            recentAlbums = recent?.albums.orEmpty(),
+                            dailySongs = cached.dailySongs,
+                            toplistItems = cached.toplists,
+                            browsePlatform = platform,
+                            hasMore = false
+                        ))
+                        cachedShown = true
+                    }
+                }
+                val result = fresh.await()
+                currentCoroutineContext().ensureActive()
+                result.fold(
+                    onSuccess = {
+                        _uiState.value = HomeUiState.Success(it)
+                        _homeFeedLoaded.tryEmit(it)
+                    },
+                    onFailure = {
+                        if (!cachedShown || it is AppError.Unauthorized) {
+                            _uiState.value = HomeUiState.Error(it.toUserMessage(resourceProvider))
+                        }
+                    }
+                )
+            }
         }
     }
 
     // 下拉刷新：保留当前已渲染内容不被清空，成功后整体替换，失败仅提示、不打断原有展示
     fun refreshHomeData() {
-        if (_isRefreshing.value) return
+        if (_isRefreshing.value || loadHomeJob?.isActive == true) return
         _isRefreshing.value = true
 
         viewModelScope.launch {
@@ -737,6 +777,8 @@ class HomeViewModel(
                 }
             }
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Result.failure(e)
     }

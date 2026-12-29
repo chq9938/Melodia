@@ -60,17 +60,19 @@ private class FrameSample {
     private var count = 0
     private var slow = 0
     private var duration = 0L
+    private var layoutDraw = 0L
     private var max = 0L
     private var missing = 0
     private var sampleStart = SystemClock.elapsedRealtimeNanos()
 
     @Synchronized
-    fun record(total: Long, budget: Long, missingReports: Int) {
+    fun record(total: Long, budget: Long, layoutDrawNs: Long, missingReports: Int) {
         missing += missingReports.coerceAtLeast(0)
         if (total <= 0L) return
         count++
         if (total > budget) slow++
         duration += total
+        layoutDraw += layoutDrawNs.coerceAtLeast(0L)
         if (total > max) max = total
     }
 
@@ -84,7 +86,8 @@ private class FrameSample {
             val percent = (slow * 100f / count).roundToInt()
             val meanMs = (duration.toDouble() / count / 1_000_000).roundToInt()
             val maxMs = (max / 1_000_000.0).roundToInt()
-            "${hz}Hz  |  ${fps} FPS  |  慢帧 ${percent}%  |  均值 ${meanMs}ms / 峰值 ${maxMs}ms" +
+            val uiMs = (layoutDraw.toDouble() / count / 1_000_000).roundToInt()
+            "${hz}Hz  |  ${fps} FPS  |  慢帧 ${percent}%  |  均值 ${meanMs}ms / 峰值 ${maxMs}ms | 布局绘制 ${uiMs}ms" +
                 if (missing > 0) "  | 漏报 $missing" else ""
         } else "${hz}Hz  |  空闲 / 等待滚动"
         count = 0
@@ -113,7 +116,12 @@ internal fun CarFrameBadge(window: Window, modifier: Modifier = Modifier) {
             val fallbackBudget = (1_000_000_000.0 / refresh.get().coerceAtLeast(1f)).toLong()
             val deadline = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                 metrics.getMetric(FrameMetrics.DEADLINE) else fallbackBudget
-            samples.record(total, deadline.takeIf { it > 0L } ?: fallbackBudget, droppedReports)
+            // First draws are startup/layout events, not steady-state scroll measurements.
+            if (metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) != 1L) {
+                val layoutDraw = metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION).coerceAtLeast(0L) +
+                    metrics.getMetric(FrameMetrics.DRAW_DURATION).coerceAtLeast(0L)
+                samples.record(total, deadline.takeIf { it > 0L } ?: fallbackBudget, layoutDraw, droppedReports)
+            }
         }
         var registered = false
         val observer = LifecycleEventObserver { _, _ ->

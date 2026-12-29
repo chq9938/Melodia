@@ -26,8 +26,9 @@ import android.service.quicksettings.TileService
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalUriHandler
-import com.lin0721.linmusic.core.preferences.ThemeMode
 import com.lin0721.linmusic.core.preferences.ThemeSettings
+import com.lin0721.linmusic.core.ui.skin.ActiveSkin
+import com.lin0721.linmusic.core.preferences.ThemeMode
 import com.lin0721.linmusic.core.ui.skin.SkinImageCodec
 import com.lin0721.linmusic.core.i18n.AppI18n
 import com.lin0721.linmusic.core.i18n.AppLanguage
@@ -36,7 +37,6 @@ import com.lin0721.linmusic.core.ui.font.FontRepository
 import com.lin0721.linmusic.core.ui.font.FontRole
 import java.util.Locale
 import com.lin0721.linmusic.core.ui.skin.SkinRepository
-import com.lin0721.linmusic.core.ui.skin.ActiveSkin
 import com.lin0721.linmusic.core.ui.skin.withBackdrop
 import com.lin0721.linmusic.core.ui.theme.LocalSkinBackdrop
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaPalette
@@ -58,7 +58,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import com.lin0721.linmusic.feature.player.ui.LocalLyricsHighFrameRate
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -97,6 +100,7 @@ import com.lin0721.linmusic.core.ui.theme.LocalUiMotion
 import com.lin0721.linmusic.core.ui.theme.MelodiaTheme
 import com.lin0721.linmusic.core.ui.theme.UiMotion
 import com.lin0721.linmusic.core.ui.theme.scaledBy
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -173,6 +177,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             window.colorMode = ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT
         }
+        window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
         applySystemBarStyle(isDark = true)
         requestNotificationPermissionIfNeeded()
         handleLaunchIntent(intent)
@@ -200,25 +205,34 @@ class MainActivity : ComponentActivity() {
             settingsPreferences.themeSettings.map { it.mode }.distinctUntilChanged().collect(::syncSystemNightMode)
         }
 
-        // 首帧即按已存主题渲染，避免先以深色绘制再跳变
-        val initialThemeSettings = runCatching {
-            runBlocking { settingsPreferences.themeSettings.first() }
-        }.getOrDefault(ThemeSettings())
+        // Never block Activity creation on reading/decoding a skin. Draw the lightweight
+        // brand immediately; the saved theme and onboarding state determine the first real frame.
         val initialSystemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val initialDark = initialThemeSettings.mode.isDark(initialSystemDark)
         skinRepository.updateSystemDark(initialSystemDark)
-        val initialSkin = runCatching { runBlocking { skinRepository.load(initialThemeSettings.skinId(initialDark), initialDark) } }.getOrNull()
 
         setContent {
             val currentStrings by AppI18n.stringsFlow.collectAsState()
-            val themeSettings by settingsPreferences.themeSettings.collectAsState(initial = initialThemeSettings)
+            val themeFlow = remember { settingsPreferences.themeSettings.catch { emit(ThemeSettings()) } }
+            val observedTheme by themeFlow.collectAsState(initial = null)
             val onboardingCompleted by remember {
                 userPreferences.onboardingCompleted.map<Boolean, Boolean?> { it }
             }.collectAsState(initial = null)
             val systemDark = isSystemInDarkTheme()
             LaunchedEffect(systemDark) { skinRepository.updateSystemDark(systemDark) }
-            val activeSkinFlow = remember { skinRepository.activeSkin.withBackdrop(skinImageCodec) }
-            val activeSkin by activeSkinFlow.collectAsState(initial = ActiveSkin(initialSkin, null))
+            val activeSkinFlow = remember {
+                skinRepository.activeSkin.withBackdrop(skinImageCodec).catch { emit(ActiveSkin(null, null)) }
+            }
+            val observedSkin by activeSkinFlow.collectAsState(initial = null)
+            val themeSettings = observedTheme
+            val activeSkin = observedSkin
+            if (themeSettings == null || activeSkin == null || onboardingCompleted == null) {
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black),
+                    contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.car_startup_brand), contentDescription = "Melodia",
+                        modifier = Modifier.size(180.dp))
+                }
+                return@setContent
+            }
             val uiAnimationsEnabled by settingsPreferences.uiAnimationsEnabled.collectAsState(initial = settingsPreferences.defaultUiAnimationsEnabled)
             val lyricsHighFrameRate by settingsPreferences.lyricsHighFrameRate.collectAsState(initial = true)
             val predictiveBackEnabled by settingsPreferences.predictiveBackEnabled.collectAsState(initial = false)
@@ -303,6 +317,7 @@ class MainActivity : ComponentActivity() {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
         }
     }
 

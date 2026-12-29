@@ -27,6 +27,16 @@ class HomeRepositoryImpl(
     private val json: Json = DefaultHomeJson
 ) : HomeRepository {
 
+    override suspend fun getCachedHomeFeed(): CachedHomeFeed? {
+        val page = offline.readCached<HomeBlockPage>("home_block_page") ?: return null
+        return CachedHomeFeed(
+            page = page,
+            playlists = offline.readCached<PersonalizedData>("personalized_playlists")?.playlists.orEmpty(),
+            dailySongs = filterDailySongs(offline.readCached<List<DailySong>>("daily_recommend_songs").orEmpty()),
+            toplists = offline.readCached<List<ToplistInfo>>("toplist_detail").orEmpty()
+        )
+    }
+
     override fun getHomeBlockPage(refresh: Boolean, cursor: String): Flow<Result<HomeBlockPage>> {
         val remote = {
             apiFlow(

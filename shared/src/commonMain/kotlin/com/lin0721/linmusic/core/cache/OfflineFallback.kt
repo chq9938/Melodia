@@ -12,6 +12,13 @@ class OfflineFallback(
     private val cache: MetadataCache,
     private val onlineState: OnlineStateProvider
 ) {
+    // Explicit local-only read, using the same account namespace as the offline cache.
+    suspend fun <T> readCached(key: String, serializer: KSerializer<T>): T? =
+        cache.read(key, serializer)
+
+    suspend inline fun <reified T> readCached(key: String): T? =
+        readCached(key, serializer())
+
     fun <T> cached(
         key: String,
         serializer: KSerializer<T>,
