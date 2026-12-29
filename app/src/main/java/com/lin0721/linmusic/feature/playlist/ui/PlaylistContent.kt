@@ -146,6 +146,7 @@ fun PlaylistContent(
     resolveSongLink: ((Track) -> String?)? = null
 ) {
     val motion = LocalUiMotion.current
+    val isCarLayout = com.lin0721.linmusic.LocalCarNavigationLayout.current
     val density = LocalDensity.current
 
     val isDailyRecommend = playlist.id == -1L || playlist.id == -2L
@@ -418,7 +419,7 @@ fun PlaylistContent(
                     selectionUi        = selectionUi,
                     externalPlatforms  = externalPlatforms,
                     showIndex          = showTrackIndex,
-                    animateItems       = animateSortTransition && searchQuery.isEmpty() && pendingLocateTrackId == null && !com.lin0721.linmusic.LocalCarNavigationLayout.current,
+                    animateItems       = animateSortTransition && searchQuery.isEmpty() && pendingLocateTrackId == null && !isCarLayout,
                     onSwipeToQueue     = onAddToPlayNext
                 )
 
