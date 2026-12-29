@@ -1,7 +1,6 @@
 package com.lin0721.linmusic.feature.home.ui
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
@@ -35,6 +34,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -74,6 +75,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.ui.interaction.pressable
@@ -235,7 +237,8 @@ internal fun ForYouSection(
     cardWidth: Dp,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    allowArtworkMotion: Boolean = true
 ) {
     val motionEnabled = LocalUiMotion.current.enabled
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -260,7 +263,7 @@ internal fun ForYouSection(
                 ForYouCard(
                     entry = entry,
                     cardWidth = cardWidth,
-                    canAnimate = isStarted && (if (compact) entry.artwork is ForYouArtwork.Radar else motionEnabled),
+                    canAnimate = allowArtworkMotion && isStarted && (if (compact) entry.artwork is ForYouArtwork.Radar else motionEnabled),
                     compact = compact
                 )
             }
@@ -313,8 +316,8 @@ private fun ForYouCard(
         ) {
             when (val artwork = entry.artwork) {
                 is ForYouArtwork.Daily -> {
-                    AsyncImage(model = artwork.coverUrl, contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                    HomeFeedCover(url = artwork.coverUrl, description = null,
+                        decodeSize = homeCoverDecodeSize(cardWidth * 0.58f, 400),
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = cardWidth * 0.09f)
                             .size(cardWidth * 0.58f).clip(RoundedCornerShape(6.dp)))
                     Box(Modifier.align(Alignment.CenterEnd).padding(end = 5.dp)
@@ -401,7 +404,8 @@ private fun PrivateFmCardVisual(
             alpha = 0.92f,
             modifier = Modifier
                 .offset(x = sideInset, y = sideTop)
-                .size(sideSize)
+                .size(sideSize),
+            coverDisplaySize = sideSize
         )
         // 右侧小圆（第 3 首）
         ForYouCoverSlot(
@@ -412,7 +416,8 @@ private fun PrivateFmCardVisual(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = -sideInset, y = sideTop)
-                .size(sideSize)
+                .size(sideSize),
+            coverDisplaySize = sideSize
         )
         // 中间大圆（当前或下一首，压在两侧小圆前面）
         ForYouCoverSlot(
@@ -422,7 +427,8 @@ private fun PrivateFmCardVisual(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = centerTop)
-                .size(centerSize)
+                .size(centerSize),
+            coverDisplaySize = centerSize
         )
 
         if (isPlaying) {
@@ -529,7 +535,8 @@ private fun HotChartCardVisual(
             modifier = Modifier
                 .offset(x = scale * 22f, y = scale * 28f)
                 .size(coverSize)
-                .graphicsLayer { rotationZ = -7f }
+                .graphicsLayer { rotationZ = -7f },
+            coverDisplaySize = coverSize
         )
     }
 }
@@ -544,20 +551,18 @@ private fun RadarCardVisual(
     val coverSize = scale * 46f
     val centerY = scale * 60f
 
-    // 保留 State，不在组合阶段读取每帧角度；仅 Canvas 重绘。
-    val sweepAngle = if (shouldAnimate) {
-        val transition = rememberInfiniteTransition(label = "radar_sweep")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 5000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "radar_angle"
-        )
-    } else {
-        null
+    // Hold the last sweep angle while scrolling; resume smoothly instead of restarting.
+    // The animation value is observed only in the draw phase.
+    val sweepAngle = remember { mutableFloatStateOf(-55f) }
+    LaunchedEffect(shouldAnimate) {
+        if (!shouldAnimate) return@LaunchedEffect
+        var previous = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val elapsed = (now - previous).coerceAtLeast(0L)
+            previous = now
+            sweepAngle.floatValue = (sweepAngle.floatValue + elapsed / 5_000_000_000f * 360f) % 360f
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -576,7 +581,7 @@ private fun RadarCardVisual(
             onDrawBehind {
                 drawCircle(color = ringColor, radius = outerRadius, center = center, style = ringStroke)
                 drawCircle(color = ringColor, radius = innerRadius, center = center, style = ringStroke)
-                rotate(degrees = sweepAngle?.value ?: -55f, pivot = center) {
+                rotate(degrees = sweepAngle.floatValue, pivot = center) {
                     drawCircle(brush = sweepBrush, radius = outerRadius, center = center)
                 }
             }
@@ -589,7 +594,8 @@ private fun RadarCardVisual(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = centerY - coverSize * 0.5f)
-                .size(coverSize)
+                .size(coverSize),
+            coverDisplaySize = coverSize
         )
     }
 }
@@ -634,7 +640,8 @@ private fun RoamingCardVisual(
             shadowElevation = if (isPlaying) 6.dp else 0.dp,
             modifier = Modifier
                 .offset(x = scale * 43f, y = scale * 36f)
-                .size(centerSize)
+                .size(centerSize),
+            coverDisplaySize = centerSize
         )
 
         // 轨道小圆点 + 外围 3dp 半透明白色光环
@@ -663,10 +670,12 @@ private fun ForYouCoverSlot(
     shape: Shape,
     shadowElevation: Dp,
     modifier: Modifier = Modifier,
-    alpha: Float = 1f
+    alpha: Float = 1f,
+    coverDisplaySize: Dp
 ) {
     val context = LocalContext.current
     val trimmedUrl = coverUrl.trim()
+    val decodeSize = homeCoverDecodeSize(coverDisplaySize, 400)
     var attempt by remember(trimmedUrl) { mutableIntStateOf(0) }
     var isLoaded by remember(trimmedUrl) { mutableStateOf(false) }
     var isError by remember(trimmedUrl) { mutableStateOf(false) }
@@ -690,10 +699,11 @@ private fun ForYouCoverSlot(
         if (trimmedUrl.isNotEmpty()) {
             // Coil 对相同的 ImageRequest 不会重新加载，按 attempt 重建节点以触发重试
             key(trimmedUrl, attempt) {
-                val request = remember(trimmedUrl) {
+                val request = remember(context, trimmedUrl, decodeSize) {
                     ImageRequest.Builder(context)
-                        .data(trimmedUrl.withCoverParam("300y300"))
-                        .size(300)
+                        .data(trimmedUrl.withCoverParam("${decodeSize}y${decodeSize}"))
+                        .size(decodeSize)
+                        .crossfade(false)
                         .build()
                 }
                 AsyncImage(

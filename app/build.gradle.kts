@@ -28,6 +28,9 @@ val hasReleaseSigning = releaseStoreFile != null &&
         releaseKeyPassword != null &&
         rootProject.file(releaseStoreFile).exists()
 
+// Use a non-debuggable build for car performance without introducing new R8/JNI risks.
+val carPerformanceBuild = providers.gradleProperty("carPerformanceBuild").orNull == "true"
+
 android {
     namespace = "com.lin0721.linmusic"
     compileSdk {
@@ -76,8 +79,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = !carPerformanceBuild
+            isShrinkResources = !carPerformanceBuild
             // 仅 release 过滤架构，保留 debug 的模拟器架构兼容
             ndk {
                 abiFilters += listOf("arm64-v8a")

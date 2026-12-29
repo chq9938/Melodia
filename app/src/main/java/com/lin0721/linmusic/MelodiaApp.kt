@@ -85,6 +85,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lin0721.linmusic.core.ui.components.navigationEdgeFrost
+import com.lin0721.linmusic.core.ui.components.LocalCarHomeScroll
 import com.lin0721.linmusic.core.ui.components.CoverPreviewOverlay
 import com.lin0721.linmusic.core.ui.components.CoverPreviewState
 import com.lin0721.linmusic.core.platform.PlatformCapabilities
@@ -1194,6 +1195,7 @@ fun MelodiaApp() {
                 // The extension preference only decides whether to draw underneath the OEM system bar.
                 val carHomeOverlay = carPageLayout && navigation.currentScreen == Screen.Home && browsePlatform != MusicPlatform.LOCAL
                 val extendCarHome = carHomeOverlay && tabletEdgeToEdgeCards
+                val homeScrolling = remember { mutableStateOf(false) }
                 val homeBottomLayoutInset = if (extendCarHome || isPanelDocked) 0.dp else carNavigationBarBottom
                 val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
                 val expectedFooterHeight = when {
@@ -1242,6 +1244,7 @@ fun MelodiaApp() {
                                 LocalMelodiaStatusBarConsumed provides (isPanelDocked || carPageLayout),
                                 LocalCarTopNavigationVisible provides showCarTopNavigation,
                                 LocalCarNavigationLayout provides carPageLayout,
+                                LocalCarHomeScroll provides homeScrolling,
                                 LocalCarTopSearchVisible provides (showCarTopNavigation && bottomBarLayout.any { it.visible && it.item == BottomBarItem.SEARCH }),
                                 LocalCarLibraryAction provides (if (carPageLayout) ({
                                     val target = if (browsePlatform == MusicPlatform.LOCAL) Screen.LocalPlaylists else Screen.Library
@@ -1285,7 +1288,7 @@ fun MelodiaApp() {
                                         Modifier.weight(1f).fillMaxWidth().then(
                                             if (extendCarHome && carNavigationBarBottom > 0.dp) {
                                                 if (isPanelDocked) Modifier.navigationEdgeFrost(
-                                                    carNavigationBarBottom + 24.dp, MelodiaColors.NavigationBar
+                                                    carNavigationBarBottom + 24.dp, MelodiaColors.NavigationBar, scrolling = homeScrolling
                                                 ) else Modifier.navigationEdgeFrost(
                                                     carNavigationBarBottom + 32.dp, MelodiaColors.NavigationBar,
                                                     allowBlur = false, maxTintAlpha = 0.26f

@@ -2,6 +2,9 @@ package com.lin0721.linmusic.core.ui.components
 
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +24,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
+// Shared only by the home feed and its edge renderer; changes are read in draw, not app composition.
+internal val LocalCarHomeScroll = staticCompositionLocalOf<MutableState<Boolean>?> { null }
+
 /**
  * Gradually crossfade page content into a frosted bottom edge. Place this on the content layer,
  * not the floating navigation or the player's container, so controls and touch targets stay sharp.
@@ -31,7 +37,8 @@ internal fun Modifier.navigationEdgeFrost(
     height: Dp,
     tint: Color,
     allowBlur: Boolean = true,
-    maxTintAlpha: Float? = null
+    maxTintAlpha: Float? = null,
+    scrolling: State<Boolean>? = null
 ): Modifier {
     val source = rememberGraphicsLayer()
     val blur = rememberGraphicsLayer()
@@ -45,7 +52,9 @@ internal fun Modifier.navigationEdgeFrost(
             return@drawWithContent
         }
         val fadeTop = h - fadeHeight
-        val canBlur = allowBlur && Build.VERSION.SDK_INT >= 31 && drawContext.canvas.nativeCanvas.isHardwareAccelerated
+        val supportsBlur = allowBlur && Build.VERSION.SDK_INT >= 31 && drawContext.canvas.nativeCanvas.isHardwareAccelerated
+        // Avoid recording the entire moving page into three graphics layers while dragging/flinging.
+        val canBlur = supportsBlur && scrolling?.value != true
         if (canBlur) {
             // Keep a little extra source above the visible strip to avoid blurring a clipped edge.
             val radius = 16.dp.toPx().coerceAtLeast(1f)
@@ -77,7 +86,7 @@ internal fun Modifier.navigationEdgeFrost(
             drawContent()
         }
         // Keep underlying media colors visible, but hide busy text beneath vehicle system controls.
-        val bottomAlpha = maxTintAlpha ?: if (canBlur) 0.72f else 0.96f
+        val bottomAlpha = maxTintAlpha ?: if (supportsBlur) 0.72f else 0.96f
         drawRect(
             brush = Brush.verticalGradient(
                 0f to tint.copy(alpha = 0f),

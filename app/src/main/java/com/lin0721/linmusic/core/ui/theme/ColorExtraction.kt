@@ -2,6 +2,7 @@ package com.lin0721.linmusic.core.ui.theme
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.LruCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import coil3.imageLoader
@@ -15,6 +16,8 @@ import com.lin0721.linmusic.core.ui.theme.vibrant.defaultVibrantFilter
 import com.lin0721.linmusic.core.ui.theme.vibrant.hslToRgb
 import com.lin0721.linmusic.core.ui.theme.vibrant.medianCutQuantize
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -50,10 +53,15 @@ private const val VIBRANT_QUALITY = 5
 // 取色专用的解码尺寸上限（最长边），复用 ArtistBackdrop 已在用的 640 规格，保持原图宽高比解码
 private const val DECODE_MAX_DIMENSION = 640
 
+// Store only small palettes (not bitmaps). Returning to a lazy home card need not decode and quantize again.
+private val backdropPalettes = LruCache<String, PlayerBackdropPalette>(96)
+private val paletteDispatcher = Dispatchers.Default.limitedParallelism(2)
+
 // 取色专用的独立解码请求，跟各处 UI 实际显示尺寸完全脱钩。
 suspend fun extractBackdropPaletteFromUrl(context: Context, url: String): PlayerBackdropPalette {
     val canonicalUrl = url.substringBefore("?param=")
     if (canonicalUrl.isBlank()) return FallbackBackdropPalette
+    backdropPalettes.get(canonicalUrl)?.let { return it }
     return try {
         val request = ImageRequest.Builder(context)
             .data(canonicalUrl)
@@ -61,8 +69,13 @@ suspend fun extractBackdropPaletteFromUrl(context: Context, url: String): Player
             .memoryCachePolicy(CachePolicy.DISABLED)
             .allowHardware(false)
             .build()
-        val bitmap = context.imageLoader.execute(request).image?.toBitmap() ?: return FallbackBackdropPalette
-        extractBackdropPalette(bitmap)
+        val image = context.imageLoader.execute(request).image ?: return FallbackBackdropPalette
+        // execute() resumes the caller (often Compose's main thread). Quantization must not run there.
+        val palette = withContext(paletteDispatcher) { extractBackdropPalette(image.toBitmap()) }
+        if (palette != FallbackBackdropPalette) backdropPalettes.put(canonicalUrl, palette)
+        palette
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         AppLogger.d(TAG, "取色请求失败，使用默认深灰色板", e)
         FallbackBackdropPalette

@@ -32,6 +32,7 @@ import com.lin0721.linmusic.core.model.Album
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.source.MusicPlatform
 import com.lin0721.linmusic.core.ui.components.LoadMoreError
+import com.lin0721.linmusic.core.ui.components.LocalCarHomeScroll
 import com.lin0721.linmusic.feature.home.data.DailySong
 import com.lin0721.linmusic.feature.home.data.PersonalizedPlaylist
 import com.lin0721.linmusic.feature.home.domain.HomeCardKind
@@ -74,6 +75,17 @@ fun HomeContent(
     val listState = rememberLazyListState()
     val isCarLayout = LocalCarNavigationLayout.current
     val feed = (uiState as? HomeUiState.Success)?.data
+    val homeScrolling = LocalCarHomeScroll.current
+    LaunchedEffect(listState, homeScrolling, isCarLayout) {
+        if (!isCarLayout || homeScrolling == null) return@LaunchedEffect
+        try {
+            snapshotFlow { listState.isScrollInProgress }
+                .distinctUntilChanged()
+                .collect { homeScrolling.value = it }
+        } finally {
+            homeScrolling.value = false
+        }
+    }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -172,7 +184,8 @@ fun HomeContent(
                                             onPersonalFmClick = onPersonalFmClick,
                                             onRadarClick = { onPlaylistClick(it, false) },
                                             onRoamingClick = onRoamingClick,
-                                            showForYou = showForYou && section.platform == MusicPlatform.NETEASE
+                                            showForYou = showForYou && section.platform == MusicPlatform.NETEASE,
+                                            allowArtworkMotion = !isCarLayout || !listState.isScrollInProgress
                                         )
                                     }
 

@@ -73,6 +73,7 @@ private const val VISIBLE_CARDS_EXPANDED_LANDSCAPE = 6.3f
 
 // 封面解码尺寸固定，与链接请求的 400y400 对齐，不随卡片宽度变化
 private const val SHELF_COVER_DECODE_SIZE_PX = 400
+private val HomeDecodeBuckets = intArrayOf(128, 160, 200, 256, 320, 400)
 
 private val MinCardWidth = 96.dp
 
@@ -299,7 +300,7 @@ fun HomeShelfLoadingMore() {
 internal fun homeCoverDecodeSize(renderWidth: Dp, maxSize: Int): Int {
     if (!LocalCarNavigationLayout.current) return maxSize
     val pixels = with(LocalDensity.current) { renderWidth.roundToPx() }
-    return listOf(128, 160, 200, 256, 320, 400).firstOrNull { it >= pixels && it <= maxSize } ?: maxSize
+    return HomeDecodeBuckets.firstOrNull { it >= pixels && it <= maxSize } ?: maxSize
 }
 
 // AsyncImage 不需要 SubcomposeAsyncImage 的多阶段测量；静态占位与图片尺寸不变。

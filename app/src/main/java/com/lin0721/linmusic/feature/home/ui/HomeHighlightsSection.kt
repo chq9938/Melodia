@@ -93,7 +93,8 @@ fun HomeHighlightsSection(
     onRadarClick: (Long) -> Unit,
     onRoamingClick: () -> Unit,
     showForYou: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    allowArtworkMotion: Boolean = true
 ) {
     val entries = rememberForYouEntries(
         toplists = toplists,
@@ -124,7 +125,8 @@ fun HomeHighlightsSection(
             val compactWidth = ((maxWidth - HomeEdgePadding * 2 - HomeCardGap * 4) / 5)
                 .coerceAtLeast(76.dp)
             ForYouSection(combined, compactWidth, PaddingValues(horizontal = HomeEdgePadding),
-                modifier = Modifier.fillMaxWidth().padding(top = HomeSectionSpacing), compact = true)
+                modifier = Modifier.fillMaxWidth().padding(top = HomeSectionSpacing), compact = true,
+                allowArtworkMotion = allowArtworkMotion)
         } else if (sideBySide && showForYou && dailySongs.isNotEmpty()) {
             val forYouWidth = min(
                 HomeEdgePadding + cardWidth * entries.size + HomeCardGap * entries.size,
@@ -202,11 +204,14 @@ internal fun rememberCoverCardColor(
         extractBaseColorFromUrl(context, url).takeUnless { it == FallbackBase }
     } ?: initialBase
     val isDark = MelodiaColors.IsDark
+    val target = baseColor
+        ?.let { coverBase(CoverGroup.CARDS, it) }
+        ?.let { if (isDark) lerp(it, Color.Black, SPOTLIGHT_DARKEN_FRACTION) else immersiveMidFill(it) }
+        ?: fallback
+    // Cars use the same extracted color without animating several cards at once.
+    if (com.lin0721.linmusic.LocalCarNavigationLayout.current) return target
     val color by animateColorAsState(
-        targetValue = baseColor
-            ?.let { coverBase(CoverGroup.CARDS, it) }
-            ?.let { if (isDark) lerp(it, Color.Black, SPOTLIGHT_DARKEN_FRACTION) else immersiveMidFill(it) }
-            ?: fallback,
+        targetValue = target,
         animationSpec = uiSpring(),
         label = label
     )
