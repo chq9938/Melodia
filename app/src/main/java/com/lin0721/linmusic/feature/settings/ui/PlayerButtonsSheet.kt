@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.settings.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
@@ -216,6 +218,7 @@ fun PlayerButtonsSheet(
     }
 
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,

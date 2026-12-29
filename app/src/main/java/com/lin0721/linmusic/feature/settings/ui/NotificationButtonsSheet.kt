@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.settings.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -146,6 +148,7 @@ fun NotificationButtonsSheet(
         items.indexOfFirst { it.item == priorityCutoffItem } < items.lastIndex
 
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,

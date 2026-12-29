@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.settings.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,6 +69,7 @@ internal fun PluginCatalogSheet(controller: PluginSettingsController, onDismiss:
     LaunchedEffect(controller) { controller.loadCatalog() }
 
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MelodiaColors.Background,

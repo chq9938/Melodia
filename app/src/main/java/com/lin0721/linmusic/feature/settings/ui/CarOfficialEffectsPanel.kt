@@ -82,6 +82,7 @@ internal fun CarOfficialEffectsPanel() {
         }
     }
     if (consent) AlertDialog(
+        modifier = carCenteredDialogModifier(),
         onDismissRequest = { consent = false },
         title = { Text("下载兼容原版引擎") },
         text = { Text("从流声音乐 CurrentMusicX 的公开仓库或 CDN／备用镜像下载两个固定版本 ARM64 库（约 2.4 MB），自动切换线路，校验 SHA-256 后直接加载，不安装 APK。请仅在有权使用这些资源时继续。网易云会员音效仍需账号实际权益。") },
@@ -89,6 +90,7 @@ internal fun CarOfficialEffectsPanel() {
         dismissButton = { TextButton(onClick = { consent = false }) { Text("取消") } }
     )
     if (alternatives) AlertDialog(
+        modifier = carCenteredDialogModifier(),
         onDismissRequest = { alternatives = false },
         title = { Text("导入兼容引擎") },
         text = {
@@ -124,6 +126,7 @@ internal fun CarOfficialEffectsPicker(onDismiss: () -> Unit) {
     }
     LaunchedEffect(Unit) { CarEffects.refresh() }
     AlertDialog(
+        modifier = carCenteredDialogModifier(),
         onDismissRequest = onDismiss,
         title = { Text("官方精选音效") },
         text = {
@@ -198,6 +201,7 @@ private fun CarEngineInstallDialog(state: CarEffectUi, onDismiss: () -> Unit) {
     val downloading = state.engineDownloading
     val failed = state.engineDownloadError != null && !downloading
     AlertDialog(
+        modifier = carCenteredDialogModifier(),
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(24.dp),
         title = {

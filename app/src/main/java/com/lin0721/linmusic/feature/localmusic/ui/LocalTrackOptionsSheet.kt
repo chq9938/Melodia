@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.localmusic.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,6 +84,7 @@ fun LocalTrackOptionsSheet(
     }
 
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MelodiaColors.Background,

@@ -1,5 +1,8 @@
 package com.lin0721.linmusic.feature.player.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+import com.lin0721.linmusic.core.ui.theme.carModalWindowInsets
+
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -127,7 +130,7 @@ fun SongMoreOptionsSheet(
         containerColor = MelodiaColors.Background,
         shape = BottomSheetShape,
         dragHandle = { MelodiaDragHandle() },
-        contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) }
+        contentWindowInsets = { carModalWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) }
     ) {
         val nestedScrollConnection = remember(sheetState) {
             object : NestedScrollConnection {
@@ -442,6 +445,7 @@ fun SongMoreOptionsSheet(
                         val qualities = PlatformQualityOptions.optionsFor(qualityPlatform)
                             .map { it to PlatformQualityOptions.displayName(qualityPlatform, it) }
                         ModalBottomSheet(
+                            contentWindowInsets = { carSheetWindowInsets() },
                             onDismissRequest = { showQualityDialog = false },
                             sheetState = qualitySheetState,
                             containerColor = MelodiaColors.Background,

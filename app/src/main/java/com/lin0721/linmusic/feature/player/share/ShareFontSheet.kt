@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.player.share
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,6 +42,7 @@ internal fun ShareFontSheet(
     val shareStrings = S.player.share
     val lyricsStrings = S.player.lyrics
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,

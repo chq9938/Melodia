@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.newworks.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import android.content.Intent
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -102,6 +104,7 @@ internal fun ReleaseOptionsSheet(
     val common = S.common
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,

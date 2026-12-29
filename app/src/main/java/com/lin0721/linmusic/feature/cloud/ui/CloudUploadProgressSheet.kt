@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.cloud.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -59,6 +61,7 @@ fun CloudUploadProgressSheet(
     val overallProgress = if (total == 0) 0f else (tasks.sumOf { it.progress.toDouble() } / total).toFloat()
 
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MelodiaColors.Background,

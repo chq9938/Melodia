@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import com.lin0721.linmusic.core.ui.theme.carModalWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -180,13 +181,13 @@ fun PlaylistCollectSheet(
         dragHandle = { MelodiaDragHandle() }
     ) {
         val density = LocalDensity.current
-        val navBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat()
+        val navBottomPx = carModalWindowInsets(WindowInsets.navigationBars).getBottom(density).toFloat()
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val collapsedPx = with(density) {
                 (HeaderHeight + RowHeight * (1 + COLLAPSED_PLAYLIST_COUNT) + DividerHeight).toPx()
             }
             // 全屏停在状态栏下方，露出状态栏
-            val statusTopPx = WindowInsets.statusBars.getTop(density).toFloat() + with(density) { 8.dp.toPx() }
+            val statusTopPx = carModalWindowInsets(WindowInsets.statusBars).getTop(density).toFloat() + with(density) { 8.dp.toPx() }
             val fullPx = (constraints.maxHeight - statusTopPx).coerceAtLeast(collapsedPx)
             var heightPx by remember { mutableFloatStateOf(collapsedPx) }
             val progress = if (fullPx > collapsedPx) {

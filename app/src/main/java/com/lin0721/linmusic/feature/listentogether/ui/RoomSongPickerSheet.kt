@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.listentogether.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +60,7 @@ fun RoomSongPickerSheet(
     }
 
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,

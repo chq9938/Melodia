@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.settings.ui
 
+import com.lin0721.linmusic.core.ui.theme.carCenteredDialogModifier
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +41,7 @@ fun UpdateDialog(
     val total = info.carApkSize
     val primary = MaterialTheme.colorScheme.primary
     AlertDialog(
+        modifier = carCenteredDialogModifier(),
         onDismissRequest = onHide,
         title = {
             Text("发现车机版更新 V${info.versionName}", color = MelodiaColors.TextPrimary, fontWeight = FontWeight.Bold)

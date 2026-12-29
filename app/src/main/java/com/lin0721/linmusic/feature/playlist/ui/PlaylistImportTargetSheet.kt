@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.playlist.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import com.lin0721.linmusic.core.ui.components.showsPlatformBadge
 import com.lin0721.linmusic.core.ui.components.PlatformBadge
 import androidx.compose.foundation.background
@@ -53,6 +55,7 @@ fun PlaylistImportTargetSheet(
     val p = S.playlist
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,

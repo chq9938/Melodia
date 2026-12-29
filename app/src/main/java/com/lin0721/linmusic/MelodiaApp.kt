@@ -177,6 +177,11 @@ import com.lin0721.linmusic.core.ui.theme.rememberMelodiaPlayerPanelWidth
 import com.lin0721.linmusic.core.ui.theme.ProvideMelodiaContentSizeClass
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaNavigationBarConsumed
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarConsumed
+import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarSafety
+import com.lin0721.linmusic.core.ui.theme.LocalMelodiaNavigationBarSafety
+import com.lin0721.linmusic.core.ui.theme.LocalCarWindowSafety
+import com.lin0721.linmusic.core.ui.theme.CarWindowSafety
+import com.lin0721.linmusic.core.ui.theme.rememberCarWindowSafety
 import com.lin0721.linmusic.core.ui.badge.DragBadgeOverlayHost
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaPlayerPanelAtStart
 import androidx.compose.ui.text.font.FontWeight
@@ -640,8 +645,9 @@ fun MelodiaApp() {
     // 主页面内容层的实际宽度，用于算出播放面板铺满全屏时的卡片宽度
     var contentLayerWidth by remember { mutableStateOf(0.dp) }
     // 原始系统栏高度，双卡片模式下两张卡片据此避让；此处在任何 consumeWindowInsets 之外，读到的是完整值
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val windowSafety = rememberCarWindowSafety()
 
     val context = LocalContext.current
     val window = (context as? ComponentActivity)?.window
@@ -656,17 +662,12 @@ fun MelodiaApp() {
         isLyricsFullScreen && !isLyricsControlsVisible
     }
 
-    // Some car launchers draw the top bar as a separate overlay, returning an incomplete inset.
-    // Keep an OEM-safe margin measured in physical pixels (unaffected by UI scaling).
-    val carStatusBarTop = if (!shouldHideSystemBars && usePanel && orientationClass == MelodiaOrientationClass.Landscape) {
-        val reportedTop = WindowInsets.statusBars.union(WindowInsets.displayCutout).asPaddingValues().calculateTopPadding()
-        val fallbackTop = with(LocalDensity.current) { (context.resources.displayMetrics.heightPixels * 0.08f).toDp() }
-        maxOf(reportedTop, fallbackTop)
-    } else statusBarTop
-
-    val carNavigationBarBottom = if (!shouldHideSystemBars && usePanel && orientationClass == MelodiaOrientationClass.Landscape) {
-        maxOf(navigationBarBottom, with(LocalDensity.current) { (context.resources.displayMetrics.heightPixels * 0.08f).toDp() })
-    } else navigationBarBottom
+    // Insets are physical pixels converted to the currently scaled Compose density once.
+    // Use the measured 96/160px profile as a minimum, even when the player is minimized.
+    // An already-inset OEM window has zero residual fallback, rather than double padding.
+    val effectiveWindowSafety = if (shouldHideSystemBars) CarWindowSafety() else windowSafety
+    val carStatusBarTop = maxOf(statusBarTop, with(LocalDensity.current) { effectiveWindowSafety.topPx.toDp() })
+    val carNavigationBarBottom = maxOf(navigationBarBottom, with(LocalDensity.current) { effectiveWindowSafety.bottomPx.toDp() })
 
     DisposableEffect(shouldHideSystemBars, insetsController) {
         if (shouldHideSystemBars) {
@@ -1051,6 +1052,9 @@ fun MelodiaApp() {
         LocalMelodiaWindowSizeClass provides windowSizeClass,
         LocalMelodiaOrientationClass provides orientationClass,
         LocalMelodiaPlayerPanelAtStart provides isPanelAtStart,
+        LocalCarWindowSafety provides effectiveWindowSafety,
+        LocalMelodiaStatusBarSafety provides if (effectiveWindowSafety.matched) carStatusBarTop else 0.dp,
+        LocalMelodiaNavigationBarSafety provides if (effectiveWindowSafety.matched) carNavigationBarBottom else 0.dp,
         LocalCoverPreview provides coverPreviewState,
         LocalShowSongVipBadge provides showSongVipBadge
     ) {
@@ -1241,7 +1245,7 @@ fun MelodiaApp() {
                             reservedWidth = if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp
                         ) {
                             CompositionLocalProvider(
-                                LocalMelodiaStatusBarConsumed provides (isPanelDocked || carPageLayout),
+                                LocalMelodiaStatusBarConsumed provides (isPanelDocked || fixedCarNavigation || effectiveWindowSafety.matched),
                                 LocalCarTopNavigationVisible provides showCarTopNavigation,
                                 LocalCarNavigationLayout provides carPageLayout,
                                 LocalCarHomeScroll provides homeScrolling,
@@ -1259,7 +1263,7 @@ fun MelodiaApp() {
                                 // Fixed navigation occupies normal layout space above the page, not an overlay.
                                 Column(
                                     modifier = Modifier.fillMaxSize()
-                                        .then(if (edgeToEdgeStatus || (carPageLayout && !isPanelDocked)) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+                                        .then(if (edgeToEdgeStatus || ((fixedCarNavigation || effectiveWindowSafety.matched) && !isPanelDocked)) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
                                         .then(
                                             when {
                                                 carHomeOverlay -> Modifier.padding(bottom = homeBottomLayoutInset)
@@ -1837,9 +1841,9 @@ fun MelodiaApp() {
                 .zIndex(2f)
                 .padding(
                     bottom = if (playerSheet.isOpen) {
-                        navigationBarBottom + 16.dp
+                        carNavigationBarBottom + 16.dp
                     } else {
-                        (if (bottomOverlayHeight > 0.dp) bottomOverlayHeight else navigationBarBottom) + 8.dp
+                        (if (bottomOverlayHeight > 0.dp) bottomOverlayHeight else carNavigationBarBottom) + 8.dp
                     }
                 )
         )

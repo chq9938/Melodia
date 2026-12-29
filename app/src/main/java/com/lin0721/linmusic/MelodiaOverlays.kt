@@ -53,6 +53,9 @@ import com.lin0721.linmusic.core.preferences.BottomBarLayout
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaWindowSizeClass
+import com.lin0721.linmusic.core.ui.theme.LocalCarWindowSafety
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import com.lin0721.linmusic.core.ui.theme.MelodiaWindowSizeClass
 import com.lin0721.linmusic.core.ui.theme.rememberMelodiaPlayerPanelWidth
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaPlayerPanelAtStart
@@ -272,9 +275,12 @@ fun MelodiaBottomOverlay(
                     // 手机：迷你播放卡在上、导航栏在下，垂直堆叠；渐变垫在整个堆叠后面，高度随伸缩动画跟随
                     // 皮肤背景图下底栏本就透明，不再叠渐变
                     val gradientActive = bottomBarGradient && !MelodiaColors.HasBackdrop
+                    val missingBottomPx = (LocalCarWindowSafety.current.bottomPx -
+                        WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(bottom = with(density) { missingBottomPx.toDp() })
                             .then(if (gradientActive) Modifier.bottomBarGradient(MelodiaColors.NavigationBar) else Modifier)
                     ) {
                         AnimatedVisibility(

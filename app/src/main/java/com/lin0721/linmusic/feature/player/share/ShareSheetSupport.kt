@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.player.share
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import android.Manifest
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -152,6 +154,7 @@ internal fun ShareSheetFrame(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,

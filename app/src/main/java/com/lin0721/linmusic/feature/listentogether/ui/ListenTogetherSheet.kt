@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.listentogether.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,6 +61,7 @@ fun ListenTogetherSheet(
     }
 
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,

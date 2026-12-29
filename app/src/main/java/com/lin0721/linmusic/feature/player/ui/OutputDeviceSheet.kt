@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.player.ui
 
+import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceCallback
@@ -201,6 +203,7 @@ fun OutputDeviceSheet(
     }
 
     ModalBottomSheet(
+        contentWindowInsets = { carSheetWindowInsets() },
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
