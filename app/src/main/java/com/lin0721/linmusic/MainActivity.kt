@@ -61,6 +61,14 @@ import com.lin0721.linmusic.feature.player.ui.LocalLyricsHighFrameRate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.lin0721.linmusic.core.ui.performance.CarFrameMonitor
+import com.lin0721.linmusic.core.ui.performance.LocalCarFrameMonitor
+import com.lin0721.linmusic.core.ui.performance.CarFrameBadge
+import com.lin0721.linmusic.core.ui.performance.requestSmoothDisplayRefresh
 import androidx.compose.ui.Modifier
 import com.lin0721.linmusic.core.auth.UserPreferences
 import com.lin0721.linmusic.feature.onboarding.OnboardingScreen
@@ -101,6 +109,7 @@ import org.koin.core.context.GlobalContext
 class MainActivity : ComponentActivity() {
 
     private val settingsPreferences: SettingsPreferences by inject()
+    private val carFrameMonitor = CarFrameMonitor()
     private val skinRepository: SkinRepository by inject()
     private val fontRepository: FontRepository by inject()
     private val pluginRepository: PluginRepository by inject()
@@ -246,6 +255,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalStrings provides currentStrings,
                 LocalLyricsHighFrameRate provides lyricsHighFrameRate,
+                LocalCarFrameMonitor provides carFrameMonitor,
                 LocalCurrentAccountPlatform provides currentAccountPlatform,
                 LocalUiMotion provides uiMotion,
                 LocalPredictiveBackEnabled provides isPredictiveBackEnabled,
@@ -260,12 +270,17 @@ class MainActivity : ComponentActivity() {
                         applySystemBarStyle(palette.isDark)
                         window.setBackgroundDrawable(ColorDrawable(palette.pane.toArgb()))
                     }
-                    ThemeRevealHost(themeKey = palette to LocalSkinBackdrop.current, enabled = uiMotion.enabled && themeSettings.mode != ThemeMode.SYSTEM) {
+                    Box(Modifier.fillMaxSize()) {
+                        ThemeRevealHost(themeKey = palette to LocalSkinBackdrop.current, enabled = uiMotion.enabled && themeSettings.mode != ThemeMode.SYSTEM) {
                         // 首次启动页走完前不进主界面；偏好未读出时先铺黑底
                         when (onboardingCompleted) {
                             true -> MelodiaApp()
                             false -> OnboardingScreen()
                             null -> Box(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
+                        }
+                        }
+                        if (carFrameMonitor.enabled) {
+                            CarFrameBadge(window, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp))
                         }
                     }
                     PluginConfirmDialog(pluginCommands.confirmations)
@@ -368,6 +383,7 @@ class MainActivity : ComponentActivity() {
     // 复制链接再点图标进来时系统不会给 Intent，只能读剪贴板兜一次
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) runCatching { requestSmoothDisplayRefresh(window) }
         // Android 10 起剪贴板只对有焦点的应用开放，仅在切回前台后拿回焦点时读取一次
         if (hasFocus && checkClipboardOnNextFocus) {
             checkClipboardOnNextFocus = false

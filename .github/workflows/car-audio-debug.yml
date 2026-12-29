@@ -43,7 +43,7 @@ jobs:
           printf 'Configured public certificate SHA-256: %s\n' "$key_cert"
           test "$key_cert" = "$EXPECTED_CERT_SHA256" || { echo 'Signing secret contains an unexpected certificate' >&2; exit 1; }
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon -PreleaseVersionName=1.6.6 -PreleaseVersionCode=22
+          ./gradlew :app:assembleDebug --no-daemon -PreleaseVersionName=1.6.7 -PreleaseVersionCode=23
           APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
           test -n "$APK"
           sdk_root=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -52,21 +52,21 @@ jobs:
           test -x "$apksigner"
           "$apksigner" sign --ks "$key_dir/signing.p12" --ks-type PKCS12 --ks-key-alias melodia-car \
             --ks-pass env:MELODIA_KEY_PASS --key-pass env:MELODIA_KEY_PASS \
-            --v4-signing-enabled false --out Melodia-Car-1.6.6.apk "$APK"
+            --v4-signing-enabled false --out Melodia-Car-1.6.7.apk "$APK"
           unset MELODIA_KEY_PASS
-          cert_info=$("$apksigner" verify --verbose --print-certs Melodia-Car-1.6.6.apk)
+          cert_info=$("$apksigner" verify --verbose --print-certs Melodia-Car-1.6.7.apk)
           printf '%s\n' "$cert_info"
           signer_count=$(printf '%s\n' "$cert_info" | awk -F': ' '/^Number of signers:/{print $2}' | tr -d '\r ')
           test "$signer_count" = 1 || { echo 'Expected exactly one APK signer' >&2; exit 1; }
           actual_cert=$(printf '%s\n' "$cert_info" | awk -F': ' '/^[[:space:]]*(Signer #[0-9]+|V[0-9]+(\.[0-9]+)? Signer:) certificate SHA-256 digest:/{print $NF}' | tr -d '\r: ' | tr '[:upper:]' '[:lower:]' | sort -u)
           printf 'APK public certificate SHA-256: %s\n' "$actual_cert"
           test "$actual_cert" = "$EXPECTED_CERT_SHA256" || { echo 'APK certificate mismatch' >&2; exit 1; }
-          sha256sum Melodia-Car-1.6.6.apk > SHA256SUMS
+          sha256sum Melodia-Car-1.6.7.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: Melodia-Car-1.6.6
+          name: Melodia-Car-1.6.7
           path: |
-            Melodia-Car-1.6.6.apk
+            Melodia-Car-1.6.7.apk
             SHA256SUMS
       - name: Publish dedicated car release
         if: github.repository == 'chq9938/Melodia' && github.ref == 'refs/heads/car-audio-effects'
@@ -75,13 +75,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag=car-v1.6.6-22
+          tag=car-v1.6.7-23
           # 不覆盖曾经发布的同版本安装包。
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; increment the version before publishing' >&2
             exit 1
           fi
-          gh release create "$tag" Melodia-Car-1.6.6.apk SHA256SUMS \
+          gh release create "$tag" Melodia-Car-1.6.7.apk SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Melodia Car 1.6.6" --notes-file release-notes/car-v1.6.6.md --draft --latest=false
+            --title "Melodia Car 1.6.7" --notes-file release-notes/car-v1.6.7.md --draft --latest=false
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false

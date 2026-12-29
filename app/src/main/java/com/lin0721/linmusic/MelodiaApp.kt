@@ -1166,10 +1166,11 @@ fun MelodiaApp() {
                 .fillMaxSize()
                 .onSizeChanged { contentLayerWidth = with(density) { it.width.toDp() } }
                 .graphicsLayer {
+                    val progress = sidebar.progress
                     translationX = sidebar.offsetX
-                    clip = true
-                    shape = RoundedCornerShape((sidebar.progress * 32).dp)
-                    shadowElevation = (sidebar.progress * 30f)
+                    clip = progress > 0f
+                    shape = if (progress > 0f) RoundedCornerShape((progress * 32).dp) else androidx.compose.ui.graphics.RectangleShape
+                    shadowElevation = progress * 30f
                 }
                 // 面板展开时画布压暗一档，靠缝隙处的明度差勾出两张卡片轮廓
                 .background(if (isPanelDocked) MelodiaColors.CanvasFill else MelodiaColors.ShellFill)

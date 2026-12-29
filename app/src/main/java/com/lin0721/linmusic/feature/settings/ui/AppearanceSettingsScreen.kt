@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lin0721.linmusic.LocalBottomOverlayInset
 import com.lin0721.linmusic.LocalCarNavigationLayout
+import com.lin0721.linmusic.core.ui.performance.LocalCarFrameMonitor
 import com.lin0721.linmusic.core.i18n.AppLanguage
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
@@ -46,6 +47,7 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val bottomBarLayout by viewModel.bottomBarLayout.collectAsStateWithLifecycle()
     val carNavigationLayout = LocalCarNavigationLayout.current
+    val frameMonitor = LocalCarFrameMonitor.current
     val carTopNavigationEnabled by viewModel.carTopNavigationEnabled.collectAsStateWithLifecycle()
     val localMode by viewModel.isLocalMode.collectAsStateWithLifecycle()
     val bottomBarIconOnly by viewModel.bottomBarIconOnly.collectAsStateWithLifecycle()
@@ -153,6 +155,15 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
                         checked = uiAnimationsEnabled,
                         onCheckedChange = { viewModel.updateUiAnimationsEnabled(it) }
                     )
+                    if (carNavigationLayout && frameMonitor != null) {
+                        HorizontalDivider(color = MelodiaColors.Divider)
+                        SettingsSwitchRow(
+                            title = "帧率监测",
+                            subtitle = "显示屏幕 Hz、应用渲染 FPS 和超时帧比例；仅用于测试，重启自动关闭",
+                            checked = frameMonitor.enabled,
+                            onCheckedChange = { frameMonitor.enabled = it }
+                        )
+                    }
                     HorizontalDivider(color = MelodiaColors.Divider)
                     SettingsSwitchRow(
                         title = settingsStrings.playlistTrackIndexTitle,
