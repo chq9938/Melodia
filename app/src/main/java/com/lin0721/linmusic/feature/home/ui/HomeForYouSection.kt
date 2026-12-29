@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -258,7 +260,7 @@ internal fun ForYouSection(
                 ForYouCard(
                     entry = entry,
                     cardWidth = cardWidth,
-                    canAnimate = motionEnabled && isStarted && !compact,
+                    canAnimate = isStarted && (if (compact) entry.artwork is ForYouArtwork.Radar else motionEnabled),
                     compact = compact
                 )
             }
@@ -274,7 +276,7 @@ private fun ForYouCard(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
-    var isOnScreen by remember { mutableStateOf(true) }
+    var isOnScreen by remember { mutableStateOf(false) }
     val shouldAnimate = canAnimate && isOnScreen
     val cardColor = rememberCoverCardColor(
         slot = "home_for_you_${entry.key}",
@@ -297,9 +299,9 @@ private fun ForYouCard(
     Column(
         modifier = modifier
             .width(cardWidth)
-            .onGloballyPositioned { coordinates ->
+            .then(if (canAnimate) Modifier.onGloballyPositioned { coordinates ->
                 isOnScreen = coordinates.isAttached && !coordinates.boundsInWindow().isEmpty
-            }
+            } else Modifier)
             .pressable(MelodiaPress.Card) { entry.onClick() }
     ) {
         Box(
@@ -542,9 +544,10 @@ private fun RadarCardVisual(
     val coverSize = scale * 46f
     val centerY = scale * 60f
 
+    // 保留 State，不在组合阶段读取每帧角度；仅 Canvas 重绘。
     val sweepAngle = if (shouldAnimate) {
         val transition = rememberInfiniteTransition(label = "radar_sweep")
-        val angle by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
@@ -553,46 +556,31 @@ private fun RadarCardVisual(
             ),
             label = "radar_angle"
         )
-        angle
     } else {
-        -55f
+        null
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = size.width * 0.5f
-            val cy = size.height * (60f / REF_CARD_PX)
+        Spacer(Modifier.fillMaxSize().drawWithCache {
+            val center = Offset(size.width * 0.5f, size.height * (60f / REF_CARD_PX))
             val outerRadius = size.width * (124f / REF_CARD_PX) * 0.5f
             val innerRadius = size.width * (88f / REF_CARD_PX) * 0.5f
-            val ringStroke = 1.5.dp.toPx()
+            val ringStroke = Stroke(width = 1.5.dp.toPx())
             val ringColor = Color.White.copy(alpha = 0.20f)
-
-            drawCircle(
-                color = ringColor,
-                radius = outerRadius,
-                center = Offset(cx, cy),
-                style = Stroke(width = ringStroke)
+            val sweepBrush = Brush.sweepGradient(
+                0f to Color.White.copy(alpha = 0.28f),
+                (70f / 360f) to Color.Transparent,
+                1f to Color.Transparent,
+                center = center
             )
-            drawCircle(
-                color = ringColor,
-                radius = innerRadius,
-                center = Offset(cx, cy),
-                style = Stroke(width = ringStroke)
-            )
-
-            rotate(degrees = sweepAngle, pivot = Offset(cx, cy)) {
-                drawCircle(
-                    brush = Brush.sweepGradient(
-                        0f to Color.White.copy(alpha = 0.28f),
-                        (70f / 360f) to Color.Transparent,
-                        1f to Color.Transparent,
-                        center = Offset(cx, cy)
-                    ),
-                    radius = outerRadius,
-                    center = Offset(cx, cy)
-                )
+            onDrawBehind {
+                drawCircle(color = ringColor, radius = outerRadius, center = center, style = ringStroke)
+                drawCircle(color = ringColor, radius = innerRadius, center = center, style = ringStroke)
+                rotate(degrees = sweepAngle?.value ?: -55f, pivot = center) {
+                    drawCircle(brush = sweepBrush, radius = outerRadius, center = center)
+                }
             }
-        }
+        })
 
         ForYouCoverSlot(
             coverUrl = coverUrl,

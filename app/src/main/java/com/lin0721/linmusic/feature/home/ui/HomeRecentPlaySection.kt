@@ -20,14 +20,11 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
-import com.lin0721.linmusic.core.ui.components.CoverPlaceholder
 import com.lin0721.linmusic.core.ui.components.LikedHeartCoverOverlay
 import com.lin0721.linmusic.core.ui.icons.Leaderboard
 import com.lin0721.linmusic.core.ui.interaction.pressable
@@ -122,13 +119,11 @@ private fun RecentPlayRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.size(rowHeight)) {
-            SubcomposeAsyncImage(
-                model = item.coverUrl.withCoverParam("200y200"),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                loading = { CoverPlaceholder() },
-                error = { CoverPlaceholder() }
+            HomeFeedCover(
+                url = item.coverUrl,
+                description = null,
+                decodeSize = homeCoverDecodeSize(rowHeight, 200),
+                modifier = Modifier.fillMaxSize()
             )
             if (item.overlayLikedHeart && item.coverUrl.isNotBlank()) {
                 LikedHeartCoverOverlay(rowHeight)

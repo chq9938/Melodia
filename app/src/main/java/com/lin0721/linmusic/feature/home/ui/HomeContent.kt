@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.unit.dp
 import com.lin0721.linmusic.LocalBottomOverlayInset
+import com.lin0721.linmusic.LocalCarNavigationLayout
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.model.Album
 import com.lin0721.linmusic.core.player.PersonalFmMode
@@ -71,6 +72,7 @@ fun HomeContent(
     showForYou: Boolean
 ) {
     val listState = rememberLazyListState()
+    val isCarLayout = LocalCarNavigationLayout.current
     val feed = (uiState as? HomeUiState.Success)?.data
 
     PullToRefreshBox(
@@ -78,122 +80,125 @@ fun HomeContent(
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize()
     ) {
-        LookaheadScope {
-            CompositionLocalProvider(LocalHomeLookaheadScope provides this) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = LocalBottomOverlayInset.current + 16.dp)
-                ) {
-                    when (uiState) {
-                        is HomeUiState.Loading -> item { LoadingIndicator() }
+        HomeFeedLayout(isCarLayout) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = LocalBottomOverlayInset.current + 16.dp)
+            ) {
+                when (uiState) {
+                    is HomeUiState.Loading -> item { LoadingIndicator() }
 
-                        is HomeUiState.Error -> item {
-                            ErrorContent(message = uiState.message, onRetry = onRetry)
-                        }
+                    is HomeUiState.Error -> item {
+                        ErrorContent(message = uiState.message, onRetry = onRetry)
+                    }
 
-                        is HomeUiState.Success -> {
-                            val data = uiState.data
-                            if (data.browsePlatform == MusicPlatform.LOCAL) {
-                                item {
-                                    val h = S.home
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 24.dp, vertical = 64.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Text(
-                                            text = h.localModeTitle,
-                                            color = MelodiaColors.TextPrimary,
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = h.localModeSubtitle,
-                                            color = MelodiaColors.TextSecondary,
-                                            fontSize = 13.sp
-                                        )
-                                        MelodiaButton(onClick = onOpenLocalMusic) {
-                                            Text(h.openLocalMusic)
-                                        }
+                    is HomeUiState.Success -> {
+                        val data = uiState.data
+                        if (data.browsePlatform == MusicPlatform.LOCAL) {
+                            item {
+                                val h = S.home
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 24.dp, vertical = 64.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text(
+                                        text = h.localModeTitle,
+                                        color = MelodiaColors.TextPrimary,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = h.localModeSubtitle,
+                                        color = MelodiaColors.TextSecondary,
+                                        fontSize = 13.sp
+                                    )
+                                    MelodiaButton(onClick = onOpenLocalMusic) {
+                                        Text(h.openLocalMusic)
                                     }
                                 }
-                            } else {
-                                items(
-                                    items = sections,
-                                    key = { it.key }
-                                ) { section ->
-                                    when (section) {
-                                        is HomeSection.Quick -> {
-                                            RecentPlaySection(
-                                                items = section.items,
-                                                isPersonalFm = isPersonalFm,
-                                                onClick = onQuickCardClick,
-                                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
-                                            )
-                                        }
+                            }
+                        } else {
+                            items(
+                                items = sections,
+                                key = { it.key },
+                                contentType = { section -> when (section) {
+                                    is HomeSection.Quick -> "quick"
+                                    is HomeSection.Daily -> "daily"
+                                    is HomeSection.Shelf -> "shelf"
+                                } }
+                            ) { section ->
+                                when (section) {
+                                    is HomeSection.Quick -> {
+                                        RecentPlaySection(
+                                            items = section.items,
+                                            isPersonalFm = isPersonalFm,
+                                            onClick = onQuickCardClick,
+                                            modifier = if (isCarLayout) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                        )
+                                    }
 
-                                        is HomeSection.Daily -> {
-                                            val dailySongs = remember(section.items, data.dailySongs, section.platform) {
-                                                if (section.platform == MusicPlatform.NETEASE && data.dailySongs.isNotEmpty()) {
-                                                    data.dailySongs
-                                                } else {
-                                                    section.items.mapIndexed { index, card ->
-                                                        DailySong(
-                                                            id = card.entityId.toLongOrNull() ?: index.toLong(),
-                                                            name = card.title,
-                                                            al = Album(picUrl = card.coverUrl)
-                                                        )
-                                                    }
+                                    is HomeSection.Daily -> {
+                                        val dailySongs = remember(section.items, data.dailySongs, section.platform) {
+                                            if (section.platform == MusicPlatform.NETEASE && data.dailySongs.isNotEmpty()) {
+                                                data.dailySongs
+                                            } else {
+                                                section.items.mapIndexed { index, card ->
+                                                    DailySong(
+                                                        id = card.entityId.toLongOrNull() ?: index.toLong(),
+                                                        name = card.title,
+                                                        al = Album(picUrl = card.coverUrl)
+                                                    )
                                                 }
                                             }
-                                            HomeHighlightsSection(
-                                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
-                                                dailySongs = dailySongs,
-                                                toplists = data.toplistItems,
-                                                radarPlaylist = radarPlaylist,
-                                                personalFmMode = personalFmMode,
-                                                fmCoverUrls = fmCoverUrls,
-                                                isFmPlaying = isFmPlaying,
-                                                roamingCoverUrl = roamingCoverUrl,
-                                                hotTopCoverUrl = hotTopCoverUrl,
-                                                isRoamingPlaying = isRoamingPlaying,
-                                                onDailyOpen = { onDailyOpen(section.platform) },
-                                                onDailyPlay = onDailyPlay,
-                                                onHotlistClick = { onPlaylistClick(it, false) },
-                                                onPersonalFmClick = onPersonalFmClick,
-                                                onRadarClick = { onPlaylistClick(it, false) },
-                                                onRoamingClick = onRoamingClick,
-                                                showForYou = showForYou && section.platform == MusicPlatform.NETEASE
-                                            )
                                         }
+                                        HomeHighlightsSection(
+                                            modifier = if (isCarLayout) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                                            dailySongs = dailySongs,
+                                            toplists = data.toplistItems,
+                                            radarPlaylist = radarPlaylist,
+                                            personalFmMode = personalFmMode,
+                                            fmCoverUrls = fmCoverUrls,
+                                            isFmPlaying = isFmPlaying,
+                                            roamingCoverUrl = roamingCoverUrl,
+                                            hotTopCoverUrl = hotTopCoverUrl,
+                                            isRoamingPlaying = isRoamingPlaying,
+                                            onDailyOpen = { onDailyOpen(section.platform) },
+                                            onDailyPlay = onDailyPlay,
+                                            onHotlistClick = { onPlaylistClick(it, false) },
+                                            onPersonalFmClick = onPersonalFmClick,
+                                            onRadarClick = { onPlaylistClick(it, false) },
+                                            onRoamingClick = onRoamingClick,
+                                            showForYou = showForYou && section.platform == MusicPlatform.NETEASE
+                                        )
+                                    }
 
-                                        is HomeSection.Shelf -> {
-                                            HomeShelfSection(
-                                                shelf = section,
-                                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
-                                                onCardClick = { card ->
-                                                    if (card.kind == HomeCardKind.SONG || card.kind == HomeCardKind.VOICE) {
-                                                        onShelfCardPlay(section, card)
-                                                    } else {
-                                                        onShelfCardClick(section, card)
-                                                    }
-                                                },
-                                                onCardPlay = { card -> onShelfCardPlay(section, card) },
-                                                onCardPlayNext = onShelfCardPlayNext
-                                            )
-                                        }
+                                    is HomeSection.Shelf -> {
+                                        HomeShelfSection(
+                                            shelf = section,
+                                            modifier = if (isCarLayout) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                                            onCardClick = { card ->
+                                                if (card.kind == HomeCardKind.SONG || card.kind == HomeCardKind.VOICE) {
+                                                    onShelfCardPlay(section, card)
+                                                } else {
+                                                    onShelfCardClick(section, card)
+                                                }
+                                            },
+                                            onCardPlay = { card -> onShelfCardPlay(section, card) },
+                                            onCardPlayNext = onShelfCardPlayNext
+                                        )
                                     }
                                 }
+                            }
 
-                                if (data.isLoadingMore) {
-                                    item { HomeShelfLoadingMore() }
-                                }
-                                data.loadMoreError?.let { message ->
-                                    item(key = "load_more_error") { LoadMoreError(message, onLoadMore) }
-                                }
+                            if (data.isLoadingMore) {
+                                item { HomeShelfLoadingMore() }
+                            }
+                            data.loadMoreError?.let { message ->
+                                item(key = "load_more_error") { LoadMoreError(message, onLoadMore) }
                             }
                         }
                     }
@@ -216,5 +221,17 @@ fun HomeContent(
         }
             .distinctUntilChanged()
             .collect { if (it) onLoadMore() }
+    }
+}
+
+// 车机布局固定，不需要预测布局的额外测量；非车机仍保留原来的排版动画。
+@Composable
+private fun HomeFeedLayout(isCarLayout: Boolean, content: @Composable () -> Unit) {
+    if (isCarLayout) {
+        content()
+    } else {
+        LookaheadScope {
+            CompositionLocalProvider(LocalHomeLookaheadScope provides this) { content() }
+        }
     }
 }

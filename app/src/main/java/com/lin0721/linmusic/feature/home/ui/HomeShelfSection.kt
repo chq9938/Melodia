@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,13 +35,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
+import coil3.request.crossfade
+import com.lin0721.linmusic.LocalCarNavigationLayout
 import coil3.request.ImageRequest
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.i18n.strings.HomeStrings
@@ -92,6 +96,7 @@ internal fun rememberHomeCardWidth(containerWidth: Dp): Dp {
     }
     val target = ((containerWidth - HomeEdgePadding - HomeCardGap * visibleCards.toInt()) / visibleCards)
         .coerceAtLeast(MinCardWidth)
+    if (LocalCarNavigationLayout.current) return target
     val width by animateDpAsState(
         targetValue = target,
         animationSpec = uiTween(LayoutReflowDurationMs, easing = FastOutSlowInEasing),
@@ -124,6 +129,7 @@ fun HomeShelfSection(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(top = HomeSectionSpacing)) {
         val cardWidth = rememberHomeCardWidth(maxWidth)
+        val decodeSize = homeCoverDecodeSize(cardWidth, SHELF_COVER_DECODE_SIZE_PX)
         Column(modifier = Modifier.fillMaxWidth()) {
             HomeSectionTitle(
                 text = shelf.title,
@@ -137,11 +143,13 @@ fun HomeShelfSection(
                 // 服务端会把同一资源投放到多个位次，key 必须带类型与下标才不会撞
                 itemsIndexed(
                     items = shelf.cards,
-                    key = { index, card -> "${card.kind}_${card.entityId}_$index" }
+                    key = { index, card -> "${card.kind}_${card.entityId}_$index" },
+                    contentType = { _, card -> card.kind }
                 ) { index, card ->
                     HomeShelfCard(
                         card = card,
                         rank = (index + 1).takeIf { shelf.showRank },
+                        decodeSize = decodeSize,
                         modifier = Modifier.width(cardWidth),
                         onClick = { onCardClick(card) },
                         onPlay = { onCardPlay(card) },
@@ -165,6 +173,7 @@ private fun HomeSectionCard.typeLabel(h: HomeStrings): String = when (kind) {
 private fun HomeShelfCard(
     card: HomeSectionCard,
     rank: Int?,
+    decodeSize: Int,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onPlay: () -> Unit,
@@ -186,21 +195,11 @@ private fun HomeShelfCard(
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(RadiusCompact))
             ) {
-                // 卡宽随容器变化，固定解码尺寸才能继续命中内存缓存，不闪占位图
-                val context = LocalContext.current
-                val coverRequest = remember(card.coverUrl) {
-                    ImageRequest.Builder(context)
-                        .data(card.coverUrl.withCoverParam("400y400"))
-                        .size(SHELF_COVER_DECODE_SIZE_PX)
-                        .build()
-                }
-                SubcomposeAsyncImage(
-                    model = coverRequest,
-                    contentDescription = card.title,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                    contentScale = ContentScale.Crop,
-                    loading = { CoverPlaceholder() },
-                    error = { CoverPlaceholder() }
+                HomeFeedCover(
+                    url = card.coverUrl,
+                    description = card.title,
+                    decodeSize = decodeSize,
+                    modifier = Modifier.fillMaxSize()
                 )
 
                 // 歌曲与播客单集点一下直接播放，给个播放符号说清楚；歌单与专辑是进详情页，不加
@@ -292,5 +291,40 @@ fun HomeShelfLoadingMore() {
             strokeWidth = 2.dp,
             color = MaterialTheme.colorScheme.primary
         )
+    }
+}
+
+// 用少量稳定的尺寸档位兼顾清晰度与内存缓存复用，避免每次布局变更重新请求图片。
+@Composable
+internal fun homeCoverDecodeSize(renderWidth: Dp, maxSize: Int): Int {
+    if (!LocalCarNavigationLayout.current) return maxSize
+    val pixels = with(LocalDensity.current) { renderWidth.roundToPx() }
+    return listOf(128, 160, 200, 256, 320, 400).firstOrNull { it >= pixels && it <= maxSize } ?: maxSize
+}
+
+// AsyncImage 不需要 SubcomposeAsyncImage 的多阶段测量；静态占位与图片尺寸不变。
+@Composable
+internal fun HomeFeedCover(url: String, description: String?, decodeSize: Int, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val request = remember(context, url, decodeSize) {
+        ImageRequest.Builder(context)
+            .data(url.withCoverParam("${decodeSize}y${decodeSize}"))
+            .size(decodeSize)
+            .crossfade(false)
+            .build()
+    }
+    var loaded by remember(request) { mutableStateOf(false) }
+    Box(modifier) {
+        if (!loaded || url.isBlank()) CoverPlaceholder()
+        if (url.isNotBlank()) {
+            AsyncImage(
+                model = request,
+                contentDescription = description,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                onSuccess = { loaded = true },
+                onError = { loaded = false }
+            )
+        }
     }
 }
