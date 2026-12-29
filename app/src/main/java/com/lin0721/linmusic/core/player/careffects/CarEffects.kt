@@ -41,6 +41,8 @@ data class CarEffectUi(
     val ready: Boolean = false,
     val busy: Boolean = false,
     val downloadProgress: Float? = null,
+    val engineDownloading: Boolean = false,
+    val engineDownloadError: String? = null,
     val items: List<NativeEffectTile> = emptyList(),
     val selected: String? = null,
     val selectedId: Long? = null,
@@ -120,14 +122,41 @@ object CarEffects {
         NeteaseEngineLibraries.importAuthorizedApk(ctx, uri)
         state.update { it.copy(ready = true, status = "已验证并加载原版引擎") }
     }
-    fun downloadEngine(ctx: Context) = runTask {
-        state.update { it.copy(status = "正在下载流声仓库原版兼容引擎…", downloadProgress = 0f) }
-        try {
-            NeteaseEngineLibraries.downloadUpstream(ctx, onSource = { line -> state.update { it.copy(status = line) } }) { received, total ->
-                state.update { it.copy(downloadProgress = (received.toDouble() / total).toFloat().coerceIn(0f, 1f)) }
+    // Reserve the download before launching the coroutine: both player and settings
+    // can request it, but a double tap must never enqueue a second download.
+    @Synchronized
+    fun downloadEngine(ctx: Context) {
+        if (state.value.ready || state.value.engineDownloading) return
+        val appContext = ctx.applicationContext
+        state.update { it.copy(engineDownloading = true, engineDownloadError = null,
+            status = "正在准备下载音效引擎…", downloadProgress = null) }
+        scope.launch {
+            try {
+                task {
+                    if (state.value.ready) return@task
+                    state.update { it.copy(status = "正在下载流声仓库原版兼容引擎…", downloadProgress = 0f) }
+                    try {
+                        NeteaseEngineLibraries.downloadUpstream(appContext, onSource = { line ->
+                            state.update { it.copy(status = line) }
+                        }) { received, total ->
+                            val progress = if (total > 0) (received.toDouble() / total).toFloat().coerceIn(0f, 1f) else null
+                            state.update { it.copy(downloadProgress = progress) }
+                        }
+                        state.update { it.copy(ready = true, status = "已验证并加载原版引擎") }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        state.update { it.copy(engineDownloadError = e.message?.take(160) ?: "下载或校验失败") }
+                        throw e
+                    } catch (e: LinkageError) {
+                        state.update { it.copy(engineDownloadError = "原版音效引擎不兼容") }
+                        throw e
+                    }
+                }
+            } finally {
+                state.update { it.copy(engineDownloading = false, downloadProgress = null) }
             }
-            state.update { it.copy(ready = true, status = "已验证并加载原版引擎") }
-        } finally { state.update { it.copy(downloadProgress = null) } }
+        }
     }
     fun importInstalledEngine(ctx: Context) = runTask {
         NeteaseEngineLibraries.importInstalled(ctx)

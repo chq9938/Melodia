@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lin0721.linmusic.core.player.careffects.CarEffects
+import com.lin0721.linmusic.core.player.careffects.CarEffectUi
 
 @Composable
 internal fun CarOfficialEffectsPanel() {
@@ -62,14 +63,14 @@ internal fun CarOfficialEffectsPanel() {
                 Text("${(progress * 100).toInt()}%")
             }
             if (!state.ready) {
-                Button(onClick = { consent = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { consent = true }, enabled = !state.busy && !state.engineDownloading, modifier = Modifier.fillMaxWidth()) {
                     Text("在线下载音效引擎 · 约 2.4 MB")
                 }
-                OutlinedButton(onClick = { alternatives = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { alternatives = true }, enabled = !state.busy && !state.engineDownloading, modifier = Modifier.fillMaxWidth()) {
                     Text("其他导入方式")
                 }
             }
-            Button(onClick = { opened = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { opened = true }, enabled = !state.busy && !state.engineDownloading, modifier = Modifier.fillMaxWidth()) {
                 Text("官方精选音效")
             }
             CarOriginalSoundButton(
@@ -114,6 +115,13 @@ internal fun CarOfficialEffectsPanel() {
 @Composable
 internal fun CarOfficialEffectsPicker(onDismiss: () -> Unit) {
     val state by CarEffects.ui.collectAsStateWithLifecycle()
+    // Do not measure the preset list or fetch its catalog until the engine is ready.
+    // Keep this dialog composable alive across download completion, so it transitions
+    // directly to the normal picker without a second click.
+    if (!state.ready || state.engineDownloading) {
+        CarEngineInstallDialog(state = state, onDismiss = onDismiss)
+        return
+    }
     LaunchedEffect(Unit) { CarEffects.refresh() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -121,7 +129,6 @@ internal fun CarOfficialEffectsPicker(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(state.status)
-                if (!state.ready) Text("请先在设置 → 音质音效 → 均衡器中安装兼容音效引擎。", style = MaterialTheme.typography.bodySmall)
                 state.selected?.let { Text("当前音效：$it", style = MaterialTheme.typography.labelMedium) }
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -184,6 +191,72 @@ internal fun CarOfficialEffectsPicker(onDismiss: () -> Unit) {
     )
 }
 
+
+@Composable
+private fun CarEngineInstallDialog(state: CarEffectUi, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val downloading = state.engineDownloading
+    val failed = state.engineDownloadError != null && !downloading
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CarEffectArt(seed = 12L, modifier = Modifier.size(40.dp))
+                Text(when {
+                    downloading -> "正在下载音效引擎"
+                    failed -> "音效引擎下载失败"
+                    else -> "音效引擎未安装"
+                }, style = MaterialTheme.typography.titleLarge)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when {
+                    downloading -> {
+                        Text(state.status, style = MaterialTheme.typography.bodyMedium)
+                        val progress = state.downloadProgress
+                        if (progress == null) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else {
+                            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                            Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                        }
+                        Text("可关闭此窗口，下载会继续。音乐仍正常播放。",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    failed -> {
+                        Text(state.engineDownloadError.orEmpty(), color = MaterialTheme.colorScheme.error)
+                        Text("请检查网络后重试，音乐继续以原声播放。")
+                    }
+                    else -> {
+                        Text("首次使用需下载兼容音效引擎，约 2.4 MB。下载期间不影响音乐播放。")
+                        Text("当前音效：原声", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (!downloading) {
+                    if (state.busy) Text("音效引擎正在处理中，请稍候。")
+                    Text("从流声音乐 CurrentMusicX 公开仓库或备用线路下载固定版本 ARM64 库，校验 SHA-256 后加载，不安装 APK。请仅在有权使用这些资源时继续；会员音效仍需实际账号权益。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
+        confirmButton = {
+            if (downloading) {
+                TextButton(onClick = onDismiss) { Text("后台下载") }
+            } else {
+                Button(onClick = { CarEffects.downloadEngine(context) }, enabled = !state.busy) {
+                    Text(if (failed) "重新下载" else "下载并继续")
+                }
+            }
+        },
+        dismissButton = {
+            if (!downloading) TextButton(onClick = onDismiss) { Text("暂不下载") }
+        }
+    )
+}
 
 // A full-width, state-aware action; keep the existing audio control and authorization unchanged.
 @Composable
