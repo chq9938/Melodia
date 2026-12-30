@@ -358,7 +358,7 @@ class PlayerViewModel(
     }
 
     val playerCoverBackground: StateFlow<PlayerCoverBackground> = settingsPreferences.playerCoverBackground.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), PlayerCoverBackground.DEFAULT
+        viewModelScope, SharingStarted.Eagerly, PlayerCoverBackground.DEFAULT
     )
 
     fun setPlayerCoverBackground(mode: PlayerCoverBackground) {

@@ -712,7 +712,7 @@ private fun FullPlayerScreenContent(
         normalizeFullPlayerCoverUrl(rememberQueueItemCoverUrl(it.coverUrl, it.songId, it.localUri))
     }.orEmpty()
     val coverUrl = rawCoverUrl.ifBlank { fallbackCoverUrl }
-    var fullCoverReady by remember(playerCoverBackground, coverUrl) { mutableStateOf(false) }
+    var fullCoverFailed by remember(playerCoverBackground, coverUrl) { mutableStateOf(false) }
     val fullCoverMode = playerCoverBackground == PlayerCoverBackground.FULL_COVER && coverUrl.isNotBlank()
     // 预览封面解析
     val previousCoverUrl = previousQueueItem?.let {
@@ -1117,7 +1117,7 @@ private fun FullPlayerScreenContent(
             positionProvider = lyricPositionProvider,
             translationYProvider = { if (showColumnLayout) scrollMetrics.backgroundTranslationY else 0f },
             lightToDarkFractionProvider = if (outerIsDark || isCoverBackdrop(CoverGroup.PLAYER)) null else ({ dynamicCoverProgress.value }),
-            onCoverReadyChanged = { fullCoverReady = it }
+            onCoverReadyChanged = { fullCoverFailed = !it }
         )
 
         PlayerRenderLayer {
@@ -1357,7 +1357,7 @@ private fun FullPlayerScreenContent(
                         viewportCoordinatesProvider = { viewportCoordsState.value },
                         mvTargetBoundsProvider = mvTargetBoundsProvider,
                         staticCoverInteractive = isStaticCoverInteractive,
-                        fullCoverBackgroundReady = fullCoverMode && fullCoverReady,
+                        fullCoverBackgroundReady = fullCoverMode && !fullCoverFailed,
                         dynamicCoverEnabled = dynamicCoverEnabled && !hasMvBackground && !keepMvBackground && !fullCoverMode,
                         dynamicCoverUrl = dynamicCoverUrl,
                         dynamicCoverCacheKey = dynamicCoverCacheKey,
@@ -1507,7 +1507,7 @@ private fun FullPlayerScreenContent(
                         contentScale = ContentScale.Crop,
                         shape = RoundedCornerShape(RadiusCompact),
                         elevation = 24.dp,
-                        modifier = coverModifier.graphicsLayer { alpha = if (fullCoverMode && fullCoverReady) 0f else 1f },
+                        modifier = coverModifier.graphicsLayer { alpha = if (fullCoverMode && !fullCoverFailed) 0f else 1f },
                         onCancelPending = viewModel.playerManager::cancelPendingSkip,
                         queueTarget = swipeQueueTarget,
                         onLongClick = onCoverLongClick

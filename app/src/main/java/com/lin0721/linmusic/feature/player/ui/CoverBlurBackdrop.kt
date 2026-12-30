@@ -79,14 +79,17 @@ fun CoverBlurBackdrop(
 
     val onReady by rememberUpdatedState(onCoverReadyChanged)
     LaunchedEffect(canonical, softBlur, decodeEdge) {
-        onReady(false)
         val next = withContext(Dispatchers.Default) {
             if (canonical.isBlank()) return@withContext null
             loadCoverBitmap(context, canonical, decodeEdge)?.let { bitmap ->
                 if (softBlur) scaledToEdge(bitmap, SOFT_BLUR_EDGE) else bitmap
             }?.asImageBitmap()
         }
-        if (next == null && shown == null) return@LaunchedEffect
+        // 加载中只显示背景层，确认加载失败后才回退到方形封面。
+        if (next == null && shown == null) {
+            onReady(false)
+            return@LaunchedEffect
+        }
         outgoing = shown
         shown = next?.let(::CoverFrame)
         progress.snapTo(0f)

@@ -1426,10 +1426,10 @@ fun MelodiaApp() {
             // 内容按卡片全高布局，只动画裁剪区域，避免 FullPlayerScreen 逐帧重排。
             // 全屏时朝内容区一侧推到距对侧屏幕边 sm 处，宽度只在布局阶段读进度
             if ((isPanelShown || hasPanelBeenShown) && usePanel) {
-                val panelEdgePadding = if (isLyricsFullScreen) 0.dp else MelodiaSpacing.sm
+                val panelEdgePadding = if (isLyricsFullScreen || isPanelFullscreen) 0.dp else MelodiaSpacing.sm
                 val panelRadius = InfoCardRadius
-                val panelEdgeToEdge = tabletEdgeToEdgeCards
-                val panelExtendStatusBar = tabletExtendStatusBar
+                val panelEdgeToEdge = isPanelFullscreen || tabletEdgeToEdgeCards
+                val panelExtendStatusBar = isPanelFullscreen || tabletExtendStatusBar
                 Box(
                     modifier = Modifier
                         .align(if (isPanelAtStart) Alignment.TopStart else Alignment.TopEnd)
@@ -1443,7 +1443,7 @@ fun MelodiaApp() {
                         )
                         .layout { measurable, constraints ->
                             val sidebarWidthPx = panelWidth.roundToPx()
-                            val fullscreenWidthPx = if (isLyricsFullScreen) {
+                            val fullscreenWidthPx = if (isLyricsFullScreen || isPanelFullscreen) {
                                 constraints.maxWidth
                             } else {
                                 constraints.maxWidth - MelodiaSpacing.sm.roundToPx()
@@ -1457,7 +1457,7 @@ fun MelodiaApp() {
                         }
                         .fillMaxHeight()
                         .graphicsLayer {
-                            if (isLyricsFullScreen) {
+                            if (isLyricsFullScreen || isPanelFullscreen) {
                                 clip = false
                                 alpha = 1f
                             } else {
@@ -1541,8 +1541,8 @@ fun MelodiaApp() {
                         isFullscreen = isPanelFullscreen,
                         onToggleFullscreen = { isPanelFullscreen = !isPanelFullscreen },
                         fullscreenProgress = { panelFullscreen.value },
-                        // 与上面铺开宽度的计算一致：左右各留 sm
-                        fullscreenWidth = contentLayerWidth - MelodiaSpacing.sm * 2,
+
+                        fullscreenWidth = if (isPanelFullscreen) contentLayerWidth else contentLayerWidth - MelodiaSpacing.sm * 2,
                         isPlayerVisible = isPanelVisible && !showRecognition && !showSidebarWebLogin,
                         edgeToEdgeCards = panelEdgeToEdge,
                         bottomFrostHeight = if (panelEdgeToEdge && !isLyricsFullScreen)
