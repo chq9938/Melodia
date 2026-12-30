@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Melodia车机版</string>
+    <string name="app_name">Melodia</string>
 
     <string name="app_error_network">Network connection failed. Check your connection and try again.</string>
     <string name="app_error_risk_control">Network is busy. Please try again later.</string>

@@ -182,6 +182,9 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
             }
 
             item {
+                SettingsGroupCard("开屏动画") { com.lin0721.linmusic.CarLaunchSettings() }
+            }
+            item {
                 SettingsGroupCard(sectionTitles[1]) {
                     val enabledItemsSummary = remember(bottomBarLayout, navStrings, settingsStrings) {
                         bottomBarLayout

@@ -146,6 +146,7 @@ private const val WIDE_BOTTOM_SPACER_KEY = "wide_bottom_spacer"
 // 按下点落在某行歌词文字上再拖动时滚动歌词，其余位置拖动滚动整栏
 @Composable
 fun FullPlayerWideLayout(
+    lyricsPaneOnly: Boolean = false,
     sourceBar: @Composable (Modifier) -> Unit,
     cover: @Composable (Modifier) -> Unit,
     playbackControls: @Composable ColumnScope.() -> Unit,
@@ -179,7 +180,7 @@ fun FullPlayerWideLayout(
 ) {
     Box(modifier = modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
-        if (showSourceBar) sourceBar(
+        if (!lyricsPaneOnly && showSourceBar) sourceBar(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MelodiaSpacing.lg)
@@ -192,6 +193,7 @@ fun FullPlayerWideLayout(
         ) {
             val layoutMetrics = calculateWideLayoutMetrics(maxWidth, leftFraction)
             Row(modifier = Modifier.fillMaxSize()) {
+                if (!lyricsPaneOnly) {
                 Box(
                     modifier = Modifier
                         .weight(layoutMetrics.leftFraction)
@@ -225,6 +227,7 @@ fun FullPlayerWideLayout(
                     }
                 }
                 Spacer(modifier = Modifier.width(layoutMetrics.columnGap))
+                }
                 WideRightColumn(
                     lyrics = lyrics,
                     isLyricsLoading = isLyricsLoading,

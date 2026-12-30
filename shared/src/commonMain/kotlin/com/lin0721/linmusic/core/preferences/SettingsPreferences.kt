@@ -307,6 +307,8 @@ class SettingsPreferences(
 
         // 播放页 MV 显示方式（"fill" 铺满 / "fit" 完整），默认 "fill"
         private val KEY_MV_BACKGROUND_DISPLAY_MODE = stringPreferencesKey("mv_background_display_mode")
+        private val KEY_CAR_ARTWORK = stringPreferencesKey("car_player_artwork")
+        private val KEY_CAR_FROST = intPreferencesKey("car_player_frost")
         private val KEY_PLAYER_COVER_BACKGROUND = stringPreferencesKey("player_cover_background")
         const val MV_DISPLAY_MODE_FILL = "fill"
         const val MV_DISPLAY_MODE_FIT = "fit"
@@ -1511,6 +1513,21 @@ class SettingsPreferences(
     val playerCoverBackground: Flow<PlayerCoverBackground> = dataStore.data.map { prefs ->
         PlayerCoverBackground.fromKey(prefs[KEY_PLAYER_COVER_BACKGROUND])
     }.distinctUntilChanged()
+
+    val carCoverOptions: Flow<CarCoverOptions> = dataStore.data.map { prefs ->
+        CarCoverOptions(
+            CarArtwork.entries.firstOrNull { it.name == prefs[KEY_CAR_ARTWORK] } ?: CarArtwork.IMMERSIVE,
+            (prefs[KEY_CAR_FROST] ?: 30).coerceIn(0, 100)
+        )
+    }.distinctUntilChanged()
+
+    suspend fun saveCarCoverOptions(options: CarCoverOptions, mode: PlayerCoverBackground) {
+        dataStore.edit {
+            it[KEY_CAR_ARTWORK] = options.artwork.name
+            it[KEY_CAR_FROST] = options.blur.coerceIn(0, 100)
+            it[KEY_PLAYER_COVER_BACKGROUND] = mode.key
+        }
+    }
 
     suspend fun savePlayerCoverBackground(mode: PlayerCoverBackground) {
         dataStore.edit { prefs -> prefs[KEY_PLAYER_COVER_BACKGROUND] = mode.key }

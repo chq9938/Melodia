@@ -38,7 +38,6 @@ import com.lin0721.linmusic.core.player.playSourceText
 import com.lin0721.linmusic.core.ui.components.CoverPreviewBounds
 import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
 import com.lin0721.linmusic.core.ui.components.SwipeQueueTarget
-import com.lin0721.linmusic.core.ui.components.SwipeToSkipCover
 import com.lin0721.linmusic.core.ui.theme.LocalUiMotion
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaPlayerPanelAtStart
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
@@ -211,7 +210,7 @@ fun FullPlayerCoverArt(
                                 alpha = (1f - ((p - 0.5f) / 0.5f)).coerceIn(0f, 1f)
                             }
                     ) {
-                        SwipeToSkipCover(
+                        StyledPlayerCover(wide = isSidebarFullscreen,
                             coverUrl = coverUrl,
                             previousCoverUrl = previousCoverUrl,
                             nextCoverUrl = nextCoverUrl,

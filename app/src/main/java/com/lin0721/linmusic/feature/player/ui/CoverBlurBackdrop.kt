@@ -135,6 +135,10 @@ private fun CoverLayer(
     alphaProvider: () -> Float
 ) {
     // 放大倍数留出的余量一半给旋转、一半给平移，保证漂移时边缘不露底
+    if (style.scale == 1f && !style.drift && blurPx == 0f && saturationFilter == null) {
+        WindowArtwork(frame.image, Modifier.fillMaxSize().graphicsLayer { alpha = alphaProvider(); clip = true })
+        return
+    }
     val margin = (style.scale - 1f).coerceAtLeast(0f)
     val translationFraction = margin / 4f
     Image(

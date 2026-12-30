@@ -278,6 +278,7 @@ fun SwipeToSkipCover(
     queueTarget: SwipeQueueTarget? = null,
     onLongClick: ((CoverPreviewBounds?) -> Unit)? = null,
     gesturesEnabled: Boolean = true,
+    artworkModifier: Modifier = Modifier,
     primaryOverlay: (@Composable () -> Unit)? = null
 ) {
     val motion = LocalUiMotion.current
@@ -544,6 +545,7 @@ fun SwipeToSkipCover(
                 SwipeCoverLayer(
                     url = layer.url,
                     contentScale = contentScale,
+                    artworkModifier = artworkModifier,
                     shape = shape,
                     elevation = elevation,
                     contentPadding = contentPadding,
@@ -573,6 +575,7 @@ private class SwipeCoverLayerSpec(
 private fun SwipeCoverLayer(
     url: String,
     contentScale: ContentScale,
+    artworkModifier: Modifier,
     shape: Shape,
     elevation: Dp,
     contentPadding: Dp,
@@ -590,6 +593,7 @@ private fun SwipeCoverLayer(
         .graphicsLayer { translationX = translationXProvider() }
         .padding(horizontal = contentPadding)
         .aspectRatio(1f)
+        .then(artworkModifier)
         .then(
             if (onBoundsChanged != null) {
                 Modifier.onGloballyPositioned { onBoundsChanged(it.toCoverPreviewBounds()) }

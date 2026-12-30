@@ -213,35 +213,12 @@ fun SongMoreOptionsSheet(
                     onClick = { showBackgroundPicker = true }
                 )
                 if (showBackgroundPicker) {
-                    AlertDialog(
-                        modifier = carCenteredDialogModifier(),
-                        onDismissRequest = { showBackgroundPicker = false },
-                        title = { Text("播放器背景") },
-                        text = {
-                            Column {
-                                PlayerCoverBackground.entries.forEach { mode ->
-                                    val selected = playerCoverBackground == mode
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth()
-                                            .selectable(selected = selected, role = Role.RadioButton, onClick = {
-                                                onPlayerCoverBackgroundSelected(mode)
-                                                showBackgroundPicker = false
-                                                scope.launch { sheetState.hide(); onDismiss() }
-                                            }).padding(vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        RadioButton(selected = selected, onClick = null)
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(mode.displayName(), color = MelodiaColors.TextPrimary)
-                                            Text(mode.description(), color = MelodiaColors.TextSecondary, fontSize = 12.sp)
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        confirmButton = { TextButton(onClick = { showBackgroundPicker = false }) { Text("取消") } }
-                    )
+                    CarCoverDialog(coverUrl, playerCoverBackground,
+                        dismiss = { showBackgroundPicker = false },
+                        onSaved = {
+                            showBackgroundPicker = false
+                            scope.launch { sheetState.hide(); onDismiss() }
+                        })
                 }
             }
 
@@ -748,10 +725,10 @@ private fun OptionRow(
     }
 }
 
-private fun PlayerCoverBackground.displayName(): String = when (this) {
+internal fun PlayerCoverBackground.displayName(): String = when (this) {
     PlayerCoverBackground.DEFAULT -> "默认渐变"
     PlayerCoverBackground.FULL_COVER -> "全屏封面"
-    PlayerCoverBackground.BLUR -> "静态模糊"
+    PlayerCoverBackground.BLUR -> "封面毛玻璃"
     PlayerCoverBackground.DYNAMIC_BLUR -> "动态模糊"
 }
 

@@ -35,14 +35,17 @@ internal fun BoxScope.FullPlayerBackgroundLayer(
     lightToDarkFractionProvider: (() -> Float)?,
     onCoverReadyChanged: (Boolean) -> Unit
 ) {
+    if (background == PlayerCoverBackground.BLUR && coverUrl.isNotBlank()) {
+        SavedFrostedCover(coverUrl, Modifier.matchParentSize())
+        return
+    }
     val fullCoverMode = background == PlayerCoverBackground.FULL_COVER && coverUrl.isNotBlank()
     val chosenBackdrop = remember(background, coverUrl.isNotBlank()) {
         if (coverUrl.isBlank()) null else when (background) {
             PlayerCoverBackground.DEFAULT -> null
             PlayerCoverBackground.FULL_COVER -> LayoutBackdrop(blur = 0f, scale = 1f, saturation = 1f,
                 dimLight = 0.48f, dimDark = 0.22f, drift = false)
-            PlayerCoverBackground.BLUR -> LayoutBackdrop(blur = 42f, scale = 1.1f, saturation = 1.1f,
-                dimLight = 0.68f, dimDark = 0.48f, drift = false)
+            PlayerCoverBackground.BLUR -> null
             PlayerCoverBackground.DYNAMIC_BLUR -> LayoutBackdrop(blur = 42f, scale = 1.35f, saturation = 1.2f,
                 dimLight = 0.68f, dimDark = 0.48f, drift = true)
         }

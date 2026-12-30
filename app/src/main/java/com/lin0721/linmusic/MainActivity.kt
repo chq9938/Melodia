@@ -210,7 +210,10 @@ class MainActivity : ComponentActivity() {
         val initialSystemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         skinRepository.updateSystemDark(initialSystemDark)
 
+        val launchStyle = if (savedInstanceState == null && isTaskRoot)
+            getSharedPreferences("car_launch", MODE_PRIVATE).getString("style", "classic") else null
         setContent {
+            if (launchStyle != null && launchStyle != "none") CarLaunch(launchStyle)
             val currentStrings by AppI18n.stringsFlow.collectAsState()
             val themeFlow = remember { settingsPreferences.themeSettings.catch { emit(ThemeSettings()) } }
             val observedTheme by themeFlow.collectAsState(initial = null)
@@ -226,11 +229,7 @@ class MainActivity : ComponentActivity() {
             val themeSettings = observedTheme
             val activeSkin = observedSkin
             if (themeSettings == null || activeSkin == null || onboardingCompleted == null) {
-                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black),
-                    contentAlignment = Alignment.Center) {
-                    Image(painterResource(R.drawable.car_startup_brand), contentDescription = "Melodia",
-                        modifier = Modifier.size(180.dp))
-                }
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
                 return@setContent
             }
             val uiAnimationsEnabled by settingsPreferences.uiAnimationsEnabled.collectAsState(initial = settingsPreferences.defaultUiAnimationsEnabled)

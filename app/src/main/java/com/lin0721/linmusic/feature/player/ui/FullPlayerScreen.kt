@@ -103,7 +103,6 @@ import com.lin0721.linmusic.core.ui.components.ArtistPickerSheet
 import com.lin0721.linmusic.core.ui.components.CoverPreviewBounds
 import com.lin0721.linmusic.core.ui.components.LocalCoverPreview
 import com.lin0721.linmusic.core.ui.components.SwipeQueueTarget
-import com.lin0721.linmusic.core.ui.components.SwipeToSkipCover
 import com.lin0721.linmusic.core.share.ShareCardKind
 import com.lin0721.linmusic.core.share.SongShareLink
 import com.lin0721.linmusic.core.ui.components.ToastManager
@@ -843,11 +842,13 @@ private fun FullPlayerScreenContent(
     val isPanelAtStart = LocalMelodiaPlayerPanelAtStart.current
     val fullscreenProgress: () -> Float = { sidebarFullscreenProgress?.invoke()?.coerceIn(0f, 1f) ?: 0f }
     val canUseWideLayout = sidebarFullscreenProgress != null && isLandscape && fullscreenContentWidth.isSpecified
-    val showColumnLayout by remember(canUseWideLayout) {
-        derivedStateOf { !canUseWideLayout || fullscreenProgress() < ColumnFadeEnd }
+    val pinnedControls = canUseWideLayout && cleanCarDock && pluginWideLayout == null &&
+        contentMaxWidth.isSpecified && fullscreenContentWidth > contentMaxWidth
+    val showColumnLayout by remember(canUseWideLayout, pinnedControls) {
+        derivedStateOf { pinnedControls || !canUseWideLayout || fullscreenProgress() < ColumnFadeEnd }
     }
-    val showWideLayout by remember(canUseWideLayout) {
-        derivedStateOf { canUseWideLayout && fullscreenProgress() > WideFadeStart }
+    val showWideLayout by remember(canUseWideLayout, pinnedControls, isSidebarFullscreen) {
+        derivedStateOf { canUseWideLayout && (if (pinnedControls) isSidebarFullscreen || fullscreenProgress() > 0f else fullscreenProgress() > WideFadeStart) }
     }
     val lyricsSettled = songDetailState.areLyricsSettledFor(matchedQueueItem?.songId)
     // 只有卡片确实排在页面里才算展示，避免隐藏卡片或宽屏时在后台自动生成
@@ -1177,7 +1178,7 @@ private fun FullPlayerScreenContent(
                     .fillMaxSize()
                     .onGloballyPositioned { viewportCoordsState.value = it }
                     .graphicsLayer {
-                        val crossfade = if (canUseWideLayout) {
+                        val crossfade = if (canUseWideLayout && !pinnedControls) {
                             (1f - fullscreenProgress() / ColumnFadeEnd).coerceIn(0f, 1f)
                         } else {
                             1f
@@ -1443,9 +1444,9 @@ private fun FullPlayerScreenContent(
         // 宽屏两栏：按全屏最终宽度排一次、贴面板停靠侧放置，铺开过程中卡片另一侧边缘逐步露出，同时淡入
         if (showWideLayout) {
             val wideLayoutModifier = Modifier
-                .align(if (isPanelAtStart) Alignment.TopStart else Alignment.TopEnd)
+                .align(if (isPanelAtStart != pinnedControls) Alignment.TopStart else Alignment.TopEnd)
                 .wrapContentWidth(align = if (isPanelAtStart) Alignment.Start else Alignment.End, unbounded = true)
-                .width(fullscreenContentWidth)
+                .width(if (pinnedControls) fullscreenContentWidth - contentMaxWidth else fullscreenContentWidth)
                 .padding(
                     top = melodiaStatusBarTopPadding(),
                     bottom = melodiaNavigationBarBottomPadding()
@@ -1462,6 +1463,7 @@ private fun FullPlayerScreenContent(
                     pluginWideLayout.hostContent || !root.reliablyShows { it.type == LayoutNodeType.COLLAPSE_BUTTON }
                 }
             FullPlayerWideLayout(
+                lyricsPaneOnly = pinnedControls,
                 showSourceBar = !wideHeaderHidden,
                 overlay = if (wideNeedsCollapse) {
                     {
@@ -1499,7 +1501,7 @@ private fun FullPlayerScreenContent(
                     )
                 },
                 cover = { coverModifier ->
-                    SwipeToSkipCover(
+                    StyledPlayerCover(wide = true,
                         coverUrl = coverUrl,
                         previousCoverUrl = previousCoverUrl,
                         nextCoverUrl = nextCoverUrl,

@@ -171,6 +171,7 @@ import com.lin0721.linmusic.core.ui.theme.LocalMelodiaOrientationClass
 import com.lin0721.linmusic.core.ui.theme.MelodiaOrientationClass
 import com.lin0721.linmusic.core.ui.theme.rememberMelodiaOrientationClass
 import com.lin0721.linmusic.feature.player.ui.PlayerDockPanel
+import com.lin0721.linmusic.core.ui.theme.PanelCollapseSpec
 import com.lin0721.linmusic.core.ui.theme.PanelFullscreenSpec
 import com.lin0721.linmusic.core.ui.theme.PanelRiseSpec
 import com.lin0721.linmusic.core.ui.theme.rememberMelodiaPlayerPanelWidth
@@ -251,6 +252,8 @@ private sealed interface PanelFullscreenIntent {
 
 // 面板生长时的可见区域：宽度不变，只裁上下边界；底部延伸至手势条时底角随进度收平
 private class PanelRevealShape(
+    private val leftEdge: Float,
+    private val rightEdge: Float,
     private val top: Float,
     private val bottom: Float,
     private val topRadius: Float,
@@ -259,9 +262,9 @@ private class PanelRevealShape(
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Rounded(
             RoundRect(
-                left = 0f,
+                left = leftEdge,
                 top = top,
-                right = size.width,
+                right = rightEdge,
                 bottom = bottom,
                 topLeftCornerRadius = CornerRadius(topRadius),
                 topRightCornerRadius = CornerRadius(topRadius),
@@ -622,7 +625,7 @@ fun MelodiaApp() {
                             panelFullscreen.animateTo(1f, latestMotion.spec(PanelFullscreenSpec))
                         }
                     } else {
-                        panelFullscreen.animateTo(0f, latestMotion.spec(PanelFullscreenSpec))
+                        panelFullscreen.animateTo(0f, latestMotion.spec(PanelCollapseSpec))
                     }
                 }
                 is PanelFullscreenIntent.Seek -> {
@@ -1424,7 +1427,7 @@ fun MelodiaApp() {
             // 平板常驻播放面板：浮在内容区之上的卡片，避开状态栏，靠屏幕边一侧与迷你条同样留 sm 边距。
             // 卡片底边在未延伸至手势条时与迷你条底边只差 sm，延伸时容器贴底而迷你条仍让出手势条；
             // 内容按卡片全高布局，只动画裁剪区域，避免 FullPlayerScreen 逐帧重排。
-            // 全屏时朝内容区一侧推到距对侧屏幕边 sm 处，宽度只在布局阶段读进度
+            // 展开期间只在图层读取进度，内容按目标尺寸测量一次
             if ((isPanelShown || hasPanelBeenShown) && usePanel) {
                 // 收回结束后再恢复停靠区的系统栏占位。
                 val stillExpanded by remember(panelFullscreen) { derivedStateOf { panelFullscreen.value > 0f } }
@@ -1442,11 +1445,9 @@ fun MelodiaApp() {
                             bottom = if (isLyricsFullScreen || panelEdgeToEdge) 0.dp else carNavigationBarBottom
                         )
                         .layout { measurable, constraints ->
-                            val sidebarWidthPx = panelWidth.roundToPx()
-                            val progress = if (isLyricsFullScreen) 1f else panelFullscreen.value.coerceIn(0f, 1f)
-                            val edge = (MelodiaSpacing.sm.toPx() * (1f - progress)).roundToInt().coerceAtMost(constraints.maxWidth)
-                            val width = (sidebarWidthPx + (constraints.maxWidth - sidebarWidthPx) * progress)
-                                .roundToInt().coerceIn(0, constraints.maxWidth - edge)
+                            val full = isLyricsFullScreen || useFullBounds
+                            val edge = if (full) 0 else MelodiaSpacing.sm.roundToPx().coerceAtMost(constraints.maxWidth)
+                            val width = if (full) constraints.maxWidth else panelWidth.roundToPx().coerceAtMost(constraints.maxWidth - edge)
                             val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
                             layout(width + edge, constraints.maxHeight) {
                                 placeable.placeRelative(if (isPanelAtStart) edge else 0, 0)
@@ -1475,7 +1476,13 @@ fun MelodiaApp() {
                                     PanelRiseStartRadius.toPx() + (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 }
                                 clip = true
+                                val anchoredLeft = isPanelAtStart == (layoutDirection == LayoutDirection.Ltr)
+                                val gap = if (useFullBounds) MelodiaSpacing.sm.toPx() * (1f-expand) else 0f
+                                val hidden = if (useFullBounds) (size.width - panelWidth.toPx()).coerceAtLeast(0f) * (1f-expand) else 0f
+                                translationX = if (anchoredLeft) gap else -gap
                                 shape = PanelRevealShape(
+                                    leftEdge = if (anchoredLeft) 0f else hidden,
+                                    rightEdge = if (anchoredLeft) size.width-hidden else size.width,
                                     top = miniTop * (1f - progress) + topGap * progress,
                                     bottom = miniBottom + (size.height - bottomGap - miniBottom) * progress,
                                     topRadius = topRadius,

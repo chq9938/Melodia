@@ -71,6 +71,7 @@ fun PlayerDockPanel(
             .then(if (!edgeToEdgeCards) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
     ) {
         CompositionLocalProvider(
+            LocalCoverWindow provides CoverWindow(panelWidth, fullscreenProgress),
             LocalMelodiaStatusBarConsumed provides !extendIntoStatusBar,
             LocalMelodiaStatusBarSafety provides topStatusBarSafety,
             LocalMelodiaNavigationBarConsumed provides !edgeToEdgeCards,
