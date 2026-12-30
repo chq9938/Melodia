@@ -45,14 +45,23 @@ private fun artMask(kind: CarArtwork, wide: Boolean, shadeHeader: Boolean = fals
     }.drawWithCache {
         val down = Brush.verticalGradient(0f to Color.Black, .54f to Color.Black,
             .82f to Color.Black.copy(alpha=.5f), 1f to Color.Transparent)
-        val side = Brush.horizontalGradient(.55f to Color.Black, 1f to Color.Transparent)
+        // Reveal the shared player background gradually. Finish before the clip
+        // edge so the last pixels (including the header tint) are fully clear.
+        val side = if (wide) {
+            val stops = Array(17) { index ->
+                val t = index / 16f
+                val opacity = 1f - t * t * (3f - 2f * t)
+                (.50f + .48f * t) to Color.Black.copy(alpha = opacity)
+            }
+            Brush.horizontalGradient(*stops)
+        } else null
         val tint = Brush.verticalGradient(0f to Color.Black.copy(alpha=.36f),
             .24f to Color.Transparent)
         onDrawWithContent {
             drawContent()
             if (shadeHeader) drawRect(tint)
             drawRect(down, blendMode = BlendMode.DstIn)
-            if (wide) drawRect(side, blendMode = BlendMode.DstIn)
+            if (side != null) drawRect(side, blendMode = BlendMode.DstIn)
         }
     }
 }
