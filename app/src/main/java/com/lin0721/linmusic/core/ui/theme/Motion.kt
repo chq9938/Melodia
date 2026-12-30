@@ -31,7 +31,7 @@ const val PanelReflowFadeFromAlpha = 0.5f
 val PanelReflowFadeSpec = tween<Float>(150, easing = LinearEasing)
 
 // 播放面板在侧栏与全屏之间切换：左边缘向左铺满 / 收回
-val PanelFullscreenSpec = tween<Float>(320, easing = FastOutSlowInEasing)
+val PanelFullscreenSpec = tween<Float>(380, easing = FastOutSlowInEasing)
 
 // 平板播放面板开合导致页面列数、卡片尺寸整体切换时，卡片与区块从旧位置/尺寸过渡到新排版的时长
 const val LayoutReflowDurationMs = 300

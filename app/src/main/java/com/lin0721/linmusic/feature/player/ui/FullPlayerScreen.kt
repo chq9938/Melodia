@@ -140,7 +140,8 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 // 侧栏→全屏铺开到这个进度时竖排列表淡出完毕，宽屏两栏从这里开始淡入
-private const val WideCrossfadeSplit = 0.6f
+private const val ColumnFadeEnd = 0.66f
+private const val WideFadeStart = 0.42f
 
 // 竖屏全屏时内容列占卡片宽度的比例
 private const val PortraitFullscreenColumnFraction = 0.62f
@@ -798,7 +799,7 @@ private fun FullPlayerScreenContent(
     val pluginLyricsLayout = pluginLayouts[PlayerLayoutArea.ANDROID_LYRICS]
     // 插件关掉卡片流时首屏就是整页
     // A docked car player is a dedicated playback surface; saved cards remain available in full screen.
-    val cleanCarDock = fitCoverToViewport && isLandscape && !isSidebarFullscreen && pluginFullLayout == null
+    val cleanCarDock = fitCoverToViewport && isLandscape && (sidebarFullscreenProgress != null || !isSidebarFullscreen) && pluginFullLayout == null
     val showInfoCards = !cleanCarDock && pluginFullLayout?.frame?.cards != false
     val allCardsHidden = cleanCarDock || cardLayout.none { it.visible }
     val carDockClearance = if (cleanCarDock) 24.dp else 0.dp
@@ -843,10 +844,10 @@ private fun FullPlayerScreenContent(
     val fullscreenProgress: () -> Float = { sidebarFullscreenProgress?.invoke()?.coerceIn(0f, 1f) ?: 0f }
     val canUseWideLayout = sidebarFullscreenProgress != null && isLandscape && fullscreenContentWidth.isSpecified
     val showColumnLayout by remember(canUseWideLayout) {
-        derivedStateOf { !canUseWideLayout || fullscreenProgress() < WideCrossfadeSplit }
+        derivedStateOf { !canUseWideLayout || fullscreenProgress() < ColumnFadeEnd }
     }
     val showWideLayout by remember(canUseWideLayout) {
-        derivedStateOf { canUseWideLayout && fullscreenProgress() > WideCrossfadeSplit }
+        derivedStateOf { canUseWideLayout && fullscreenProgress() > WideFadeStart }
     }
     val lyricsSettled = songDetailState.areLyricsSettledFor(matchedQueueItem?.songId)
     // 只有卡片确实排在页面里才算展示，避免隐藏卡片或宽屏时在后台自动生成
@@ -1170,11 +1171,14 @@ private fun FullPlayerScreenContent(
             val viewportCoordsState = remember { mutableStateOf<LayoutCoordinates?>(null) }
             BoxWithConstraints(
                 modifier = Modifier
+                    // 固定停靠列的测量宽度，避免展开时逐帧重排列表。
+                    .align(if (isPanelAtStart) Alignment.TopStart else Alignment.TopEnd)
+                    .then(if (canUseWideLayout && contentMaxWidth.isSpecified) Modifier.width(contentMaxWidth) else Modifier)
                     .fillMaxSize()
                     .onGloballyPositioned { viewportCoordsState.value = it }
                     .graphicsLayer {
                         val crossfade = if (canUseWideLayout) {
-                            (1f - fullscreenProgress() / WideCrossfadeSplit).coerceIn(0f, 1f)
+                            (1f - fullscreenProgress() / ColumnFadeEnd).coerceIn(0f, 1f)
                         } else {
                             1f
                         }
@@ -1447,7 +1451,7 @@ private fun FullPlayerScreenContent(
                     bottom = melodiaNavigationBarBottomPadding()
                 )
                 .graphicsLayer {
-                    alpha = ((fullscreenProgress() - WideCrossfadeSplit) / (1f - WideCrossfadeSplit))
+                    alpha = ((fullscreenProgress() - WideFadeStart) / (1f - WideFadeStart))
                         .coerceIn(0f, 1f)
                 }
 
