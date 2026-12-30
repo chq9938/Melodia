@@ -1258,7 +1258,9 @@ private fun FullPlayerScreenContent(
                         null
                     }
                 }
-                val keepCarTopClear = LocalMelodiaStatusBarSafety.current > 0.dp
+                // Keep controls inset, but allow immersive artwork to draw behind the status bar.
+                val immersiveArt = useImmersiveCarArt(cleanCarDock && !fullCoverMode)
+                val keepCarTopClear = LocalMelodiaStatusBarSafety.current > 0.dp && !immersiveArt
                 val safePlayerTop = melodiaStatusBarTopPadding()
                 LazyColumn(
                     state = listState,

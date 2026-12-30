@@ -14,6 +14,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -27,7 +29,15 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
-private fun artMask(kind: CarArtwork, wide: Boolean): Modifier = when (kind) {
+@Composable
+internal fun useImmersiveCarArt(enabled: Boolean): Boolean {
+    if (!enabled) return false
+    val preferences = koinInject<SettingsPreferences>()
+    val options by preferences.carCoverOptions.collectAsState(CarCoverOptions())
+    return options.artwork == CarArtwork.IMMERSIVE
+}
+
+private fun artMask(kind: CarArtwork, wide: Boolean, shadeHeader: Boolean = false): Modifier = when (kind) {
     CarArtwork.SQUARE -> Modifier
     CarArtwork.CIRCLE -> Modifier.clip(CircleShape)
     CarArtwork.IMMERSIVE -> Modifier.graphicsLayer {
@@ -36,8 +46,11 @@ private fun artMask(kind: CarArtwork, wide: Boolean): Modifier = when (kind) {
         val down = Brush.verticalGradient(0f to Color.Black, .54f to Color.Black,
             .82f to Color.Black.copy(alpha=.5f), 1f to Color.Transparent)
         val side = Brush.horizontalGradient(.55f to Color.Black, 1f to Color.Transparent)
+        val tint = Brush.verticalGradient(0f to Color.Black.copy(alpha=.36f),
+            .24f to Color.Transparent)
         onDrawWithContent {
             drawContent()
+            if (shadeHeader) drawRect(tint)
             drawRect(down, blendMode = BlendMode.DstIn)
             if (wide) drawRect(side, blendMode = BlendMode.DstIn)
         }
@@ -46,7 +59,7 @@ private fun artMask(kind: CarArtwork, wide: Boolean): Modifier = when (kind) {
 
 @Composable
 internal fun StyledPlayerCover(
-    wide: Boolean, coverUrl: String, previousCoverUrl: String?, nextCoverUrl: String?,
+    wide: Boolean, topExtension: Dp = 0.dp, coverUrl: String, previousCoverUrl: String?, nextCoverUrl: String?,
     onConfirmPrevious: () -> Unit, onConfirmNext: () -> Unit, currentKey: Any,
     previousKey: Any?, nextKey: Any?, contentScale: ContentScale, shape: Shape, elevation: Dp,
     modifier: Modifier, onCancelPending: () -> Boolean, queueTarget: SwipeQueueTarget?,
@@ -56,16 +69,20 @@ internal fun StyledPlayerCover(
     val preferences = koinInject<SettingsPreferences>()
     val options by preferences.carCoverOptions.collectAsState(CarCoverOptions())
     val kind = options.artwork
-    val mask = remember(kind,wide,contentPadding) {
-        val expand = if (kind == CarArtwork.IMMERSIVE && contentPadding > 0.dp) Modifier.graphicsLayer {
-            if (size.width > 0f) {
-                val zoom = 1f + 2f * contentPadding.toPx()/size.width
-                scaleX = zoom
-                scaleY = zoom.coerceAtMost(1.45f)
-                transformOrigin = TransformOrigin(.5f,1f)
+    val mask = remember(kind,wide,contentPadding,topExtension) {
+        // Expand the bitmap's crop, not the gesture slot. Preserve its lower edge
+        // and the measured height of every control below it.
+        val expand = if (kind == CarArtwork.IMMERSIVE && topExtension > 0.dp) {
+            Modifier.layout { measurable, constraints ->
+                val w = constraints.maxWidth
+                val h = constraints.maxHeight
+                val side = contentPadding.roundToPx()
+                val extra = topExtension.roundToPx() + 2
+                val child = measurable.measure(Constraints.fixed(w + 2*side, h + extra))
+                layout(w,h) { child.place(-side,-extra) }
             }
         } else Modifier
-        expand.then(artMask(kind,wide))
+        expand.then(artMask(kind,wide,topExtension > 0.dp))
     }
     SwipeToSkipCover(coverUrl,previousCoverUrl,nextCoverUrl,onConfirmPrevious,onConfirmNext,currentKey,
         modifier = modifier, previousKey = previousKey, nextKey = nextKey, contentScale = contentScale,

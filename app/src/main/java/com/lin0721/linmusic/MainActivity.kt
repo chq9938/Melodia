@@ -210,10 +210,9 @@ class MainActivity : ComponentActivity() {
         val initialSystemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         skinRepository.updateSystemDark(initialSystemDark)
 
-        val launchStyle = if (savedInstanceState == null && isTaskRoot)
-            getSharedPreferences("car_launch", MODE_PRIVATE).getString("style", "classic") else null
+        val showLaunch = savedInstanceState == null && isTaskRoot
         setContent {
-            if (launchStyle != null && launchStyle != "none") CarLaunch(launchStyle)
+            if (showLaunch) CarLaunch()
             val currentStrings by AppI18n.stringsFlow.collectAsState()
             val themeFlow = remember { settingsPreferences.themeSettings.catch { emit(ThemeSettings()) } }
             val observedTheme by themeFlow.collectAsState(initial = null)

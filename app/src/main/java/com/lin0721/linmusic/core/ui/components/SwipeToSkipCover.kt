@@ -393,7 +393,7 @@ fun SwipeToSkipCover(
         modifier = modifier
             // 只裁左右藏住两侧邻居，纵向放开，否则封面投影上下被切
             .drawWithContent {
-                clipRect(top = -size.height, bottom = size.height * 2f) {
+                clipRect(top = if (artworkModifier == Modifier) -size.height else -maxOf(size.width, size.height * 2f), bottom = size.height * 2f) {
                     this@drawWithContent.drawContent()
                 }
             }
