@@ -37,42 +37,23 @@ internal fun useImmersiveCarArt(enabled: Boolean): Boolean {
     return options.artwork == CarArtwork.IMMERSIVE
 }
 
-// Feather the fitted image at its own edges, including portrait and panoramic art.
-// The outer player viewport is not the same shape as the source image.
-private fun Modifier.featherArtwork(wide: Boolean, backdrop: Boolean = false) =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
-        val down = Brush.verticalGradient(
-            0f to (if (backdrop) Color.Black else Color.Transparent),
-            .08f to Color.Black, .80f to Color.Black, 1f to Color.Transparent)
-        val side = Brush.horizontalGradient(
-            0f to (if (backdrop) Color.Black else Color.Transparent),
-            .07f to Color.Black, (if (wide) .85f else .93f) to Color.Black, 1f to Color.Transparent)
+private fun artMask(kind: CarArtwork, wide: Boolean, shadeHeader: Boolean = false): Modifier = when (kind) {
+    CarArtwork.SQUARE -> Modifier
+    CarArtwork.CIRCLE -> Modifier.clip(CircleShape)
+    CarArtwork.IMMERSIVE -> Modifier.graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+    }.drawWithCache {
+        val down = Brush.verticalGradient(0f to Color.Black, .54f to Color.Black,
+            .82f to Color.Black.copy(alpha=.5f), 1f to Color.Transparent)
+        val side = Brush.horizontalGradient(.55f to Color.Black, 1f to Color.Transparent)
+        val tint = Brush.verticalGradient(0f to Color.Black.copy(alpha=.36f),
+            .24f to Color.Transparent)
         onDrawWithContent {
             drawContent()
+            if (shadeHeader) drawRect(tint)
             drawRect(down, blendMode = BlendMode.DstIn)
-            drawRect(side, blendMode = BlendMode.DstIn)
+            if (wide) drawRect(side, blendMode = BlendMode.DstIn)
         }
-    }
-
-@Composable
-private fun BoxScope.LayeredArt(
-    url: String, ratio: Float, wide: Boolean, header: Dp,
-    mode: PlayerCoverBackground, blur: Int, foreground: @Composable () -> Unit
-) {
-    // Static and moving blur already draw the same cover under the entire player.
-    // Only the gradient theme needs its own soft fill behind the fitted original.
-    if (mode == PlayerCoverBackground.DEFAULT && url.isNotBlank()) {
-        CarFrostedCover(url, blur, Modifier.matchParentSize().featherArtwork(wide, backdrop = true), true)
-    }
-    Box(Modifier.fillMaxSize().padding(top = header), contentAlignment = Alignment.Center) {
-        Box(Modifier.aspectRatio(ratio.takeIf { it.isFinite() && it > 0f } ?: 1f)
-            .featherArtwork(wide)) {
-            foreground()
-        }
-    }
-    if (header > 0.dp) {
-        val tint = remember { Brush.verticalGradient(0f to Color.Black.copy(alpha=.20f), .24f to Color.Transparent) }
-        Box(Modifier.matchParentSize().background(tint))
     }
 }
 
@@ -88,8 +69,7 @@ internal fun StyledPlayerCover(
     val preferences = koinInject<SettingsPreferences>()
     val options by preferences.carCoverOptions.collectAsState(CarCoverOptions())
     val kind = options.artwork
-    val mode by preferences.playerCoverBackground.collectAsState(PlayerCoverBackground.DEFAULT)
-    val mask = remember(kind,contentPadding,topExtension) {
+    val mask = remember(kind,wide,contentPadding,topExtension) {
         // Expand the bitmap's crop, not the gesture slot. Preserve its lower edge
         // and the measured height of every control below it.
         val expand = if (kind == CarArtwork.IMMERSIVE && topExtension > 0.dp) {
@@ -102,7 +82,7 @@ internal fun StyledPlayerCover(
                 layout(w,h) { child.place(-side,-extra) }
             }
         } else Modifier
-        if (kind == CarArtwork.CIRCLE) Modifier.clip(CircleShape) else expand
+        expand.then(artMask(kind,wide,topExtension > 0.dp))
     }
     SwipeToSkipCover(coverUrl,previousCoverUrl,nextCoverUrl,onConfirmPrevious,onConfirmNext,currentKey,
         modifier = modifier, previousKey = previousKey, nextKey = nextKey, contentScale = contentScale,
@@ -113,15 +93,7 @@ internal fun StyledPlayerCover(
         },
         elevation = if (kind == CarArtwork.IMMERSIVE) 0.dp else elevation,
         onCancelPending = onCancelPending, queueTarget = queueTarget, onLongClick = onLongClick,
-        gesturesEnabled = gesturesEnabled, artworkModifier = mask,
-        artworkFrame = if (kind == CarArtwork.IMMERSIVE && mode != PlayerCoverBackground.FULL_COVER) {
-            { url, ratio, foreground ->
-                Box(Modifier.fillMaxSize()) {
-                    LayeredArt(url, ratio, wide, topExtension, mode, options.blur, foreground)
-                }
-            }
-        } else null,
-        primaryOverlay = primaryOverlay)
+        gesturesEnabled = gesturesEnabled, artworkModifier = mask, primaryOverlay = primaryOverlay)
 }
 
 @Composable
@@ -158,19 +130,8 @@ internal fun CarCoverDialog(url: String, initial: PlayerCoverBackground, dismiss
                             Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha=.28f), Color.Black))))
                         PlayerCoverBackground.DYNAMIC_BLUR -> CarFrostedCover(url,45,Modifier.matchParentSize(),true)
                     }
-                    if (!full && value.artwork == CarArtwork.IMMERSIVE) {
-                        var ratio by remember(url) { mutableFloatStateOf(1f) }
-                        LayeredArt(url,ratio,false,8.dp,mode,value.blur) {
-                            AsyncImage(model=url,contentDescription=null,modifier=Modifier.fillMaxSize(),
-                                contentScale=ContentScale.Fit, onSuccess={ state ->
-                                    val image = state.result.image
-                                    if (image.height > 0) ratio = image.width.toFloat() / image.height
-                                })
-                        }
-                    } else if (!full) {
-                        val outline = if (value.artwork == CarArtwork.CIRCLE) CircleShape else RoundedCornerShape(7.dp)
-                        AsyncImage(url,null,Modifier.size(86.dp).clip(outline),contentScale = ContentScale.Crop)
-                    }
+                    if (!full) AsyncImage(url,null,Modifier.size(86.dp).clip(RoundedCornerShape(7.dp))
+                        .then(artMask(value.artwork,false)),contentScale = ContentScale.Crop)
                 }
                 PlayerCoverBackground.entries.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

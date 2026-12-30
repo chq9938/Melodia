@@ -279,7 +279,6 @@ fun SwipeToSkipCover(
     onLongClick: ((CoverPreviewBounds?) -> Unit)? = null,
     gesturesEnabled: Boolean = true,
     artworkModifier: Modifier = Modifier,
-    artworkFrame: (@Composable (String, Float, @Composable () -> Unit) -> Unit)? = null,
     primaryOverlay: (@Composable () -> Unit)? = null
 ) {
     val motion = LocalUiMotion.current
@@ -547,7 +546,6 @@ fun SwipeToSkipCover(
                     url = layer.url,
                     contentScale = contentScale,
                     artworkModifier = artworkModifier,
-                    artworkFrame = artworkFrame,
                     shape = shape,
                     elevation = elevation,
                     contentPadding = contentPadding,
@@ -578,7 +576,6 @@ private fun SwipeCoverLayer(
     url: String,
     contentScale: ContentScale,
     artworkModifier: Modifier,
-    artworkFrame: (@Composable (String, Float, @Composable () -> Unit) -> Unit)?,
     shape: Shape,
     elevation: Dp,
     contentPadding: Dp,
@@ -619,9 +616,7 @@ private fun SwipeCoverLayer(
             }
         )
 
-    var ratio by remember(url) { mutableFloatStateOf(1f) }
     val onImageLoaded: (android.graphics.Bitmap) -> Unit = { bitmap ->
-        if (artworkFrame != null && bitmap.height > 0) ratio = bitmap.width.toFloat() / bitmap.height
         scope.launch(Dispatchers.Default) {
             val isTrans = CoverContourShadowHelper.detectIsTransparentCover(bitmap)
             CoverContourShadowHelper.markTransparency(url, isTrans)
@@ -633,17 +628,7 @@ private fun SwipeCoverLayer(
         }
     }
 
-    if (artworkFrame != null) {
-        Box(modifier = layerModifier) {
-            artworkFrame(url, ratio) {
-                AntiFlickerCoverImage(
-                    url = url, contentScale = ContentScale.Fit, onImageLoaded = onImageLoaded,
-                    modifier = Modifier.fillMaxSize()
-                )
-                overlay?.invoke()
-            }
-        }
-    } else if (overlay != null) {
+    if (overlay != null) {
         Box(modifier = layerModifier) {
             AntiFlickerCoverImage(
                 url = url,
