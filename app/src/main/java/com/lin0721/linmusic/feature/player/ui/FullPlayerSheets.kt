@@ -1,5 +1,6 @@
 package com.lin0721.linmusic.feature.player.ui
 
+import com.lin0721.linmusic.core.preferences.PlayerCoverBackground
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,8 @@ fun FullPlayerSheets(
     onToggleMiniLyric: (Boolean) -> Unit = {},
     onToggleLyricsCardTranslation: (Boolean) -> Unit = {},
     onToggleMvBackground: (Boolean) -> Unit = {},
+    playerCoverBackground: PlayerCoverBackground? = null,
+    onPlayerCoverBackgroundSelected: (PlayerCoverBackground) -> Unit = {},
     onPlayAtIndex: (Int) -> Unit,
     onRemoveSong: (Long) -> Boolean,
     onMoveQueueItem: (from: Int, to: Int) -> Unit,
@@ -160,6 +163,8 @@ fun FullPlayerSheets(
             onToggleLyricsCardTranslation = onToggleLyricsCardTranslation,
             mvBackgroundEnabled = mvBackgroundEnabled,
             onToggleMvBackground = onToggleMvBackground,
+            playerCoverBackground = playerCoverBackground,
+            onPlayerCoverBackgroundSelected = onPlayerCoverBackgroundSelected,
             onToggleLike = onToggleLike,
             onAlbumClick = onAlbumClick,
             onArtistClick = onArtistClick,

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -63,7 +64,10 @@ fun CoverBlurBackdrop(
     coverUrl: String,
     style: LayoutBackdrop,
     playing: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    decodeEdge: Int = BACKDROP_DECODE_EDGE,
+    explicitDrift: Boolean = false,
+    onCoverReadyChanged: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val motion = LocalUiMotion.current
@@ -73,10 +77,12 @@ fun CoverBlurBackdrop(
     var outgoing by remember { mutableStateOf<CoverFrame?>(null) }
     val progress = remember { Animatable(1f) }
 
-    LaunchedEffect(canonical, softBlur) {
+    val onReady by rememberUpdatedState(onCoverReadyChanged)
+    LaunchedEffect(canonical, softBlur, decodeEdge) {
+        onReady(false)
         val next = withContext(Dispatchers.Default) {
             if (canonical.isBlank()) return@withContext null
-            loadCoverBitmap(context, canonical, BACKDROP_DECODE_EDGE)?.let { bitmap ->
+            loadCoverBitmap(context, canonical, decodeEdge)?.let { bitmap ->
                 if (softBlur) scaledToEdge(bitmap, SOFT_BLUR_EDGE) else bitmap
             }?.asImageBitmap()
         }
@@ -86,9 +92,10 @@ fun CoverBlurBackdrop(
         progress.snapTo(0f)
         progress.animateTo(1f, motion.tween(CROSSFADE_MS))
         outgoing = null
+        onReady(next != null)
     }
 
-    val drift = style.drift && playing && motion.enabled
+    val drift = style.drift && playing && (motion.enabled || explicitDrift)
     val phaseMs = rememberMeshPhaseMs(drift)
     val dim = if (MelodiaColors.IsDark) style.dimDark else style.dimLight
     val density = LocalDensity.current.density

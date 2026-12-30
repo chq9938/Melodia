@@ -307,6 +307,7 @@ class SettingsPreferences(
 
         // 播放页 MV 显示方式（"fill" 铺满 / "fit" 完整），默认 "fill"
         private val KEY_MV_BACKGROUND_DISPLAY_MODE = stringPreferencesKey("mv_background_display_mode")
+        private val KEY_PLAYER_COVER_BACKGROUND = stringPreferencesKey("player_cover_background")
         const val MV_DISPLAY_MODE_FILL = "fill"
         const val MV_DISPLAY_MODE_FIT = "fit"
         val MV_DISPLAY_MODE_OPTIONS = listOf(MV_DISPLAY_MODE_FILL, MV_DISPLAY_MODE_FIT)
@@ -1505,6 +1506,14 @@ class SettingsPreferences(
         dataStore.edit { prefs ->
             prefs[KEY_MV_BACKGROUND_RESOLUTION] = normalized
         }
+    }
+
+    val playerCoverBackground: Flow<PlayerCoverBackground> = dataStore.data.map { prefs ->
+        PlayerCoverBackground.fromKey(prefs[KEY_PLAYER_COVER_BACKGROUND])
+    }.distinctUntilChanged()
+
+    suspend fun savePlayerCoverBackground(mode: PlayerCoverBackground) {
+        dataStore.edit { prefs -> prefs[KEY_PLAYER_COVER_BACKGROUND] = mode.key }
     }
 
     // 播放页 MV 显示方式 Flow，默认 "fill"

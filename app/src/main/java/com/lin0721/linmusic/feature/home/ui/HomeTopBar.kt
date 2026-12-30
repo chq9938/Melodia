@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
+import com.lin0721.linmusic.CarTopNavigationHeight
 import com.lin0721.linmusic.LocalCarTopNavigationVisible
 import com.lin0721.linmusic.LocalCarNavigationLayout
 import com.lin0721.linmusic.LocalCarTopSearchVisible
@@ -119,7 +120,7 @@ fun HomeSharedHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = MelodiaSpacing.sm, bottom = 6.dp),
+                .then(if (carLayout) Modifier.height(CarTopNavigationHeight) else Modifier.padding(top = MelodiaSpacing.sm, bottom = 6.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(modifier = Modifier.padding(start = 20.dp, end = 12.dp)) {

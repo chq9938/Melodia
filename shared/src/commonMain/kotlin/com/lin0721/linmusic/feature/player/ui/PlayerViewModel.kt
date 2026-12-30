@@ -9,6 +9,7 @@ import com.lin0721.linmusic.core.preferences.FullPlayerCardSetting
 import com.lin0721.linmusic.core.preferences.PlayerButtonLayout
 import com.lin0721.linmusic.core.preferences.PlayerButtonLayoutConfig
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
+import com.lin0721.linmusic.core.preferences.PlayerCoverBackground
 import com.lin0721.linmusic.core.auth.StoredAccount
 import com.lin0721.linmusic.core.auth.UserPreferences
 import com.lin0721.linmusic.core.kugou.KugouArtistLink
@@ -354,6 +355,14 @@ class PlayerViewModel(
         viewModelScope.launch {
             settingsPreferences.saveShowMiniLyric(show)
         }
+    }
+
+    val playerCoverBackground: StateFlow<PlayerCoverBackground> = settingsPreferences.playerCoverBackground.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), PlayerCoverBackground.DEFAULT
+    )
+
+    fun setPlayerCoverBackground(mode: PlayerCoverBackground) {
+        viewModelScope.launch { settingsPreferences.savePlayerCoverBackground(mode) }
     }
 
     // 播放页动态封面开关与当前动态封面视频地址

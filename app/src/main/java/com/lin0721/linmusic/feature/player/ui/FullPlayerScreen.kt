@@ -130,6 +130,9 @@ import com.lin0721.linmusic.core.player.QueueSourceDestination
 import com.lin0721.linmusic.core.player.resolveQueueSourceDestination
 import com.lin0721.linmusic.core.preferences.FullPlayerCard
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
+import com.lin0721.linmusic.core.preferences.PlayerCoverBackground
+import com.lin0721.linmusic.core.plugin.LayoutBackdrop
+import androidx.compose.ui.graphics.Brush
 import com.lin0721.linmusic.core.ui.theme.uiTween
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -537,6 +540,7 @@ private fun FullPlayerScreenContent(
     val storedShowMiniLyric by viewModel.showMiniLyric.collectAsStateWithLifecycle()
     val showMiniLyric = storedShowMiniLyric && !podcast.isPodcast
     val lyricsCardShowTranslation by viewModel.lyricsCardShowTranslation.collectAsStateWithLifecycle()
+    val playerCoverBackground by viewModel.playerCoverBackground.collectAsStateWithLifecycle()
     val dynamicCoverEnabled by viewModel.dynamicCoverEnabled.collectAsStateWithLifecycle()
     val dynamicCoverUrl by viewModel.dynamicCoverUrl.collectAsStateWithLifecycle()
     val dynamicCoverCacheKey by viewModel.dynamicCoverCacheKey.collectAsStateWithLifecycle()
@@ -710,6 +714,19 @@ private fun FullPlayerScreenContent(
         normalizeFullPlayerCoverUrl(rememberQueueItemCoverUrl(it.coverUrl, it.songId, it.localUri))
     }.orEmpty()
     val coverUrl = rawCoverUrl.ifBlank { fallbackCoverUrl }
+    var fullCoverReady by remember(playerCoverBackground, coverUrl) { mutableStateOf(false) }
+    val fullCoverMode = playerCoverBackground == PlayerCoverBackground.FULL_COVER && coverUrl.isNotBlank()
+    val chosenBackdrop = remember(playerCoverBackground, coverUrl.isNotBlank()) {
+        if (coverUrl.isBlank()) null else when (playerCoverBackground) {
+            PlayerCoverBackground.DEFAULT -> null
+            PlayerCoverBackground.FULL_COVER -> LayoutBackdrop(blur = 0f, scale = 1f, saturation = 1f,
+                dimLight = 0.48f, dimDark = 0.22f, drift = false)
+            PlayerCoverBackground.BLUR -> LayoutBackdrop(blur = 42f, scale = 1.1f, saturation = 1.1f,
+                dimLight = 0.68f, dimDark = 0.48f, drift = false)
+            PlayerCoverBackground.DYNAMIC_BLUR -> LayoutBackdrop(blur = 42f, scale = 1.35f, saturation = 1.2f,
+                dimLight = 0.68f, dimDark = 0.48f, drift = true)
+        }
+    }
     // 预览封面解析
     val previousCoverUrl = previousQueueItem?.let {
         normalizeFullPlayerCoverUrl(rememberQueueItemCoverUrl(it.coverUrl, it.songId, it.localUri))
@@ -871,7 +888,8 @@ private fun FullPlayerScreenContent(
             aiGuideViewModel.setSurfaceVisible(AiGuideSurface.CARD, false)
         }
     }
-    val allowMvBackground = showColumnLayout && !canUseWideLayout && pluginFullLayout == null
+    val allowMvBackground = showColumnLayout && !canUseWideLayout && pluginFullLayout == null &&
+        playerCoverBackground == PlayerCoverBackground.DEFAULT
     var isMvReady by remember { mutableStateOf(false) }
     LaunchedEffect(allowMvBackground, mvBackgroundEnabled, mvUrl) {
         if (!allowMvBackground || !mvBackgroundEnabled || mvUrl.isNullOrBlank()) {
@@ -1097,9 +1115,30 @@ private fun FullPlayerScreenContent(
                 }
             )
     ) {
-        val canvasScript = pluginFullLayout?.canvasScript
-        val coverBackdrop = pluginFullLayout?.frame?.backdrop
-        if (coverBackdrop != null) {
+        val canvasScript = if (chosenBackdrop == null) pluginFullLayout?.canvasScript else null
+        val coverBackdrop = if (chosenBackdrop == null) pluginFullLayout?.frame?.backdrop else null
+        if (chosenBackdrop != null) {
+            key(playerCoverBackground) {
+                CoverBlurBackdrop(
+                    coverUrl = coverUrl,
+                    style = chosenBackdrop,
+                    playing = isPlaying && !isLyricsFullScreen && isPlayerVisible,
+                    modifier = Modifier.matchParentSize(),
+                    decodeEdge = if (fullCoverMode) 1024 else 256,
+                    explicitDrift = playerCoverBackground == PlayerCoverBackground.DYNAMIC_BLUR,
+                    onCoverReadyChanged = { if (fullCoverMode) fullCoverReady = it }
+                )
+            }
+            if (fullCoverMode) {
+                val scrim = MaterialTheme.colorScheme.background
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                    0f to scrim.copy(alpha = 0.35f),
+                    0.35f to scrim.copy(alpha = 0.04f),
+                    0.62f to scrim.copy(alpha = 0.32f),
+                    1f to scrim.copy(alpha = 0.96f)
+                )))
+            }
+        } else if (coverBackdrop != null) {
             CoverBlurBackdrop(
                 coverUrl = coverUrl,
                 style = coverBackdrop,
@@ -1107,7 +1146,7 @@ private fun FullPlayerScreenContent(
                 modifier = Modifier.matchParentSize()
             )
         }
-        if (canvasScript != null) {
+        if (canvasScript != null && pluginFullLayout != null) {
             val canvasInfo = rememberPluginCanvasInfo(
                 trackId = currentTrack.mediaId,
                 durationMs = if (duration > 0L) duration else (songDetail?.dt ?: 0L),
@@ -1128,7 +1167,7 @@ private fun FullPlayerScreenContent(
                     transparent = coverBackdrop != null
                 )
             }
-        } else if (coverBackdrop == null) PlayerBackdrop(
+        } else if (coverBackdrop == null && chosenBackdrop == null) PlayerBackdrop(
             base = colors.base,
             mode = BackdropMode.Collapsed,
             translationYProvider = { if (showColumnLayout) scrollMetrics.backgroundTranslationY else 0f },
@@ -1370,7 +1409,8 @@ private fun FullPlayerScreenContent(
                         viewportCoordinatesProvider = { viewportCoordsState.value },
                         mvTargetBoundsProvider = mvTargetBoundsProvider,
                         staticCoverInteractive = isStaticCoverInteractive,
-                        dynamicCoverEnabled = dynamicCoverEnabled && !hasMvBackground && !keepMvBackground,
+                        fullCoverBackgroundReady = fullCoverMode && fullCoverReady,
+                        dynamicCoverEnabled = dynamicCoverEnabled && !hasMvBackground && !keepMvBackground && !fullCoverMode,
                         dynamicCoverUrl = dynamicCoverUrl,
                         dynamicCoverCacheKey = dynamicCoverCacheKey,
                         isDynamicCoverPlaying = isPlaying && !isLyricsFullScreen && isPlayerVisible && !hasMvBackground && !keepMvBackground,
@@ -1519,7 +1559,7 @@ private fun FullPlayerScreenContent(
                         contentScale = ContentScale.Crop,
                         shape = RoundedCornerShape(RadiusCompact),
                         elevation = 24.dp,
-                        modifier = coverModifier,
+                        modifier = coverModifier.graphicsLayer { alpha = if (fullCoverMode && fullCoverReady) 0f else 1f },
                         onCancelPending = viewModel.playerManager::cancelPendingSkip,
                         queueTarget = swipeQueueTarget,
                         onLongClick = onCoverLongClick
@@ -1791,6 +1831,8 @@ private fun FullPlayerScreenContent(
             onToggleMiniLyric = viewModel::toggleMiniLyric,
             onToggleLyricsCardTranslation = viewModel::setLyricsCardShowTranslation,
             onToggleMvBackground = viewModel::toggleMvBackground,
+            playerCoverBackground = playerCoverBackground,
+            onPlayerCoverBackgroundSelected = viewModel::setPlayerCoverBackground,
             onPlayAtIndex = { viewModel.playerManager.playAtIndex(it) },
             onRemoveSong = { songId ->
                 // 用实时队列定位，避免高速连划时拿到的下标已经过期

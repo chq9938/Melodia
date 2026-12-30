@@ -1,6 +1,10 @@
 package com.lin0721.linmusic.feature.player.ui
 
 import com.lin0721.linmusic.core.ui.theme.carSheetWindowInsets
+import com.lin0721.linmusic.core.ui.theme.carCenteredDialogModifier
+import com.lin0721.linmusic.core.preferences.PlayerCoverBackground
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import com.lin0721.linmusic.core.ui.theme.carModalWindowInsets
 
 import android.content.Intent
@@ -99,6 +103,8 @@ fun SongMoreOptionsSheet(
     onToggleLyricsCardTranslation: (Boolean) -> Unit = {},
     mvBackgroundEnabled: Boolean = false,
     onToggleMvBackground: (Boolean) -> Unit = {},
+    playerCoverBackground: PlayerCoverBackground? = null,
+    onPlayerCoverBackgroundSelected: (PlayerCoverBackground) -> Unit = {},
     onToggleLike: () -> Unit,
     onAlbumClick: () -> Unit,
     onArtistClick: () -> Unit,
@@ -123,6 +129,7 @@ fun SongMoreOptionsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var showBackgroundPicker by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -197,6 +204,46 @@ fun SongMoreOptionsSheet(
                 color = MelodiaColors.Divider,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = MelodiaSpacing.sm)
             )
+
+            if (playerCoverBackground != null) {
+                OptionRow(
+                    icon = MelodiaIcons.Album,
+                    text = "播放器背景",
+                    subtitle = playerCoverBackground.displayName(),
+                    onClick = { showBackgroundPicker = true }
+                )
+                if (showBackgroundPicker) {
+                    AlertDialog(
+                        modifier = carCenteredDialogModifier(),
+                        onDismissRequest = { showBackgroundPicker = false },
+                        title = { Text("播放器背景") },
+                        text = {
+                            Column {
+                                PlayerCoverBackground.entries.forEach { mode ->
+                                    val selected = playerCoverBackground == mode
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .selectable(selected = selected, role = Role.RadioButton, onClick = {
+                                                onPlayerCoverBackgroundSelected(mode)
+                                                showBackgroundPicker = false
+                                                scope.launch { sheetState.hide(); onDismiss() }
+                                            }).padding(vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RadioButton(selected = selected, onClick = null)
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(mode.displayName(), color = MelodiaColors.TextPrimary)
+                                            Text(mode.description(), color = MelodiaColors.TextSecondary, fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { showBackgroundPicker = false }) { Text("取消") } }
+                    )
+                }
+            }
 
             val coreStrings = S.player.core
             val queueStrings = S.player.queue
@@ -699,4 +746,18 @@ private fun OptionRow(
             trailing()
         }
     }
+}
+
+private fun PlayerCoverBackground.displayName(): String = when (this) {
+    PlayerCoverBackground.DEFAULT -> "默认渐变"
+    PlayerCoverBackground.FULL_COVER -> "全屏封面"
+    PlayerCoverBackground.BLUR -> "静态模糊"
+    PlayerCoverBackground.DYNAMIC_BLUR -> "动态模糊"
+}
+
+private fun PlayerCoverBackground.description(): String = when (this) {
+    PlayerCoverBackground.DEFAULT -> "保留原播放器背景与动态封面设置"
+    PlayerCoverBackground.FULL_COVER -> "封面铺满播放面板，控件区域渐变遮罩"
+    PlayerCoverBackground.BLUR -> "柔和模糊封面，保留方形封面"
+    PlayerCoverBackground.DYNAMIC_BLUR -> "模糊背景轻微游动，暂停时停止"
 }

@@ -92,6 +92,7 @@ fun FullPlayerCoverArt(
     viewportCoordinatesProvider: () -> LayoutCoordinates? = { null },
     mvTargetBoundsProvider: () -> MvTargetBounds? = { null },
     staticCoverInteractive: Boolean = true,
+    fullCoverBackgroundReady: Boolean = false,
     onSourceBarHeightChanged: (Int) -> Unit = {},
     dynamicCoverEnabled: Boolean = false,
     dynamicCoverUrl: String? = null,
@@ -176,7 +177,7 @@ fun FullPlayerCoverArt(
                             .graphicsLayer {
                                 val p = dynamicCoverProgressProvider().coerceIn(0f, 1f)
                                 if (p <= 0f) {
-                                    alpha = 1f
+                                    alpha = if (fullCoverBackgroundReady) 0f else 1f
                                     scaleX = 1f
                                     scaleY = 1f
                                     translationX = 0f
