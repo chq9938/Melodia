@@ -1434,527 +1434,416 @@ private fun FullPlayerScreenContent(
             }
         }
 
-        // 宽屏两栏：按全屏最终宽度排一次、贴面板停靠侧放置，铺开过程中卡片另一侧边缘逐步露出，同时淡入
-        if (showWideLayout) {
-            val wideLayoutModifier = Modifier
-                .align(if (isPanelAtStart) Alignment.TopStart else Alignment.TopEnd)
-                .wrapContentWidth(align = if (isPanelAtStart) Alignment.Start else Alignment.End, unbounded = true)
-                .width(fullscreenContentWidth)
-                .padding(
-                    top = melodiaStatusBarTopPadding(),
-                    bottom = melodiaNavigationBarBottomPadding()
-                )
-                .graphicsLayer {
-                    alpha = ((fullscreenProgress() - WideCrossfadeSplit) / (1f - WideCrossfadeSplit))
-                        .coerceIn(0f, 1f)
-                }
+        PlayerRenderLayer {
+            // 宽屏两栏：按全屏最终宽度排一次、贴面板停靠侧放置，铺开过程中卡片另一侧边缘逐步露出，同时淡入
+            if (showWideLayout) {
+                val wideLayoutModifier = Modifier
+                    .align(if (isPanelAtStart) Alignment.TopStart else Alignment.TopEnd)
+                    .wrapContentWidth(align = if (isPanelAtStart) Alignment.Start else Alignment.End, unbounded = true)
+                    .width(fullscreenContentWidth)
+                    .padding(
+                        top = melodiaStatusBarTopPadding(),
+                        bottom = melodiaNavigationBarBottomPadding()
+                    )
+                    .graphicsLayer {
+                        alpha = ((fullscreenProgress() - WideCrossfadeSplit) / (1f - WideCrossfadeSplit))
+                            .coerceIn(0f, 1f)
+                    }
 
-            // 插件去掉宿主顶栏，且布局（含各变体）里没有一定看得见的收起按钮时，在左上角补一个
-            val wideHeaderHidden = pluginWideLayout?.frame?.header == LayoutHeader.NONE
-            val wideNeedsCollapse = wideHeaderHidden && pluginWideLayout != null &&
-                (listOf(pluginWideLayout.root) + pluginWideLayout.variants.map { it.root }).any { root ->
-                    pluginWideLayout.hostContent || !root.reliablyShows { it.type == LayoutNodeType.COLLAPSE_BUTTON }
-                }
-            FullPlayerWideLayout(
-                showSourceBar = !wideHeaderHidden,
-                overlay = if (wideNeedsCollapse) {
-                    {
-                        FullPlayerCollapseButtons(
+                // 插件去掉宿主顶栏，且布局（含各变体）里没有一定看得见的收起按钮时，在左上角补一个
+                val wideHeaderHidden = pluginWideLayout?.frame?.header == LayoutHeader.NONE
+                val wideNeedsCollapse = wideHeaderHidden && pluginWideLayout != null &&
+                    (listOf(pluginWideLayout.root) + pluginWideLayout.variants.map { it.root }).any { root ->
+                        pluginWideLayout.hostContent || !root.reliablyShows { it.type == LayoutNodeType.COLLAPSE_BUTTON }
+                    }
+                FullPlayerWideLayout(
+                    showSourceBar = !wideHeaderHidden,
+                    overlay = if (wideNeedsCollapse) {
+                        {
+                            FullPlayerCollapseButtons(
+                                onClose = onClose,
+                                onToggleSidebarFullscreen = onToggleSidebarFullscreen,
+                                isSidebarFullscreen = isSidebarFullscreen,
+                                modifier = Modifier.align(Alignment.TopStart).padding(horizontal = MelodiaSpacing.lg).padding(top = MelodiaSpacing.md)
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    lyricsStyle = rememberPluginLyricsStyle(),
+                    lyricsPadding = pluginWideLayout?.frame?.lyricsPadding,
+                    lyricsMaxWidth = pluginWideLayout?.frame?.lyricsMaxWidth,
+                    showCards = !(pluginWideLayout?.extendedApi == true && pluginWideLayout.frame.cards == false),
+                    aiGuideTrack = aiGuideTrack,
+                    aiGuideViewModel = aiGuideViewModel,
+                    onOpenAiGuideSettings = {
+                        isLyricsFullScreen = false
+                        onOpenAiGuideSettings()
+                    },
+                    sourceBar = { barModifier ->
+                        FullPlayerSourceBar(
+                            playContext = playContext,
+                            podcastRadioName = podcast.radioName,
                             onClose = onClose,
+                            onMoreClick = { showMoreOptionsSheet = true },
                             onToggleSidebarFullscreen = onToggleSidebarFullscreen,
                             isSidebarFullscreen = isSidebarFullscreen,
-                            modifier = Modifier.align(Alignment.TopStart).padding(horizontal = MelodiaSpacing.lg).padding(top = MelodiaSpacing.md)
+                            onFullscreenLyricsClick = { openFullScreenLyrics(false) },
+                            onPlaylistClick = openPlaylistSource,
+                            modifier = barModifier
                         )
-                    }
+                    },
+                    cover = { coverModifier ->
+                        SwipeToSkipCover(
+                            coverUrl = coverUrl,
+                            previousCoverUrl = previousCoverUrl,
+                            nextCoverUrl = nextCoverUrl,
+                            onConfirmPrevious = viewModel.playerManager::skipToPrevious,
+                            onConfirmNext = viewModel.playerManager::playNext,
+                            currentKey = currentTrack.mediaId,
+                            previousKey = previousQueueItem?.songId?.toString(),
+                            nextKey = nextQueueItem?.songId?.toString(),
+                            contentScale = ContentScale.Crop,
+                            shape = RoundedCornerShape(RadiusCompact),
+                            elevation = 24.dp,
+                            modifier = coverModifier.graphicsLayer { alpha = if (fullCoverMode && fullCoverReady) 0f else 1f },
+                            onCancelPending = viewModel.playerManager::cancelPendingSkip,
+                            queueTarget = swipeQueueTarget,
+                            onLongClick = onCoverLongClick
+                        )
+                    },
+                    playbackControls = {
+                        SongInfo(
+                            title = displayedTitle,
+                            artist = displayedArtist,
+                            isLiked = effectiveSongDetailState.isLiked,
+                            onToggleLike = onCollectButtonClick,
+                            onArtistClick = openSongArtist,
+                            onAlbumClick = openSongAlbum,
+                            podcast = podcast,
+                            onToggleSubscribe = viewModel::toggleSubscribe,
+                            isPersonalFm = isPersonalFm,
+                            personalFmMode = personalFmMode,
+                            onPersonalFmModeClick = { showPersonalFmModeSheet = true },
+                            showSongLike = !isPersonalFm &&
+                                (playerButtonLayout.leftSlot != PlayerButton.LIKE && playerButtonLayout.rightSlot != PlayerButton.LIKE)
+                        )
+                        ProgressSection(
+                            currentPositionProvider = currentPositionProvider,
+                            duration = if (duration > 0L) duration else (songDetail?.dt ?: 0L),
+                            onSeek = viewModel::seekToTime,
+                            chorusStartMs = songDetailState.chorusStartMs
+                        )
+                        PlaybackControls(
+                            isPlaying = playWhenReady,
+                            onTogglePlay = onTogglePlay,
+                            onPlayNext = viewModel.playerManager::playNext,
+                            onPlayPrevious = viewModel.playerManager::playPrevious,
+                            onToggleShuffle = viewModel.playerManager::toggleShuffle,
+                            onToggleRepeat = viewModel.playerManager::toggleRepeat,
+                            playMode = playMode,
+                            isRoaming = playContext == "similar_roaming",
+                            onDisableRoaming = { viewModel.playerManager.disableRoaming() },
+                            isIntelligence = playContext == "intelligence",
+                            onDisableIntelligence = { viewModel.playerManager.disableIntelligence() },
+                            isPersonalFm = isPersonalFm,
+                            onTrashFm = viewModel::trashCurrentFmSong,
+                            showModeButtons = !podcast.isPodcast,
+                            playerButtonLayout = playerButtonLayout,
+                            isLiked = effectiveSongDetailState.isLiked,
+                            onToggleLike = onCollectButtonClick,
+                            isHeartModeAvailable = isHeartModeAvailable,
+                            onToggleIntelligence = viewModel.playerManager::toggleIntelligence,
+                            onSeekBack = {
+                                viewModel.seekToTime(PodcastSeekPolicy.seekBackTarget(currentPositionProvider()))
+                            },
+                            onSeekForward = {
+                                val dur = if (duration > 0L) duration else (songDetail?.dt ?: 0L)
+                                viewModel.seekToTime(PodcastSeekPolicy.seekForwardTarget(currentPositionProvider(), dur))
+                            },
+                            sleepTimerActive = sleepTimerRemaining > 0L,
+                            onSleepTimerClick = { showTimerSheet = true },
+                            onDislikeNotSupported = onDislikeNotSupported
+                        )
+                        ActionButtons(
+                            onOutputDeviceClick = { showOutputDeviceSheet = true },
+                            onQueueClick = { showQueueSheet = true },
+                            onShareClick = { shareCurrentSong() },
+                            connectedDevice = connectedDevice,
+                            remoteDeviceName = remoteDeviceName,
+                            qualityLabel = qualityLabel,
+                            onQualityClick = { showQualityDetailSheet = true },
+                            showLyricsControls = !podcast.isPodcast,
+                            secondaryMode = fullScreenLyricSecondaryMode,
+                            hasTranslation = hasTranslation,
+                            hasRoma = hasRoma,
+                            onToggleSecondaryMode = handleToggleSecondaryMode,
+                            onLyricsSettingsClick = { showLyricsSettingsSheet = true },
+                            playerButtonLayout = playerButtonLayout,
+                            onMoreClick = { showMoreOptionsSheet = true },
+                            onSleepTimerClick = { showTimerSheet = true },
+                            sleepTimerActive = sleepTimerRemaining > 0L,
+                            onCommentsClick = { showCommentsSheet = true },
+                            onLyricsClick = { openFullScreenLyrics(false) },
+                            isPodcast = podcast.isPodcast,
+                            playbackSpeed = playbackSpeed,
+                            onSpeedClick = openSpeedPicker
+                        )
+                    },
+                    lyrics = songDetailState.lyrics,
+                    isLyricsLoading = songDetailState.isLyricsLoading,
+                    currentLyricIndex = currentLyricIndex,
+                    activeLyricIndices = activeLyricIndices,
+                    // 宽屏两栏的歌词直接铺在页面上，浅色下未唱到的行改用三级文字色
+                    highlightColor = if (MelodiaColors.IsDark) colors.textHighlight else MelodiaColors.TextTertiary,
+                    lyricColors = rememberPluginLyricColors(lyricsCoverColors),
+                    currentPositionProvider = lyricPositionProvider,
+                    isPlaying = isPlaying,
+                    onLyricClick = { line -> viewModel.seekToTime(line.timeMs) },
+                    onSeek = viewModel::seekToTime,
+                    onLyricsVisibleChange = { isWideLyricsVisible = it },
+                    leftFraction = pluginWideLayout?.frame?.split,
+                    pluginLeftColumn = if (pluginWideLayout != null && !pluginWideLayout.hostContent && pluginParts != null) {
+                        {
+                            BoxWithConstraints(Modifier.fillMaxSize()) {
+                                CompositionLocalProvider(
+                                    LocalLayoutCoverColors provides pluginParts.coverColors,
+                                    LocalLayoutEnvironment provides pluginParts.environment(pluginWideLayout.pluginId)
+                                ) {
+                                    PlayerLayoutView(pluginWideLayout.select(maxWidth.value, isLandscape), Modifier.fillMaxSize(), pluginParts.binding::prepare) { node, nodeModifier ->
+                                        pluginParts.Component(node, nodeModifier)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                    infoCards = {
+                        fullPlayerInfoGrid(
+                            songState = songDetailState,
+                            colors = colors,
+                            commentsState = commentsState,
+                            cardLayout = cardLayout,
+                            cardEntries = cardEntries,
+                            onCommentsClick = { showCommentsSheet = true },
+                            onRetryComments = viewModel::retryComments,
+                            onFollowArtistClick = { artistId -> viewModel.toggleArtistFollow(artistId) },
+                            onArtistClick = cardArtistClick,
+                            onAlbumClick = cardAlbumClick,
+                            onSelectArtist = { index -> viewModel.selectArtist(index) },
+                            onEditCardsClick = { showCardEditorSheet = true }
+                        )
+                    },
+                    modifier = wideLayoutModifier
+                )
+            }
+
+        }
+
+        PlayerRenderLayer {
+            val shareSongId = currentTrack.mediaId.toLongOrNull()
+                ?.takeIf { it > 0 && !songDetailState.isLocalOnly && !podcast.isPodcast }
+
+            FullPlayerLyricsOverlay(
+                visible = isLyricsFullScreen,
+                coverage = lyricsCoverage,
+                songState = effectiveSongDetailState,
+                colors = if (pluginLyricsLayout?.frame?.canvasColors?.isNotEmpty() == true) colorPalette else colors,
+                currentLyricIndex = currentLyricIndex,
+                activeLyricIndices = activeLyricIndices,
+                title = title,
+                artist = artist,
+                coverUrl = coverUrl,
+                songLink = songLink,
+                songId = shareSongId,
+                hazeState = hazeState,
+                isPlaying = isPlaying,
+                currentPositionProvider = currentPositionProvider,
+                lyricPositionProvider = lyricPositionProvider,
+                duration = duration,
+                playMode = playMode,
+                onSeek = { timeMs ->
+                    viewModel.seekToTime(timeMs)
+                },
+                onClose = {
+                    isLyricsFullScreen = false
+                },
+                onControlsVisibilityChange = onLyricsControlsVisibilityChange,
+                onTogglePlay = onTogglePlay,
+                onPlayNext = viewModel.playerManager::playNext,
+                onPlayPrevious = viewModel.playerManager::playPrevious,
+                onToggleShuffle = viewModel.playerManager::toggleShuffle,
+                onToggleRepeat = viewModel.playerManager::toggleRepeat,
+                onMoreClick = { showMoreOptionsSheet = true },
+                isPersonalFm = isPersonalFm,
+                isPodcast = podcast.isPodcast,
+                onTrashFm = viewModel::trashCurrentFmSong,
+                onToggleLike = onCollectButtonClick,
+                isHeartModeActive = playContext == PlaybackController.CONTEXT_INTELLIGENCE,
+                isHeartModeAvailable = isHeartModeAvailable,
+                onToggleIntelligence = viewModel.playerManager::toggleIntelligence,
+                sleepTimerActive = sleepTimerRemaining > 0L,
+                onSleepTimerClick = { showTimerSheet = true },
+                onDislikeNotSupported = onDislikeNotSupported,
+                onNavigateToPrivateChat = { uid ->
+                    isLyricsFullScreen = false
+                    onNavigateToPrivateChat(uid)
+                },
+                pluginContent = if (pluginLyricsLayout != null && !pluginLyricsLayout.hostContent && pluginParts != null) {
+                    { slots -> LyricsPagePluginContent(pluginLyricsLayout, pluginParts, isLandscape, slots) }
                 } else {
                     null
                 },
-                lyricsStyle = rememberPluginLyricsStyle(),
-                lyricsPadding = pluginWideLayout?.frame?.lyricsPadding,
-                lyricsMaxWidth = pluginWideLayout?.frame?.lyricsMaxWidth,
-                showCards = !(pluginWideLayout?.extendedApi == true && pluginWideLayout.frame.cards == false),
+                trackId = currentTrack.mediaId,
                 aiGuideTrack = aiGuideTrack,
+                initialShowAiGuide = openLyricsInAiGuide,
                 aiGuideViewModel = aiGuideViewModel,
                 onOpenAiGuideSettings = {
                     isLyricsFullScreen = false
                     onOpenAiGuideSettings()
                 },
-                sourceBar = { barModifier ->
-                    FullPlayerSourceBar(
-                        playContext = playContext,
-                        podcastRadioName = podcast.radioName,
-                        onClose = onClose,
-                        onMoreClick = { showMoreOptionsSheet = true },
-                        onToggleSidebarFullscreen = onToggleSidebarFullscreen,
-                        isSidebarFullscreen = isSidebarFullscreen,
-                        onFullscreenLyricsClick = { openFullScreenLyrics(false) },
-                        onPlaylistClick = openPlaylistSource,
-                        modifier = barModifier
-                    )
-                },
-                cover = { coverModifier ->
-                    SwipeToSkipCover(
-                        coverUrl = coverUrl,
-                        previousCoverUrl = previousCoverUrl,
-                        nextCoverUrl = nextCoverUrl,
-                        onConfirmPrevious = viewModel.playerManager::skipToPrevious,
-                        onConfirmNext = viewModel.playerManager::playNext,
-                        currentKey = currentTrack.mediaId,
-                        previousKey = previousQueueItem?.songId?.toString(),
-                        nextKey = nextQueueItem?.songId?.toString(),
-                        contentScale = ContentScale.Crop,
-                        shape = RoundedCornerShape(RadiusCompact),
-                        elevation = 24.dp,
-                        modifier = coverModifier.graphicsLayer { alpha = if (fullCoverMode && fullCoverReady) 0f else 1f },
-                        onCancelPending = viewModel.playerManager::cancelPendingSkip,
-                        queueTarget = swipeQueueTarget,
-                        onLongClick = onCoverLongClick
-                    )
-                },
-                playbackControls = {
-                    SongInfo(
-                        title = displayedTitle,
-                        artist = displayedArtist,
-                        isLiked = effectiveSongDetailState.isLiked,
-                        onToggleLike = onCollectButtonClick,
-                        onArtistClick = openSongArtist,
-                        onAlbumClick = openSongAlbum,
-                        podcast = podcast,
-                        onToggleSubscribe = viewModel::toggleSubscribe,
-                        isPersonalFm = isPersonalFm,
-                        personalFmMode = personalFmMode,
-                        onPersonalFmModeClick = { showPersonalFmModeSheet = true },
-                        showSongLike = !isPersonalFm &&
-                            (playerButtonLayout.leftSlot != PlayerButton.LIKE && playerButtonLayout.rightSlot != PlayerButton.LIKE)
-                    )
-                    ProgressSection(
-                        currentPositionProvider = currentPositionProvider,
-                        duration = if (duration > 0L) duration else (songDetail?.dt ?: 0L),
-                        onSeek = viewModel::seekToTime,
-                        chorusStartMs = songDetailState.chorusStartMs
-                    )
-                    PlaybackControls(
-                        isPlaying = playWhenReady,
-                        onTogglePlay = onTogglePlay,
-                        onPlayNext = viewModel.playerManager::playNext,
-                        onPlayPrevious = viewModel.playerManager::playPrevious,
-                        onToggleShuffle = viewModel.playerManager::toggleShuffle,
-                        onToggleRepeat = viewModel.playerManager::toggleRepeat,
-                        playMode = playMode,
-                        isRoaming = playContext == "similar_roaming",
-                        onDisableRoaming = { viewModel.playerManager.disableRoaming() },
-                        isIntelligence = playContext == "intelligence",
-                        onDisableIntelligence = { viewModel.playerManager.disableIntelligence() },
-                        isPersonalFm = isPersonalFm,
-                        onTrashFm = viewModel::trashCurrentFmSong,
-                        showModeButtons = !podcast.isPodcast,
-                        playerButtonLayout = playerButtonLayout,
-                        isLiked = effectiveSongDetailState.isLiked,
-                        onToggleLike = onCollectButtonClick,
-                        isHeartModeAvailable = isHeartModeAvailable,
-                        onToggleIntelligence = viewModel.playerManager::toggleIntelligence,
-                        onSeekBack = {
-                            viewModel.seekToTime(PodcastSeekPolicy.seekBackTarget(currentPositionProvider()))
-                        },
-                        onSeekForward = {
-                            val dur = if (duration > 0L) duration else (songDetail?.dt ?: 0L)
-                            viewModel.seekToTime(PodcastSeekPolicy.seekForwardTarget(currentPositionProvider(), dur))
-                        },
-                        sleepTimerActive = sleepTimerRemaining > 0L,
-                        onSleepTimerClick = { showTimerSheet = true },
-                        onDislikeNotSupported = onDislikeNotSupported
-                    )
-                    ActionButtons(
-                        onOutputDeviceClick = { showOutputDeviceSheet = true },
-                        onQueueClick = { showQueueSheet = true },
-                        onShareClick = { shareCurrentSong() },
-                        connectedDevice = connectedDevice,
-                        remoteDeviceName = remoteDeviceName,
-                        qualityLabel = qualityLabel,
-                        onQualityClick = { showQualityDetailSheet = true },
-                        showLyricsControls = !podcast.isPodcast,
-                        secondaryMode = fullScreenLyricSecondaryMode,
-                        hasTranslation = hasTranslation,
-                        hasRoma = hasRoma,
-                        onToggleSecondaryMode = handleToggleSecondaryMode,
-                        onLyricsSettingsClick = { showLyricsSettingsSheet = true },
-                        playerButtonLayout = playerButtonLayout,
-                        onMoreClick = { showMoreOptionsSheet = true },
-                        onSleepTimerClick = { showTimerSheet = true },
-                        sleepTimerActive = sleepTimerRemaining > 0L,
-                        onCommentsClick = { showCommentsSheet = true },
-                        onLyricsClick = { openFullScreenLyrics(false) },
-                        isPodcast = podcast.isPodcast,
-                        playbackSpeed = playbackSpeed,
-                        onSpeedClick = openSpeedPicker
-                    )
-                },
-                lyrics = songDetailState.lyrics,
-                isLyricsLoading = songDetailState.isLyricsLoading,
-                currentLyricIndex = currentLyricIndex,
-                activeLyricIndices = activeLyricIndices,
-                // 宽屏两栏的歌词直接铺在页面上，浅色下未唱到的行改用三级文字色
-                highlightColor = if (MelodiaColors.IsDark) colors.textHighlight else MelodiaColors.TextTertiary,
-                lyricColors = rememberPluginLyricColors(lyricsCoverColors),
-                currentPositionProvider = lyricPositionProvider,
-                isPlaying = isPlaying,
-                onLyricClick = { line -> viewModel.seekToTime(line.timeMs) },
-                onSeek = viewModel::seekToTime,
-                onLyricsVisibleChange = { isWideLyricsVisible = it },
-                leftFraction = pluginWideLayout?.frame?.split,
-                pluginLeftColumn = if (pluginWideLayout != null && !pluginWideLayout.hostContent && pluginParts != null) {
-                    {
-                        BoxWithConstraints(Modifier.fillMaxSize()) {
-                            CompositionLocalProvider(
-                                LocalLayoutCoverColors provides pluginParts.coverColors,
-                                LocalLayoutEnvironment provides pluginParts.environment(pluginWideLayout.pluginId)
-                            ) {
-                                PlayerLayoutView(pluginWideLayout.select(maxWidth.value, isLandscape), Modifier.fillMaxSize(), pluginParts.binding::prepare) { node, nodeModifier ->
-                                    pluginParts.Component(node, nodeModifier)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    null
-                },
-                infoCards = {
-                    fullPlayerInfoGrid(
-                        songState = songDetailState,
-                        colors = colors,
-                        commentsState = commentsState,
-                        cardLayout = cardLayout,
-                        cardEntries = cardEntries,
-                        onCommentsClick = { showCommentsSheet = true },
-                        onRetryComments = viewModel::retryComments,
-                        onFollowArtistClick = { artistId -> viewModel.toggleArtistFollow(artistId) },
-                        onArtistClick = cardArtistClick,
-                        onAlbumClick = cardAlbumClick,
-                        onSelectArtist = { index -> viewModel.selectArtist(index) },
-                        onEditCardsClick = { showCardEditorSheet = true }
-                    )
-                },
-                modifier = wideLayoutModifier
+                modifier = Modifier.backDismissPreview(lyricsBackDismissState, TransformOrigin(0.5f, 1f))
             )
-        }
 
-        val shareSongId = currentTrack.mediaId.toLongOrNull()
-            ?.takeIf { it > 0 && !songDetailState.isLocalOnly && !podcast.isPodcast }
+            if (showShareCard) {
+                LyricShareSheet(
+                    lyrics = songDetailState.lyrics,
+                    currentIndex = currentLyricIndex,
+                    title = title,
+                    artist = artist,
+                    coverUrl = coverUrl,
+                    durationMs = duration,
+                    songLink = songLink,
+                    songId = shareSongId,
+                    initialKind = ShareCardKind.SONG,
+                    onDismiss = { showShareCard = false },
+                    onNavigateToPrivateChat = onNavigateToPrivateChat
+                )
+            }
 
-        FullPlayerLyricsOverlay(
-            visible = isLyricsFullScreen,
-            coverage = lyricsCoverage,
-            songState = effectiveSongDetailState,
-            colors = if (pluginLyricsLayout?.frame?.canvasColors?.isNotEmpty() == true) colorPalette else colors,
-            currentLyricIndex = currentLyricIndex,
-            activeLyricIndices = activeLyricIndices,
-            title = title,
-            artist = artist,
-            coverUrl = coverUrl,
-            songLink = songLink,
-            songId = shareSongId,
-            hazeState = hazeState,
-            isPlaying = isPlaying,
-            currentPositionProvider = currentPositionProvider,
-            lyricPositionProvider = lyricPositionProvider,
-            duration = duration,
-            playMode = playMode,
-            onSeek = { timeMs ->
-                viewModel.seekToTime(timeMs)
-            },
-            onClose = {
-                isLyricsFullScreen = false
-            },
-            onControlsVisibilityChange = onLyricsControlsVisibilityChange,
-            onTogglePlay = onTogglePlay,
-            onPlayNext = viewModel.playerManager::playNext,
-            onPlayPrevious = viewModel.playerManager::playPrevious,
-            onToggleShuffle = viewModel.playerManager::toggleShuffle,
-            onToggleRepeat = viewModel.playerManager::toggleRepeat,
-            onMoreClick = { showMoreOptionsSheet = true },
-            isPersonalFm = isPersonalFm,
-            isPodcast = podcast.isPodcast,
-            onTrashFm = viewModel::trashCurrentFmSong,
-            onToggleLike = onCollectButtonClick,
-            isHeartModeActive = playContext == PlaybackController.CONTEXT_INTELLIGENCE,
-            isHeartModeAvailable = isHeartModeAvailable,
-            onToggleIntelligence = viewModel.playerManager::toggleIntelligence,
-            sleepTimerActive = sleepTimerRemaining > 0L,
-            onSleepTimerClick = { showTimerSheet = true },
-            onDislikeNotSupported = onDislikeNotSupported,
-            onNavigateToPrivateChat = { uid ->
-                isLyricsFullScreen = false
-                onNavigateToPrivateChat(uid)
-            },
-            pluginContent = if (pluginLyricsLayout != null && !pluginLyricsLayout.hostContent && pluginParts != null) {
-                { slots -> LyricsPagePluginContent(pluginLyricsLayout, pluginParts, isLandscape, slots) }
+            if (artistPickerEntries.isNotEmpty()) {
+                ArtistPickerSheet(
+                    artists = artistPickerEntries,
+                    onArtistClick = onArtistClick,
+                    onDismiss = { artistPickerEntries = emptyList() },
+                    onArtistEntityClick = onKugouArtistClick,
+                    resolveAvatars = viewModel::resolveArtistAvatars
+                )
+            }
+
+            val queuePodcastProgress = if (showQueueSheet) {
+                viewModel.podcastProgress.collectAsStateWithLifecycle().value
             } else {
-                null
-            },
-            trackId = currentTrack.mediaId,
-            aiGuideTrack = aiGuideTrack,
-            initialShowAiGuide = openLyricsInAiGuide,
-            aiGuideViewModel = aiGuideViewModel,
-            onOpenAiGuideSettings = {
-                isLyricsFullScreen = false
-                onOpenAiGuideSettings()
-            },
-            modifier = Modifier.backDismissPreview(lyricsBackDismissState, TransformOrigin(0.5f, 1f))
-        )
+                emptyMap()
+            }
 
-        if (showShareCard) {
-            LyricShareSheet(
-                lyrics = songDetailState.lyrics,
-                currentIndex = currentLyricIndex,
+            FullPlayerSheets(
+                songState = effectiveSongDetailState,
+                showQueueSheet = showQueueSheet,
+                showMoreOptionsSheet = showMoreOptionsSheet,
+                collectSongId = collectSongId,
+                collectState = collectState,
+                showTimerSheet = showTimerSheet,
+                showOutputDeviceSheet = showOutputDeviceSheet,
+                queue = queue,
+                currentQueueIndex = currentQueueIndex,
+                playMode = playMode,
+                playContext = playContext,
+                playSource = playSource,
+                onSourceClick = openPlaylistSource,
+                isPlaying = isPlaying,
                 title = title,
                 artist = artist,
                 coverUrl = coverUrl,
-                durationMs = duration,
-                songLink = songLink,
-                songId = shareSongId,
-                initialKind = ShareCardKind.SONG,
-                onDismiss = { showShareCard = false },
-                onNavigateToPrivateChat = onNavigateToPrivateChat
-            )
-        }
-
-        if (artistPickerEntries.isNotEmpty()) {
-            ArtistPickerSheet(
-                artists = artistPickerEntries,
-                onArtistClick = onArtistClick,
-                onDismiss = { artistPickerEntries = emptyList() },
-                onArtistEntityClick = onKugouArtistClick,
-                resolveAvatars = viewModel::resolveArtistAvatars
-            )
-        }
-
-        val queuePodcastProgress = if (showQueueSheet) {
-            viewModel.podcastProgress.collectAsStateWithLifecycle().value
-        } else {
-            emptyMap()
-        }
-
-        FullPlayerSheets(
-            songState = effectiveSongDetailState,
-            showQueueSheet = showQueueSheet,
-            showMoreOptionsSheet = showMoreOptionsSheet,
-            collectSongId = collectSongId,
-            collectState = collectState,
-            showTimerSheet = showTimerSheet,
-            showOutputDeviceSheet = showOutputDeviceSheet,
-            queue = queue,
-            currentQueueIndex = currentQueueIndex,
-            playMode = playMode,
-            playContext = playContext,
-            playSource = playSource,
-            onSourceClick = openPlaylistSource,
-            isPlaying = isPlaying,
-            title = title,
-            artist = artist,
-            coverUrl = coverUrl,
-            sleepTimerRemaining = sleepTimerRemaining,
-            activeQuality = activeQuality,
-            qualityPlatform = qualityPlatform,
-            defaultDownloadQuality = defaultDownloadQuality,
-            askDownloadQuality = askDownloadQuality,
-            showMiniLyric = showMiniLyric,
-            showLyricsCardTranslation = lyricsCardShowTranslation,
-            mvBackgroundEnabled = mvBackgroundEnabled,
-            isPodcast = podcast.isPodcast,
-            isCloudSong = matchedQueueItem?.cloudFileId != null,
-            podcastProgress = queuePodcastProgress,
-            currentPositionFlow = viewModel.playerManager.currentPosition,
-            currentDurationMs = duration,
-            playbackSpeed = playbackSpeed,
-            showSpeedSheet = showSpeedSheet,
-            onSpeedClick = openSpeedPicker,
-            onSpeedSelected = onSelectPodcastSpeed,
-            onSpeedDismiss = { showSpeedSheet = false },
-            personalFmMode = personalFmMode,
-            showPersonalFmModeSheet = showPersonalFmModeSheet,
-            qualityDetail = if (showQualityDetailSheet) qualityDisplay else null,
-            onQualityDetailDismiss = { showQualityDetailSheet = false },
-            onToggleMiniLyric = viewModel::toggleMiniLyric,
-            onToggleLyricsCardTranslation = viewModel::setLyricsCardShowTranslation,
-            onToggleMvBackground = viewModel::toggleMvBackground,
-            playerCoverBackground = playerCoverBackground,
-            onPlayerCoverBackgroundSelected = viewModel::setPlayerCoverBackground,
-            onPlayAtIndex = { viewModel.playerManager.playAtIndex(it) },
-            onRemoveSong = { songId ->
-                // 用实时队列定位，避免高速连划时拿到的下标已经过期
-                val index = viewModel.playerManager.queue.value.indexOfFirst { it.songId == songId }
-                if (index < 0) {
-                    false
-                } else {
-                    viewModel.playerManager.removeFromQueue(index)
-                    viewModel.playerManager.queue.value.none { it.songId == songId }
-                }
-            },
-            onMoveQueueItem = { from, to -> viewModel.playerManager.moveInQueue(from, to) },
-            onReverseQueue = { viewModel.playerManager.reverseQueue() },
-            onToggleShuffle = viewModel.playerManager::toggleShuffle,
-            onClearQueue = {
-                viewModel.clearQueue()
-                showQueueSheet = false
-            },
-            onDisableRoaming = { viewModel.playerManager.disableRoaming() },
-            onDisableIntelligence = { viewModel.playerManager.disableIntelligence() },
-            onDisablePersonalFm = viewModel::disablePersonalFm,
-            onPersonalFmModeClick = { showPersonalFmModeSheet = true },
-            onSelectPersonalFmMode = viewModel::switchPersonalFmMode,
-            onPersonalFmModeDismiss = { showPersonalFmModeSheet = false },
-            onQueueDismiss = { showQueueSheet = false },
-            onToggleLike = viewModel::toggleLike,
-            onAlbumClick = {
-                showMoreOptionsSheet = false
-                openSongAlbum()
-            },
-            onArtistClick = {
-                showMoreOptionsSheet = false
-                openSongArtist()
-            },
-            onShowTimerClick = {
-                showTimerSheet = true
-            },
-            onQualitySelected = viewModel::updateQuality,
-            onToggleIntelligence = { checked ->
-                if (checked) {
+                sleepTimerRemaining = sleepTimerRemaining,
+                activeQuality = activeQuality,
+                qualityPlatform = qualityPlatform,
+                defaultDownloadQuality = defaultDownloadQuality,
+                askDownloadQuality = askDownloadQuality,
+                showMiniLyric = showMiniLyric,
+                showLyricsCardTranslation = lyricsCardShowTranslation,
+                mvBackgroundEnabled = mvBackgroundEnabled,
+                isPodcast = podcast.isPodcast,
+                isCloudSong = matchedQueueItem?.cloudFileId != null,
+                podcastProgress = queuePodcastProgress,
+                currentPositionFlow = viewModel.playerManager.currentPosition,
+                currentDurationMs = duration,
+                playbackSpeed = playbackSpeed,
+                showSpeedSheet = showSpeedSheet,
+                onSpeedClick = openSpeedPicker,
+                onSpeedSelected = onSelectPodcastSpeed,
+                onSpeedDismiss = { showSpeedSheet = false },
+                personalFmMode = personalFmMode,
+                showPersonalFmModeSheet = showPersonalFmModeSheet,
+                qualityDetail = if (showQualityDetailSheet) qualityDisplay else null,
+                onQualityDetailDismiss = { showQualityDetailSheet = false },
+                onToggleMiniLyric = viewModel::toggleMiniLyric,
+                onToggleLyricsCardTranslation = viewModel::setLyricsCardShowTranslation,
+                onToggleMvBackground = viewModel::toggleMvBackground,
+                playerCoverBackground = playerCoverBackground,
+                onPlayerCoverBackgroundSelected = viewModel::setPlayerCoverBackground,
+                onPlayAtIndex = { viewModel.playerManager.playAtIndex(it) },
+                onRemoveSong = { songId ->
+                    // 用实时队列定位，避免高速连划时拿到的下标已经过期
+                    val index = viewModel.playerManager.queue.value.indexOfFirst { it.songId == songId }
+                    if (index < 0) {
+                        false
+                    } else {
+                        viewModel.playerManager.removeFromQueue(index)
+                        viewModel.playerManager.queue.value.none { it.songId == songId }
+                    }
+                },
+                onMoveQueueItem = { from, to -> viewModel.playerManager.moveInQueue(from, to) },
+                onReverseQueue = { viewModel.playerManager.reverseQueue() },
+                onToggleShuffle = viewModel.playerManager::toggleShuffle,
+                onClearQueue = {
+                    viewModel.clearQueue()
+                    showQueueSheet = false
+                },
+                onDisableRoaming = { viewModel.playerManager.disableRoaming() },
+                onDisableIntelligence = { viewModel.playerManager.disableIntelligence() },
+                onDisablePersonalFm = viewModel::disablePersonalFm,
+                onPersonalFmModeClick = { showPersonalFmModeSheet = true },
+                onSelectPersonalFmMode = viewModel::switchPersonalFmMode,
+                onPersonalFmModeDismiss = { showPersonalFmModeSheet = false },
+                onQueueDismiss = { showQueueSheet = false },
+                onToggleLike = viewModel::toggleLike,
+                onAlbumClick = {
+                    showMoreOptionsSheet = false
+                    openSongAlbum()
+                },
+                onArtistClick = {
+                    showMoreOptionsSheet = false
+                    openSongArtist()
+                },
+                onShowTimerClick = {
+                    showTimerSheet = true
+                },
+                onQualitySelected = viewModel::updateQuality,
+                onToggleIntelligence = { checked ->
+                    if (checked) {
+                        val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
+                        viewModel.startIntelligenceMode(songId, title, artist, coverUrl)
+                    } else {
+                        viewModel.playerManager.disableIntelligence()
+                    }
+                },
+                onStartSimilarRoaming = {
                     val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
-                    viewModel.startIntelligenceMode(songId, title, artist, coverUrl)
-                } else {
-                    viewModel.playerManager.disableIntelligence()
-                }
-            },
-            onStartSimilarRoaming = {
-                val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
-                viewModel.startSimilarSongsRoaming(songId, title, artist, coverUrl)
-            },
-            onInsertSimilarSongs = {
-                val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
-                viewModel.insertSimilarSongs(songId)
-            },
-            onCollectClick = {
-                val songId = currentTrack.mediaId.toLongOrNull()
-                if (songId != null) openCollectSheet(songId)
-            },
-            onShareClick = { shareCurrentSong() },
-            onDownloadClick = { showDownloadQualitySheet = true },
-            onDefaultDownloadClick = {
-                val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
-                val artistNames = if (podcast.isPodcast) {
-                    artist
-                } else {
-                    songDetail?.ar?.joinToString("/") { it.name }?.takeIf { it.isNotBlank() } ?: artist
-                }
-                val albumName = if (podcast.isPodcast) podcast.radioName else (songDetail?.al?.name ?: "")
-                val albumYear = com.lin0721.linmusic.core.download.yearFromEpochMillis(songDetail?.publishTime ?: 0)
-                viewModel.downloadCurrentSong(
-                    songId = songId,
-                    songName = title,
-                    artistName = artistNames,
-                    albumName = albumName,
-                    coverUrl = coverUrl,
-                    albumYear = albumYear,
-                    level = defaultDownloadQuality,
-                    isPodcast = podcast.isPodcast,
-                    radioId = podcast.radioId
-                )
-            },
-            onSaveCollection = { songId, items -> viewModel.savePlaylistCollection(songId, items, silent = true) },
-            onSaveNewCollection = { name, songId -> viewModel.createPlaylistAndAddSong(name, songId) },
-            onCollectDismiss = { collectSongId = null },
-            onMoreOptionsDismiss = { showMoreOptionsSheet = false },
-            onSetTimer = { minutes ->
-                viewModel.setSleepTimer(minutes)
-                showTimerSheet = false
-            },
-            onTimerDismiss = { showTimerSheet = false },
-            onOutputDeviceSelected = { deviceId -> playerManager.setPreferredAudioDevice(deviceId) },
-            onOutputDeviceDismiss = { showOutputDeviceSheet = false }
-        )
-
-        val commentSuccess = commentsState as? CommentsState.Success
-        val commentPlatform = commentSuccess?.platform ?: MusicPlatform.NETEASE
-        val currentCommentUserId = commentViewerId(commentPlatform, userProfile?.uid, platformAccounts)
-        val requireCommentLogin = {
-            ToastManager.showToast(PlatformMessages.loginPlatformFirstHomeToast(commentPlatform))
-        }
-
-        AnimatedVisibility(
-            visible = showCommentsSheet,
-            enter = slideInVertically(uiTween(ScreenSlideDurationMs)) { it } + fadeIn(uiTween(ScreenSlideDurationMs)),
-            exit = slideOutVertically(uiTween(ScreenSlideDurationMs)) { it } + fadeOut(uiTween(ScreenSlideDurationMs))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .backDismissPreview(commentsBackDismissState, TransformOrigin(0.5f, 1f))
-            ) {
-                CommentFullScreen(
-                    commentsState = commentsState,
-                    currentUserId = currentCommentUserId,
-                    composerState = composerState,
-                    onBack = { showCommentsSheet = false },
-                    onSortChange = viewModel::changeCommentSort,
-                    onLikeComment = viewModel::likeComment,
-                    onUserClick = { uid ->
-                        showCommentsSheet = false
-                        onNavigateToProfile(uid)
-                    },
-                    onExpandFloor = { comment ->
-                        showCommentFloor = true
-                        viewModel.openCommentFloor(comment)
-                    },
-                    onDeleteClick = { comment -> viewModel.deleteCommentItem(comment) },
-                    onSubmitComment = { content, target ->
-                        if (target != null) {
-                            viewModel.submitCommentReply(target.commentId, content)
-                        } else {
-                            viewModel.submitComment(content)
-                        }
-                    },
-                    onRequireLogin = requireCommentLogin,
-                    onLoadMore = viewModel::loadMoreComments,
-                    onRetry = { viewModel.retryComments() }
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible = showCommentFloor,
-            enter = slideInVertically(uiTween(ScreenSlideDurationMs)) { it } + fadeIn(uiTween(ScreenSlideDurationMs)),
-            exit = slideOutVertically(uiTween(ScreenSlideDurationMs)) { it } + fadeOut(uiTween(ScreenSlideDurationMs))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .backDismissPreview(commentFloorBackDismissState, TransformOrigin(0.5f, 1f))
-            ) {
-                CommentFloorScreen(
-                    floorState = floorState,
-                    commentsState = commentSuccess,
-                    currentUserId = currentCommentUserId,
-                    composerState = composerState,
-                    onBack = { showCommentFloor = false },
-                    onLoadMore = viewModel::loadMoreCommentFloor,
-                    onSubmitReply = { parentCommentId, content ->
-                        viewModel.submitCommentReply(parentCommentId, content)
-                    },
-                    onRequireLogin = requireCommentLogin,
-                    onDeleteClick = { comment -> viewModel.deleteCommentItem(comment) },
-                    onLikeClick = { comment -> viewModel.likeComment(comment) },
-                    onRetry = { (floorState as? CommentFloorState.Success)?.ownerComment?.let(viewModel::openCommentFloor) },
-                    onUserClick = onNavigateToProfile,
-                    isLikeClickable = commentSuccess?.canLike ?: true
-                )
-            }
-        }
-
-        if (showDownloadQualitySheet) {
-            DownloadQualityPickerSheet(
-                songId = currentTrack.mediaId.toLongOrNull(),
-                maxDownloadLevel = songDetail?.privilege?.dlLevel,
-                onQualitySelected = { level ->
+                    viewModel.startSimilarSongsRoaming(songId, title, artist, coverUrl)
+                },
+                onInsertSimilarSongs = {
+                    val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
+                    viewModel.insertSimilarSongs(songId)
+                },
+                onCollectClick = {
+                    val songId = currentTrack.mediaId.toLongOrNull()
+                    if (songId != null) openCollectSheet(songId)
+                },
+                onShareClick = { shareCurrentSong() },
+                onDownloadClick = { showDownloadQualitySheet = true },
+                onDefaultDownloadClick = {
                     val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
                     val artistNames = if (podcast.isPodcast) {
                         artist
@@ -1970,78 +1859,201 @@ private fun FullPlayerScreenContent(
                         albumName = albumName,
                         coverUrl = coverUrl,
                         albumYear = albumYear,
-                        level = level,
+                        level = defaultDownloadQuality,
                         isPodcast = podcast.isPodcast,
                         radioId = podcast.radioId
                     )
-                    showDownloadQualitySheet = false
                 },
-                onDismiss = { showDownloadQualitySheet = false },
-                headline = title,
-                supportingText = artist
+                onSaveCollection = { songId, items -> viewModel.savePlaylistCollection(songId, items, silent = true) },
+                onSaveNewCollection = { name, songId -> viewModel.createPlaylistAndAddSong(name, songId) },
+                onCollectDismiss = { collectSongId = null },
+                onMoreOptionsDismiss = { showMoreOptionsSheet = false },
+                onSetTimer = { minutes ->
+                    viewModel.setSleepTimer(minutes)
+                    showTimerSheet = false
+                },
+                onTimerDismiss = { showTimerSheet = false },
+                onOutputDeviceSelected = { deviceId -> playerManager.setPreferredAudioDevice(deviceId) },
+                onOutputDeviceDismiss = { showOutputDeviceSheet = false }
             )
-        }
 
-        if (showCardEditorSheet) {
-            FullPlayerCardEditorSheet(
-                layout = cardEntries,
-                onLayoutChange = { entries -> coroutineScope.launch { pluginCards?.source?.save(entries) } },
-                onDismiss = { showCardEditorSheet = false }
-            )
-        }
+            val commentSuccess = commentsState as? CommentsState.Success
+            val commentPlatform = commentSuccess?.platform ?: MusicPlatform.NETEASE
+            val currentCommentUserId = commentViewerId(commentPlatform, userProfile?.uid, platformAccounts)
+            val requireCommentLogin = {
+                ToastManager.showToast(PlatformMessages.loginPlatformFirstHomeToast(commentPlatform))
+            }
 
-        if (showLyricsSettingsSheet) {
-            FullScreenLyricsSettingsSheet(
-                fontSize = fullScreenLyricTextSize,
-                onFontSizeChange = { size ->
-                    coroutineScope.launch { settingsPreferences.saveFullScreenLyricTextSize(size) }
-                },
-                lineSpacing = fullScreenLyricLineSpacing,
-                onLineSpacingChange = { spacing ->
-                    coroutineScope.launch { settingsPreferences.saveFullScreenLyricLineSpacing(spacing) }
-                },
-                secondarySpacing = fullScreenLyricSecondarySpacing,
-                onSecondarySpacingChange = { spacing ->
-                    coroutineScope.launch { settingsPreferences.saveFullScreenLyricSecondarySpacing(spacing) }
-                },
-                alignment = fullScreenLyricAlignment,
-                onAlignmentChange = { align ->
-                    coroutineScope.launch { settingsPreferences.saveFullScreenLyricAlignment(align) }
-                },
-                secondaryMode = fullScreenLyricSecondaryMode,
-                onSecondaryModeChange = { mode ->
-                    coroutineScope.launch { settingsPreferences.saveFullScreenLyricSecondaryMode(mode) }
-                },
-                hasTranslation = hasTranslation,
-                hasRoma = hasRoma,
-                advancedKaraokeEffect = fullScreenKaraokeAdvancedEffect,
-                onAdvancedKaraokeEffectChange = { enabled ->
-                    coroutineScope.launch { settingsPreferences.saveFullScreenKaraokeAdvancedEffect(enabled) }
-                },
-                springScroll = fullScreenLyricSpringScroll,
-                onSpringScrollChange = { enabled ->
-                    coroutineScope.launch { settingsPreferences.saveFullScreenLyricSpringScroll(enabled) }
-                },
-                neteaseLyricsEnabled = neteaseLyricsEnabled,
-                onNeteaseLyricsEnabledChange = { enabled ->
-                    coroutineScope.launch { settingsPreferences.saveNeteaseLyricsEnabled(enabled) }
-                },
-                qqLyricsEnabled = qqLyricsEnabled,
-                onQqLyricsEnabledChange = { enabled ->
-                    coroutineScope.launch { settingsPreferences.saveQqLyricsEnabled(enabled) }
-                },
-                amllLyricsEnabled = amllLyricsEnabled,
-                onAmllLyricsEnabledChange = { enabled ->
-                    coroutineScope.launch { settingsPreferences.saveAmllLyricsEnabled(enabled) }
-                },
-                keepScreenOn = fullScreenLyricKeepScreenOn,
-                onKeepScreenOnChange = { enabled ->
-                    coroutineScope.launch { settingsPreferences.saveFullScreenLyricKeepScreenOn(enabled) }
-                },
-                onDismiss = { showLyricsSettingsSheet = false }
-            )
+            AnimatedVisibility(
+                visible = showCommentsSheet,
+                enter = slideInVertically(uiTween(ScreenSlideDurationMs)) { it } + fadeIn(uiTween(ScreenSlideDurationMs)),
+                exit = slideOutVertically(uiTween(ScreenSlideDurationMs)) { it } + fadeOut(uiTween(ScreenSlideDurationMs))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .backDismissPreview(commentsBackDismissState, TransformOrigin(0.5f, 1f))
+                ) {
+                    CommentFullScreen(
+                        commentsState = commentsState,
+                        currentUserId = currentCommentUserId,
+                        composerState = composerState,
+                        onBack = { showCommentsSheet = false },
+                        onSortChange = viewModel::changeCommentSort,
+                        onLikeComment = viewModel::likeComment,
+                        onUserClick = { uid ->
+                            showCommentsSheet = false
+                            onNavigateToProfile(uid)
+                        },
+                        onExpandFloor = { comment ->
+                            showCommentFloor = true
+                            viewModel.openCommentFloor(comment)
+                        },
+                        onDeleteClick = { comment -> viewModel.deleteCommentItem(comment) },
+                        onSubmitComment = { content, target ->
+                            if (target != null) {
+                                viewModel.submitCommentReply(target.commentId, content)
+                            } else {
+                                viewModel.submitComment(content)
+                            }
+                        },
+                        onRequireLogin = requireCommentLogin,
+                        onLoadMore = viewModel::loadMoreComments,
+                        onRetry = { viewModel.retryComments() }
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showCommentFloor,
+                enter = slideInVertically(uiTween(ScreenSlideDurationMs)) { it } + fadeIn(uiTween(ScreenSlideDurationMs)),
+                exit = slideOutVertically(uiTween(ScreenSlideDurationMs)) { it } + fadeOut(uiTween(ScreenSlideDurationMs))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .backDismissPreview(commentFloorBackDismissState, TransformOrigin(0.5f, 1f))
+                ) {
+                    CommentFloorScreen(
+                        floorState = floorState,
+                        commentsState = commentSuccess,
+                        currentUserId = currentCommentUserId,
+                        composerState = composerState,
+                        onBack = { showCommentFloor = false },
+                        onLoadMore = viewModel::loadMoreCommentFloor,
+                        onSubmitReply = { parentCommentId, content ->
+                            viewModel.submitCommentReply(parentCommentId, content)
+                        },
+                        onRequireLogin = requireCommentLogin,
+                        onDeleteClick = { comment -> viewModel.deleteCommentItem(comment) },
+                        onLikeClick = { comment -> viewModel.likeComment(comment) },
+                        onRetry = { (floorState as? CommentFloorState.Success)?.ownerComment?.let(viewModel::openCommentFloor) },
+                        onUserClick = onNavigateToProfile,
+                        isLikeClickable = commentSuccess?.canLike ?: true
+                    )
+                }
+            }
+
+            if (showDownloadQualitySheet) {
+                DownloadQualityPickerSheet(
+                    songId = currentTrack.mediaId.toLongOrNull(),
+                    maxDownloadLevel = songDetail?.privilege?.dlLevel,
+                    onQualitySelected = { level ->
+                        val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
+                        val artistNames = if (podcast.isPodcast) {
+                            artist
+                        } else {
+                            songDetail?.ar?.joinToString("/") { it.name }?.takeIf { it.isNotBlank() } ?: artist
+                        }
+                        val albumName = if (podcast.isPodcast) podcast.radioName else (songDetail?.al?.name ?: "")
+                        val albumYear = com.lin0721.linmusic.core.download.yearFromEpochMillis(songDetail?.publishTime ?: 0)
+                        viewModel.downloadCurrentSong(
+                            songId = songId,
+                            songName = title,
+                            artistName = artistNames,
+                            albumName = albumName,
+                            coverUrl = coverUrl,
+                            albumYear = albumYear,
+                            level = level,
+                            isPodcast = podcast.isPodcast,
+                            radioId = podcast.radioId
+                        )
+                        showDownloadQualitySheet = false
+                    },
+                    onDismiss = { showDownloadQualitySheet = false },
+                    headline = title,
+                    supportingText = artist
+                )
+            }
+
+            if (showCardEditorSheet) {
+                FullPlayerCardEditorSheet(
+                    layout = cardEntries,
+                    onLayoutChange = { entries -> coroutineScope.launch { pluginCards?.source?.save(entries) } },
+                    onDismiss = { showCardEditorSheet = false }
+                )
+            }
+
+            if (showLyricsSettingsSheet) {
+                FullScreenLyricsSettingsSheet(
+                    fontSize = fullScreenLyricTextSize,
+                    onFontSizeChange = { size ->
+                        coroutineScope.launch { settingsPreferences.saveFullScreenLyricTextSize(size) }
+                    },
+                    lineSpacing = fullScreenLyricLineSpacing,
+                    onLineSpacingChange = { spacing ->
+                        coroutineScope.launch { settingsPreferences.saveFullScreenLyricLineSpacing(spacing) }
+                    },
+                    secondarySpacing = fullScreenLyricSecondarySpacing,
+                    onSecondarySpacingChange = { spacing ->
+                        coroutineScope.launch { settingsPreferences.saveFullScreenLyricSecondarySpacing(spacing) }
+                    },
+                    alignment = fullScreenLyricAlignment,
+                    onAlignmentChange = { align ->
+                        coroutineScope.launch { settingsPreferences.saveFullScreenLyricAlignment(align) }
+                    },
+                    secondaryMode = fullScreenLyricSecondaryMode,
+                    onSecondaryModeChange = { mode ->
+                        coroutineScope.launch { settingsPreferences.saveFullScreenLyricSecondaryMode(mode) }
+                    },
+                    hasTranslation = hasTranslation,
+                    hasRoma = hasRoma,
+                    advancedKaraokeEffect = fullScreenKaraokeAdvancedEffect,
+                    onAdvancedKaraokeEffectChange = { enabled ->
+                        coroutineScope.launch { settingsPreferences.saveFullScreenKaraokeAdvancedEffect(enabled) }
+                    },
+                    springScroll = fullScreenLyricSpringScroll,
+                    onSpringScrollChange = { enabled ->
+                        coroutineScope.launch { settingsPreferences.saveFullScreenLyricSpringScroll(enabled) }
+                    },
+                    neteaseLyricsEnabled = neteaseLyricsEnabled,
+                    onNeteaseLyricsEnabledChange = { enabled ->
+                        coroutineScope.launch { settingsPreferences.saveNeteaseLyricsEnabled(enabled) }
+                    },
+                    qqLyricsEnabled = qqLyricsEnabled,
+                    onQqLyricsEnabledChange = { enabled ->
+                        coroutineScope.launch { settingsPreferences.saveQqLyricsEnabled(enabled) }
+                    },
+                    amllLyricsEnabled = amllLyricsEnabled,
+                    onAmllLyricsEnabledChange = { enabled ->
+                        coroutineScope.launch { settingsPreferences.saveAmllLyricsEnabled(enabled) }
+                    },
+                    keepScreenOn = fullScreenLyricKeepScreenOn,
+                    onKeepScreenOnChange = { enabled ->
+                        coroutineScope.launch { settingsPreferences.saveFullScreenLyricKeepScreenOn(enabled) }
+                    },
+                    onDismiss = { showLyricsSettingsSheet = false }
+                )
+            }
         }
     }
+}
+
+// Non-inline composable boundary: wide layout and overlay sheets must not be
+// inlined into the already large host playback method. No additional UI node.
+@Composable
+private fun BoxScope.PlayerRenderLayer(content: @Composable BoxScope.() -> Unit) {
+    content(this)
 }
 
 internal fun shouldKeepScreenOn(
