@@ -1432,6 +1432,7 @@ fun MelodiaApp() {
                 // 收回结束后再恢复停靠区的系统栏占位。
                 val stillExpanded by remember(panelFullscreen) { derivedStateOf { panelFullscreen.value > 0f } }
                 val useFullBounds = isPanelFullscreen || stillExpanded
+                val anchoredLeft = isPanelAtStart == (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Ltr)
                 val panelRadius = InfoCardRadius
                 val panelEdgeToEdge = useFullBounds || tabletEdgeToEdgeCards
                 val panelExtendStatusBar = useFullBounds || tabletExtendStatusBar
@@ -1476,7 +1477,6 @@ fun MelodiaApp() {
                                     PanelRiseStartRadius.toPx() + (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 }
                                 clip = true
-                                val anchoredLeft = isPanelAtStart == (layoutDirection == LayoutDirection.Ltr)
                                 val gap = if (useFullBounds) MelodiaSpacing.sm.toPx() * (1f-expand) else 0f
                                 val hidden = if (useFullBounds) (size.width - panelWidth.toPx()).coerceAtLeast(0f) * (1f-expand) else 0f
                                 translationX = if (anchoredLeft) gap else -gap
