@@ -131,8 +131,6 @@ import com.lin0721.linmusic.core.player.resolveQueueSourceDestination
 import com.lin0721.linmusic.core.preferences.FullPlayerCard
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.preferences.PlayerCoverBackground
-import com.lin0721.linmusic.core.plugin.LayoutBackdrop
-import androidx.compose.ui.graphics.Brush
 import com.lin0721.linmusic.core.ui.theme.uiTween
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -716,17 +714,6 @@ private fun FullPlayerScreenContent(
     val coverUrl = rawCoverUrl.ifBlank { fallbackCoverUrl }
     var fullCoverReady by remember(playerCoverBackground, coverUrl) { mutableStateOf(false) }
     val fullCoverMode = playerCoverBackground == PlayerCoverBackground.FULL_COVER && coverUrl.isNotBlank()
-    val chosenBackdrop = remember(playerCoverBackground, coverUrl.isNotBlank()) {
-        if (coverUrl.isBlank()) null else when (playerCoverBackground) {
-            PlayerCoverBackground.DEFAULT -> null
-            PlayerCoverBackground.FULL_COVER -> LayoutBackdrop(blur = 0f, scale = 1f, saturation = 1f,
-                dimLight = 0.48f, dimDark = 0.22f, drift = false)
-            PlayerCoverBackground.BLUR -> LayoutBackdrop(blur = 42f, scale = 1.1f, saturation = 1.1f,
-                dimLight = 0.68f, dimDark = 0.48f, drift = false)
-            PlayerCoverBackground.DYNAMIC_BLUR -> LayoutBackdrop(blur = 42f, scale = 1.35f, saturation = 1.2f,
-                dimLight = 0.68f, dimDark = 0.48f, drift = true)
-        }
-    }
     // 预览封面解析
     val previousCoverUrl = previousQueueItem?.let {
         normalizeFullPlayerCoverUrl(rememberQueueItemCoverUrl(it.coverUrl, it.songId, it.localUri))
@@ -1115,63 +1102,22 @@ private fun FullPlayerScreenContent(
                 }
             )
     ) {
-        val canvasScript = if (chosenBackdrop == null) pluginFullLayout?.canvasScript else null
-        val coverBackdrop = if (chosenBackdrop == null) pluginFullLayout?.frame?.backdrop else null
-        if (chosenBackdrop != null) {
-            key(playerCoverBackground) {
-                CoverBlurBackdrop(
-                    coverUrl = coverUrl,
-                    style = chosenBackdrop,
-                    playing = isPlaying && !isLyricsFullScreen && isPlayerVisible,
-                    modifier = Modifier.matchParentSize(),
-                    decodeEdge = if (fullCoverMode) 1024 else 256,
-                    explicitDrift = playerCoverBackground == PlayerCoverBackground.DYNAMIC_BLUR,
-                    onCoverReadyChanged = { if (fullCoverMode) fullCoverReady = it }
-                )
-            }
-            if (fullCoverMode) {
-                val scrim = MaterialTheme.colorScheme.background
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                    0f to scrim.copy(alpha = 0.35f),
-                    0.35f to scrim.copy(alpha = 0.04f),
-                    0.62f to scrim.copy(alpha = 0.32f),
-                    1f to scrim.copy(alpha = 0.96f)
-                )))
-            }
-        } else if (coverBackdrop != null) {
-            CoverBlurBackdrop(
-                coverUrl = coverUrl,
-                style = coverBackdrop,
-                playing = isPlaying && !isLyricsFullScreen,
-                modifier = Modifier.matchParentSize()
-            )
-        }
-        if (canvasScript != null && pluginFullLayout != null) {
-            val canvasInfo = rememberPluginCanvasInfo(
-                trackId = currentTrack.mediaId,
-                durationMs = if (duration > 0L) duration else (songDetail?.dt ?: 0L),
-                coverUrl = coverUrl,
-                palette = colorPalette.palette,
-                isPlaying = isPlaying,
-                positionProvider = lyricPositionProvider
-            )
-            CompositionLocalProvider(LocalPluginCanvasInfo provides canvasInfo) {
-                PluginCanvasBackdrop(
-                    script = canvasScript,
-                    base = if (pluginFullLayout.frame.canvasColors.isEmpty()) colors.base else colorPalette.base,
-                    playing = isPlaying && !isLyricsFullScreen,
-                    modifier = Modifier.matchParentSize(),
-                    colors = pluginFullLayout.frame.canvasColors,
-                    extended = pluginFullLayout.extendedApi,
-                    wantsCover = pluginFullLayout.frame.canvasCover,
-                    transparent = coverBackdrop != null
-                )
-            }
-        } else if (coverBackdrop == null && chosenBackdrop == null) PlayerBackdrop(
+        FullPlayerBackgroundLayer(
+            background = playerCoverBackground,
+            coverUrl = coverUrl,
+            pluginFullLayout = pluginFullLayout,
+            isPlaying = isPlaying,
+            isLyricsFullScreen = isLyricsFullScreen,
+            isPlayerVisible = isPlayerVisible,
+            trackId = currentTrack.mediaId,
+            durationMs = if (duration > 0L) duration else (songDetail?.dt ?: 0L),
+            palette = colorPalette.palette,
             base = colors.base,
-            mode = BackdropMode.Collapsed,
+            paletteBase = colorPalette.base,
+            positionProvider = lyricPositionProvider,
             translationYProvider = { if (showColumnLayout) scrollMetrics.backgroundTranslationY else 0f },
-            lightToDarkFractionProvider = if (outerIsDark || isCoverBackdrop(CoverGroup.PLAYER)) null else ({ dynamicCoverProgress.value })
+            lightToDarkFractionProvider = if (outerIsDark || isCoverBackdrop(CoverGroup.PLAYER)) null else ({ dynamicCoverProgress.value }),
+            onCoverReadyChanged = { fullCoverReady = it }
         )
 
         if (allowMvBackground && (mvBackgroundEnabled || keepMvBackground)) {
