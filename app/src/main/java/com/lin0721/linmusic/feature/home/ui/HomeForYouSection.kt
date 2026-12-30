@@ -35,7 +35,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -242,20 +246,22 @@ internal fun ForYouSection(
 ) {
     val motionEnabled = LocalUiMotion.current.enabled
     val lifecycleOwner = LocalLifecycleOwner.current
-    var isStarted by remember(lifecycleOwner) {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    var isResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, _ ->
-            isStarted = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            isResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val rowState = rememberLazyListState()
     Column(modifier = modifier) {
         HomeSectionTitle(text = S.home.forYouSectionTitle, modifier = Modifier.padding(contentPadding))
         LazyRow(
+            state = rowState,
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(HomeCardGap)
         ) {
@@ -263,7 +269,7 @@ internal fun ForYouSection(
                 ForYouCard(
                     entry = entry,
                     cardWidth = cardWidth,
-                    canAnimate = allowArtworkMotion && isStarted && (if (compact) entry.artwork is ForYouArtwork.Radar else motionEnabled),
+                    canAnimate = allowArtworkMotion && !rowState.isScrollInProgress && isResumed && (if (compact) entry.artwork is ForYouArtwork.Radar else motionEnabled),
                     compact = compact
                 )
             }
@@ -541,6 +547,9 @@ private fun HotChartCardVisual(
     }
 }
 
+// The feed owns progress so lazy row disposal cannot restart a finished sweep.
+internal val LocalHomeSweep = compositionLocalOf<MutableFloatState?> { null }
+
 @Composable
 private fun RadarCardVisual(
     coverUrl: String,
@@ -551,18 +560,16 @@ private fun RadarCardVisual(
     val coverSize = scale * 46f
     val centerY = scale * 60f
 
-    // Hold the last sweep angle while scrolling; resume smoothly instead of restarting.
-    // The animation value is observed only in the draw phase.
-    val sweepAngle = remember { mutableFloatStateOf(-55f) }
-    LaunchedEffect(shouldAnimate) {
-        if (!shouldAnimate) return@LaunchedEffect
-        var previous = withFrameNanos { it }
-        while (true) {
-            val now = withFrameNanos { it }
-            val elapsed = (now - previous).coerceAtLeast(0L)
-            previous = now
-            sweepAngle.floatValue = (sweepAngle.floatValue + elapsed / 5_000_000_000f * 360f) % 360f
+    val sweepAngle = LocalHomeSweep.current ?: remember { mutableFloatStateOf(-55f) }
+    LaunchedEffect(shouldAnimate, sweepAngle) {
+        val start = sweepAngle.floatValue
+        if (!shouldAnimate || start >= 305f) return@LaunchedEffect
+        // Preserve speed when resuming after a gesture or a background pause.
+        val duration = (1600f * (305f - start) / 360f).toInt().coerceAtLeast(1)
+        animate(start, 305f, animationSpec = tween(duration, easing = LinearEasing)) { angle, _ ->
+            sweepAngle.floatValue = angle
         }
+        sweepAngle.floatValue = 305f
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

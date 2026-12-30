@@ -116,6 +116,8 @@ import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.source.MusicPlatform
 import com.lin0721.linmusic.feature.playlist.data.PlaylistRepository
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 
 private const val TAG = "HomeViewModel"
 
@@ -221,7 +223,7 @@ class HomeViewModel(
             neteaseProfile = profile,
             externalBundle = externalBundle
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val personalFmMode: StateFlow<PersonalFmMode> = settingsPreferences.personalFmMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, PersonalFmMode.DEFAULT)
     val recentFmTracks: StateFlow<List<RecentFmTrack>> = playbackPreferences.recentFmTracks

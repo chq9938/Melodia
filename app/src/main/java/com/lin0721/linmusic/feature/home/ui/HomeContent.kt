@@ -70,11 +70,17 @@ fun HomeContent(
     hotTopCoverUrl: String,
     radarPlaylist: PersonalizedPlaylist?,
     isRoamingPlaying: Boolean,
-    showForYou: Boolean
+    showForYou: Boolean,
+    showQuickSkeleton: Boolean = true
 ) {
     val listState = rememberLazyListState()
     val isCarLayout = LocalCarNavigationLayout.current
     val feed = (uiState as? HomeUiState.Success)?.data
+    val sweep = remember { androidx.compose.runtime.mutableFloatStateOf(-55f) }
+    val (quickReveal, cardReveal) = if (isCarLayout) {
+        rememberFeedReveal(uiState is HomeUiState.Loading, feed != null, listState)
+    } else Modifier to Modifier
+    if (isCarLayout && feed != null) WarmNextShelf(listState, sections)
     val homeScrolling = LocalCarHomeScroll.current
     LaunchedEffect(listState, homeScrolling, isCarLayout) {
         if (!isCarLayout || homeScrolling == null) return@LaunchedEffect
@@ -92,14 +98,17 @@ fun HomeContent(
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize()
     ) {
-        HomeFeedLayout(isCarLayout) {
+        HomeFeedLayout(isCarLayout, sweep) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = LocalBottomOverlayInset.current + 16.dp)
             ) {
                 when (uiState) {
-                    is HomeUiState.Loading -> item { LoadingIndicator() }
+                    is HomeUiState.Loading -> item(key = "home_loading") {
+                        if (isCarLayout) CarHomeSkeleton(listState, showQuickSkeleton, showForYou)
+                        else LoadingIndicator()
+                    }
 
                     is HomeUiState.Error -> item {
                         ErrorContent(message = uiState.message, onRetry = onRetry)
@@ -149,7 +158,7 @@ fun HomeContent(
                                             items = section.items,
                                             isPersonalFm = isPersonalFm,
                                             onClick = onQuickCardClick,
-                                            modifier = if (isCarLayout) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                            modifier = if (isCarLayout) quickReveal else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                                         )
                                     }
 
@@ -168,7 +177,7 @@ fun HomeContent(
                                             }
                                         }
                                         HomeHighlightsSection(
-                                            modifier = if (isCarLayout) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                                            modifier = if (isCarLayout) cardReveal else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                             dailySongs = dailySongs,
                                             toplists = data.toplistItems,
                                             radarPlaylist = radarPlaylist,
@@ -192,7 +201,7 @@ fun HomeContent(
                                     is HomeSection.Shelf -> {
                                         HomeShelfSection(
                                             shelf = section,
-                                            modifier = if (isCarLayout) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                                            modifier = if (isCarLayout) cardReveal else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                             onCardClick = { card ->
                                                 if (card.kind == HomeCardKind.SONG || card.kind == HomeCardKind.VOICE) {
                                                     onShelfCardPlay(section, card)
@@ -239,9 +248,9 @@ fun HomeContent(
 
 // 车机布局固定，不需要预测布局的额外测量；非车机仍保留原来的排版动画。
 @Composable
-private fun HomeFeedLayout(isCarLayout: Boolean, content: @Composable () -> Unit) {
+private fun HomeFeedLayout(isCarLayout: Boolean, sweep: androidx.compose.runtime.MutableFloatState, content: @Composable () -> Unit) {
     if (isCarLayout) {
-        content()
+        CompositionLocalProvider(LocalHomeSweep provides sweep) { content() }
     } else {
         LookaheadScope {
             CompositionLocalProvider(LocalHomeLookaheadScope provides this) { content() }

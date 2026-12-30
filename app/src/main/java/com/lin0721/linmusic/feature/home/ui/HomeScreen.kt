@@ -132,11 +132,10 @@ fun HomeScreen(
     val isPersonalFm = playContext == PlaybackController.CONTEXT_PERSONAL_FM
     val isFmPlaying = isPersonalFm && isPlaying
     val fmCoverUrls = remember(isPersonalFm, queue, currentIndex, recentFmTracks, fmPreview) {
-        val recentCovers = recentFmTracks.map { it.coverUrl }.filter { it.isNotBlank() }.take(3)
+        val recentCovers = recentFmTracks.asSequence().map { it.coverUrl }.filter { it.isNotBlank() }.take(3).toList()
         when {
             isPersonalFm && queue.isNotEmpty() -> {
-                queue.drop(currentIndex.coerceAtLeast(0))
-                    .asSequence()
+                queue.asSequence().drop(currentIndex.coerceAtLeast(0))
                     .distinctBy { it.songId }
                     .take(3)
                     .map { it.coverUrl }
@@ -387,6 +386,7 @@ fun HomeScreen(
                             uiState = uiState,
                             onOpenLocalMusic = onOpenLocalMusic,
                             sections = sections,
+                            showQuickSkeleton = showRecentPlay,
                             isRefreshing = isRefreshing,
                             onRefresh = { viewModel.refreshHomeData() },
                             onRetry = { viewModel.loadHomeData() },

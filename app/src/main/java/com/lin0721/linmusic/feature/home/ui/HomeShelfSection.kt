@@ -42,6 +42,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import coil3.imageLoader
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import coil3.compose.AsyncImage
 import coil3.request.crossfade
 import com.lin0721.linmusic.LocalCarNavigationLayout
@@ -86,17 +95,24 @@ internal val HomeSectionSpacing = MelodiaSpacing.lg
 // 首页横滑卡片宽度：按容器宽度与断点反推，保证每屏露出固定张数。
 // 平板播放面板开合时容器宽度会突变，宽度平滑过渡而非一帧跳变
 @Composable
-internal fun rememberHomeCardWidth(containerWidth: Dp): Dp {
+private fun visibleHomeCards(): Float {
     val windowSizeClass = LocalMelodiaWindowSizeClass.current
     val orientationClass = LocalMelodiaOrientationClass.current
-    val visibleCards = when {
+    return when {
         windowSizeClass == MelodiaWindowSizeClass.Expanded && orientationClass == MelodiaOrientationClass.Landscape ->
             VISIBLE_CARDS_EXPANDED_LANDSCAPE
         windowSizeClass == MelodiaWindowSizeClass.Expanded -> VISIBLE_CARDS_EXPANDED_PORTRAIT
         else -> VISIBLE_CARDS_COMPACT
     }
-    val target = ((containerWidth - HomeEdgePadding - HomeCardGap * visibleCards.toInt()) / visibleCards)
+}
+
+private fun shelfWidth(containerWidth: Dp, visibleCards: Float): Dp =
+    ((containerWidth - HomeEdgePadding - HomeCardGap * visibleCards.toInt()) / visibleCards)
         .coerceAtLeast(MinCardWidth)
+
+@Composable
+internal fun rememberHomeCardWidth(containerWidth: Dp): Dp {
+    val target = shelfWidth(containerWidth, visibleHomeCards())
     if (LocalCarNavigationLayout.current) return target
     val width by animateDpAsState(
         targetValue = target,
@@ -300,6 +316,10 @@ fun HomeShelfLoadingMore() {
 internal fun homeCoverDecodeSize(renderWidth: Dp, maxSize: Int): Int {
     if (!LocalCarNavigationLayout.current) return maxSize
     val pixels = with(LocalDensity.current) { renderWidth.roundToPx() }
+    return decodeBucket(pixels, maxSize)
+}
+
+private fun decodeBucket(pixels: Int, maxSize: Int): Int {
     return HomeDecodeBuckets.firstOrNull { it >= pixels && it <= maxSize } ?: maxSize
 }
 
@@ -326,6 +346,44 @@ internal fun HomeFeedCover(url: String, description: String?, decodeSize: Int, m
                 onSuccess = { loaded = true },
                 onError = { loaded = false }
             )
+        }
+    }
+}
+
+// Stay one shelf ahead at most. Cancel queued work on scroll, feed change or background.
+@Composable
+internal fun WarmNextShelf(list: LazyListState, sections: List<HomeSection>) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val count = visibleHomeCards()
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(list, sections, density, count, owner, context) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            snapshotFlow {
+                val layout = list.layoutInfo
+                val last = layout.visibleItemsInfo.lastOrNull()
+                if (list.isScrollInProgress || last == null || layout.viewportSize.width <= 0) null
+                else (last.index + 1) to layout.viewportSize.width
+            }.collectLatest { target ->
+                if (target == null) return@collectLatest
+                val shelf = sections.getOrNull(target.first) as? HomeSection.Shelf ?: return@collectLatest
+                delay(320)
+                val pixels = with(density) { shelfWidth(target.second.toDp(), count).roundToPx() }
+                val size = decodeBucket(pixels, SHELF_COVER_DECODE_SIZE_PX)
+                val loader = context.imageLoader
+                for (card in shelf.cards.take(count.toInt() + 1)) {
+                    val url = card.coverUrl
+                    if (url.isBlank()) continue
+                    loader.execute(ImageRequest.Builder(context)
+                        .data(url.withCoverParam("${size}y${size}"))
+                        .size(size)
+                        .scale(coil3.size.Scale.FILL)
+                        .precision(coil3.size.Precision.INEXACT)
+                        .crossfade(false)
+                        .build())
+                    delay(32)
+                }
+            }
         }
     }
 }
