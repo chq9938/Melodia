@@ -1,6 +1,5 @@
 package com.lin0721.linmusic.feature.home.ui
 
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -39,20 +38,13 @@ internal fun rememberFeedReveal(loading: Boolean, ready: Boolean, list: LazyList
         }
     }
     if (!active || !ready || scrolling) return Modifier to Modifier
-    // Only the short recent row gets a blur. Do not rasterize the whole feed.
-    val quick = Modifier.graphicsLayer {
-        val fraction = progress.value
-        alpha = .35f + .65f * fraction
-        if (Build.VERSION.SDK_INT >= 31) {
-            val radius = (1f - fraction) * 5.dp.toPx()
-            renderEffect = if (radius >= 1f) BlurEffect(radius, radius, TileMode.Clamp) else null
-        }
-    }
+    // Avoid allocating a blurred offscreen layer during first image decode.
+    // Keep the same reveal timing and opacity transition.
     val cards = Modifier.graphicsLayer {
         compositingStrategy = CompositingStrategy.ModulateAlpha
         alpha = .35f + .65f * progress.value
     }
-    return quick to cards
+    return cards to cards
 }
 
 @Composable

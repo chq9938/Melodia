@@ -124,8 +124,8 @@ class MelodiaApplication : Application() {
                     .maxSizePercent(0.02)
                     .build()
             }
-            .decoderCoroutineContext(Dispatchers.IO.limitedParallelism(4))
-            .fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
+            .decoderCoroutineContext(Dispatchers.IO.limitedParallelism(2))
+            .fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(6))
             .crossfade(true)
             .build()
         SingletonImageLoader.setSafe { imageLoader }
@@ -182,8 +182,11 @@ class MelodiaApplication : Application() {
         )
 
         // 依赖 WorkManager，须在其初始化之后
-        widgetAvailabilityController.start()
-        recognitionWidgetUpdater.start()
+        appScope.launch {
+            delay(3000)
+            widgetAvailabilityController.start()
+            recognitionWidgetUpdater.start()
+        }
 
         // 零跑车机方向盘：必须进程级注册，任何入口启动都要生效
         val mediaClaim = LeapmotorMediaClaim(this, localPlayerManager, settingsPreferences)

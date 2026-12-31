@@ -1005,10 +1005,9 @@ class PlayerManager(
     }
 
     override fun playNext() {
-        if (playbackQueue.isEmpty) return
+        val nextIndex = playbackQueue.manualNextIndex() ?: return
         flushCurrentPodcastProgress(markFinished = false)
         consecutiveErrors = 0
-        val nextIndex = playbackQueue.nextIndex()
         fetchUrlAndPlay(nextIndex, podcastStartPositionFor(nextIndex))
     }
 

@@ -1,6 +1,8 @@
 package com.lin0721.linmusic.feature.player.ui
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.animation.core.animateFloatAsState
+import com.lin0721.linmusic.core.ui.theme.LocalUiMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,11 +42,22 @@ fun rememberCoverFitInsetPx(
     listState: LazyListState,
     enabled: Boolean,
     bottomReservePx: Float = 0f,
-    paused: Boolean = false
+    paused: Boolean = false,
+    smoothCarFit: Boolean = false
 ): Float {
-    var insetPx by remember { mutableFloatStateOf(lastSettledInsetPx) }
+    // A phone/other panel's cached pixels are not valid for this car viewport.
+    var insetPx by remember(smoothCarFit) {
+        mutableFloatStateOf(if (smoothCarFit) 0f else lastSettledInsetPx)
+    }
+    val visualInset = if (smoothCarFit) {
+        animateFloatAsState(
+            targetValue = insetPx,
+            animationSpec = LocalUiMotion.current.tween<Float>(180),
+            label = "car_cover_fit"
+        ).value
+    } else insetPx
     if (!enabled) return 0f
-    if (paused) return insetPx
+    if (paused) return visualInset
 
     val density = LocalDensity.current
     LaunchedEffect(listState, density, bottomReservePx) {
@@ -80,9 +93,9 @@ fun rememberCoverFitInsetPx(
             val next = (insetPx + heightDeltaPx / 2f).coerceIn(0f, maxInsetPx)
             if (next != insetPx) {
                 insetPx = next
-                lastSettledInsetPx = next
+                if (!smoothCarFit) lastSettledInsetPx = next
             }
         }
     }
-    return insetPx
+    return visualInset
 }

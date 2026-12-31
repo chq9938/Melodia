@@ -201,15 +201,31 @@ internal object CarUpdateDownloader {
         val flag = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
         val archive = pm.getPackageArchiveInfo(file.absolutePath, flag) ?: error("无法读取 APK")
         val installed = pm.getPackageInfo(context.packageName, flag)
-        fun certs(p: android.content.pm.PackageInfo): List<String> {
-            val signatures = if (Build.VERSION.SDK_INT >= 28) p.signingInfo?.apkContentsSigners else p.signatures
+        fun certs(p: android.content.pm.PackageInfo, legacy: () -> android.content.pm.PackageInfo?): List<String> {
+            val signatures = if (Build.VERSION.SDK_INT >= 28) {
+                // Some car ROMs return no SigningInfo for an archive. Request the
+                // legacy field only when the current signer is unavailable, never
+                // to override an actual mismatch.
+                p.signingInfo?.apkContentsSigners?.takeIf { it.isNotEmpty() }
+                    ?: legacy()?.signatures
+            } else p.signatures
             return signatures.orEmpty().map { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).toHex() }
         }
         val code = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
         require(context.packageName == APK_PACKAGE && archive.packageName == APK_PACKAGE &&
             archive.versionName == info.versionName && code == info.versionCode.toLong() &&
             code > BuildConfig.VERSION_CODE.toLong()) { "安装包名称或版本不匹配" }
-        require(certs(archive) == listOf(CERT) && certs(installed) == listOf(CERT)) { "永久签名不匹配，禁止安装" }
+        val archiveCerts = certs(archive) {
+            pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNATURES)
+        }
+        val installedCerts = certs(installed) {
+            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+        }
+        require(archiveCerts.isNotEmpty() && installedCerts.isNotEmpty()) {
+            "车机系统未返回完整的 APK 签名信息，无法安全校验"
+        }
+        require(archiveCerts == listOf(CERT)) { "下载包永久签名不匹配，禁止安装" }
+        require(installedCerts == listOf(CERT)) { "已安装版本永久签名不匹配，禁止安装" }
     }
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it.toInt() and 0xff) }

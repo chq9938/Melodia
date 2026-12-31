@@ -16,6 +16,8 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 
 private fun ease(x: Float): Float {
     val t = x.coerceIn(0f, 1f)
@@ -24,29 +26,42 @@ private fun ease(x: Float): Float {
 
 // Based on the short edge, independent of the user's interface scale.
 @Composable
-internal fun CarLaunch() {
+internal fun CarLaunch(contentReady: Boolean, onIntroComplete: () -> Unit) {
     var visible by remember { mutableStateOf(true) }
     if (!visible) return
     val clock = remember { Animatable(0f) }
+    val latestReady by rememberUpdatedState(contentReady)
+    val latestIntroComplete by rememberUpdatedState(onIntroComplete)
     LaunchedEffect(Unit) {
-        clock.animateTo(1200f, tween(1200, easing = LinearEasing))
+        // The mark and word have finished moving at 580 ms. Construct the main
+        // composition behind the stationary mark, instead of during the intro.
+        clock.animateTo(580f, tween(580, easing = LinearEasing))
+        latestIntroComplete()
+        delay(380)
+        snapshotFlow { latestReady }.first { it }
+        clock.snapTo(960f)
+        clock.animateTo(1200f, tween(240, easing = LinearEasing))
         visible = false
     }
     BoxWithConstraints(
         Modifier.fillMaxSize().zIndex(20f)
             .graphicsLayer { alpha = 1f - ease((clock.value - 960f) / 240f) }
             .background(Color.Black)
-            .clickable(remember { MutableInteractionSource() }, null) { visible = false },
+            .clickable(remember { MutableInteractionSource() }, null) {
+                latestIntroComplete()
+                visible = false
+            },
         contentAlignment = Alignment.Center
     ) {
         val edge = minOf(maxWidth, maxHeight)
         val ink = Color(0xffff1738)
         val bars = remember { floatArrayOf(18f,32f,10f) }
+        val glow = remember(ink) { Brush.radialGradient(listOf(ink.copy(alpha=.13f),Color.Transparent)) }
         Canvas(Modifier.size(edge * .42f).offset(y = edge * -.053125f)) {
             val t = clock.value
             val u = (1f - t/580f).coerceIn(0f,1f)
             val unit = size.width * (.2f/.42f) / 43f * (1f - .28f*u*u*u)
-            drawCircle(Brush.radialGradient(listOf(ink.copy(alpha=.13f),Color.Transparent)),
+            drawCircle(glow,
                 alpha = ease(t/300f))
             val stroke = unit * 7f
             bars.forEachIndexed { index, height ->

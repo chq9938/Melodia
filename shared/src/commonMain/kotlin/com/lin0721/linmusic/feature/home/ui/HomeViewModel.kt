@@ -117,6 +117,7 @@ import com.lin0721.linmusic.core.source.MusicPlatform
 import com.lin0721.linmusic.feature.playlist.data.PlaylistRepository
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOn
 
 private const val TAG = "HomeViewModel"
@@ -590,10 +591,12 @@ class HomeViewModel(
                 val platform = resolveEffectiveBrowsePlatform()
                 val account = if (platform == MusicPlatform.NETEASE)
                     userPreferences.activeAccountOf(platform).first()?.accountId?.canonical else null
-                val fresh = async { fetchHomeFeedData(refresh) }
+                val fresh = async(Dispatchers.Default) { fetchHomeFeedData(refresh) }
                 var cachedShown = false
                 if (!refresh && platform == MusicPlatform.NETEASE && account != null) {
-                    val cached = runCatchingCancellable { homeRepository.getCachedHomeFeed() }.getOrNull()
+                    val cached = withContext(Dispatchers.Default) {
+                        runCatchingCancellable { homeRepository.getCachedHomeFeed() }.getOrNull()
+                    }
                     if (cached != null &&
                         resolveEffectiveBrowsePlatform() == platform &&
                         userPreferences.activeAccountOf(platform).first()?.accountId?.canonical == account) {

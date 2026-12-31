@@ -359,6 +359,7 @@ internal fun WarmNextShelf(list: LazyListState, sections: List<HomeSection>) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(list, sections, density, count, owner, context) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var hasWarmed = false
             snapshotFlow {
                 val layout = list.layoutInfo
                 val last = layout.visibleItemsInfo.lastOrNull()
@@ -367,7 +368,8 @@ internal fun WarmNextShelf(list: LazyListState, sections: List<HomeSection>) {
             }.collectLatest { target ->
                 if (target == null) return@collectLatest
                 val shelf = sections.getOrNull(target.first) as? HomeSection.Shelf ?: return@collectLatest
-                delay(320)
+                delay(if (hasWarmed) 320L else 900L)
+                hasWarmed = true
                 val pixels = with(density) { shelfWidth(target.second.toDp(), count).roundToPx() }
                 val size = decodeBucket(pixels, SHELF_COVER_DECODE_SIZE_PX)
                 val loader = context.imageLoader

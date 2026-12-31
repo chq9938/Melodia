@@ -82,6 +82,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.lin0721.linmusic.core.lanlink.LanLinkAndroidClient
@@ -212,7 +215,12 @@ class MainActivity : ComponentActivity() {
 
         val showLaunch = savedInstanceState == null && isTaskRoot
         setContent {
-            if (showLaunch) CarLaunch()
+            var allowMainContent by remember { mutableStateOf(!showLaunch) }
+            var mainContentReady by remember { mutableStateOf(false) }
+            if (showLaunch) CarLaunch(
+                contentReady = mainContentReady,
+                onIntroComplete = { allowMainContent = true }
+            )
             val currentStrings by AppI18n.stringsFlow.collectAsState()
             val themeFlow = remember { settingsPreferences.themeSettings.catch { emit(ThemeSettings()) } }
             val observedTheme by themeFlow.collectAsState(initial = null)
@@ -227,7 +235,7 @@ class MainActivity : ComponentActivity() {
             val observedSkin by activeSkinFlow.collectAsState(initial = null)
             val themeSettings = observedTheme
             val activeSkin = observedSkin
-            if (themeSettings == null || activeSkin == null || onboardingCompleted == null) {
+            if (!allowMainContent || themeSettings == null || activeSkin == null || onboardingCompleted == null) {
                 Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
                 return@setContent
             }
@@ -294,6 +302,13 @@ class MainActivity : ComponentActivity() {
                         if (carFrameMonitor.enabled) {
                             CarFrameBadge(window, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp))
                         }
+                    }
+                    // Wait for the real page to get a draw opportunity before fading
+                    // away the launch overlay. Never expose an intermediate black frame.
+                    LaunchedEffect(Unit) {
+                        withFrameNanos { }
+                        withFrameNanos { }
+                        mainContentReady = true
                     }
                     PluginConfirmDialog(pluginCommands.confirmations)
                     PlatformCaptchaHost(platformCaptchaBroker)

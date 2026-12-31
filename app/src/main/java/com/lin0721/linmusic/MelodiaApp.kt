@@ -55,6 +55,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import com.lin0721.linmusic.feature.home.ui.HomeUiState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -517,6 +521,22 @@ fun MelodiaApp() {
     // 面板展开分两段：rise 从迷你条位置向上长到全高（浮在内容区之上）；长满后内容区在面板遮挡下一帧切换为
     // 让位态（宽度、页面密度、卡片边距、底栏长度同时到位）。收起时先在面板遮挡下切回全宽，再让面板缩回迷你条
     val panelRise = remember { Animatable(0f) }
+    var panelPrepared by remember { mutableStateOf(false) }
+    var panelMeasured by remember { mutableStateOf(false) }
+    var panelEverOpened by remember { mutableStateOf(false) }
+    val homeScrolling = remember { mutableStateOf(false) }
+    // Do not precompose the player alongside the cold home load. Once the
+    // feed is available and stationary, prepare the panel at its final size.
+    LaunchedEffect(usePanel, currentTrack != null) {
+        if (!usePanel || currentTrack == null) return@LaunchedEffect
+        viewModel.uiState.first { it !is HomeUiState.Loading }
+        snapshotFlow { homeScrolling.value }.collectLatest { scrolling ->
+            if (!scrolling && !panelPrepared) {
+                delay(1200)
+                panelPrepared = true
+            }
+        }
+    }
     var isPanelDocked by remember { mutableStateOf(false) }
     // 面板铺满全屏：由面板左上角的侧栏按钮切换；面板收起或离开 Expanded 时一并退出
     var isPanelFullscreen by remember { mutableStateOf(false) }
@@ -557,6 +577,9 @@ fun MelodiaApp() {
                     isPanelFullscreen = false
                     isPanelExpanded = false
                     isPanelDocked = false
+                    panelPrepared = false
+                    panelMeasured = false
+                    panelEverOpened = false
                     panelRise.snapTo(0f)
                 }
                 PanelRiseIntent.Close -> {
@@ -567,7 +590,15 @@ fun MelodiaApp() {
                 }
                 PanelRiseIntent.Open -> {
                     riseBackPhase = PanelBackPhase.Idle
+                    panelPrepared = true
+                    // The first reveal must not advance before the player has
+                    // a real measurement. Bound the wait for unusual layouts.
+                    if (!panelMeasured) {
+                        withTimeoutOrNull(250L) { snapshotFlow { panelMeasured }.first { it } }
+                        withFrameNanos { }
+                    }
                     panelRise.animateTo(1f, latestMotion.spec(PanelRiseSpec))
+                    panelEverOpened = true
                     isPanelDocked = true
                 }
                 is PanelRiseIntent.Seek -> {
@@ -592,10 +623,6 @@ fun MelodiaApp() {
         if (usePanel && playerSheet.isOpen) playerSheet.animateTo(false, 0f)
     }
     val isPanelShown by remember { derivedStateOf { panelRise.value > 0f } }
-    var hasPanelBeenShown by remember { mutableStateOf(false) }
-    LaunchedEffect(isPanelShown) {
-        if (isPanelShown) hasPanelBeenShown = true
-    }
 
     // 单一协程串行消费面板全屏/侧栏切换与返回跟手进度，避免被打断在半路
     LaunchedEffect(panelFullscreen) {
@@ -1202,7 +1229,6 @@ fun MelodiaApp() {
                 // The extension preference only decides whether to draw underneath the OEM system bar.
                 val carHomeOverlay = carPageLayout && navigation.currentScreen == Screen.Home && browsePlatform != MusicPlatform.LOCAL
                 val extendCarHome = carHomeOverlay && tabletEdgeToEdgeCards
-                val homeScrolling = remember { mutableStateOf(false) }
                 val homeBottomLayoutInset = if (extendCarHome || isPanelDocked) 0.dp else carNavigationBarBottom
                 val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
                 val expectedFooterHeight = when {
@@ -1429,7 +1455,7 @@ fun MelodiaApp() {
             // 卡片底边在未延伸至手势条时与迷你条底边只差 sm，延伸时容器贴底而迷你条仍让出手势条；
             // 内容按卡片全高布局，只动画裁剪区域，避免 FullPlayerScreen 逐帧重排。
             // 展开期间只在图层读取进度，内容按目标尺寸测量一次
-            if ((isPanelShown || hasPanelBeenShown) && usePanel) {
+            if ((isPanelShown || panelPrepared || isPanelExpanded) && usePanel) {
                 // 收回结束后再恢复停靠区的系统栏占位。
                 val stillExpanded by remember(panelFullscreen) { derivedStateOf { panelFullscreen.value > 0f } }
                 val useFullBounds = isPanelFullscreen || stillExpanded
@@ -1440,8 +1466,19 @@ fun MelodiaApp() {
                 Box(
                     modifier = Modifier
                         .align(if (isPanelAtStart) Alignment.TopStart else Alignment.TopEnd)
-                        // 首次展开后保留组合，收起时不测量也不摆放（不绘制、不接收触摸），再次展开无需重建整个播放器
-                        .then(if (isPanelShown) Modifier else Modifier.layout { _, _ -> layout(0, 0) {} })
+                        // Measure at the final geometry, even before the first reveal,
+                        // but do not place hidden content (no drawing or touch target).
+                        .layout { measurable, constraints ->
+                            if (panelEverOpened && !isPanelExpanded && !isPanelShown) {
+                                layout(0, 0) { }
+                            } else {
+                                val placeable = measurable.measure(constraints)
+                                layout(placeable.width, placeable.height) {
+                                    if (isPanelShown) placeable.placeRelative(0, 0)
+                                }
+                            }
+                        }
+                        .onSizeChanged { panelMeasured = it.width > 0 && it.height > 0 }
                         .padding(
                             top = if (isLyricsFullScreen || panelExtendStatusBar) 0.dp else carStatusBarTop,
                             bottom = if (isLyricsFullScreen || panelEdgeToEdge) 0.dp else carNavigationBarBottom

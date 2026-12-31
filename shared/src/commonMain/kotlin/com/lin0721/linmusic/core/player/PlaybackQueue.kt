@@ -81,6 +81,10 @@ class PlaybackQueue {
         _currentIndex.value = index
     }
 
+    // Manual next is not a request to restart the same item. Automatic completion
+    // and error recovery still use nextIndex() and their existing loop policy.
+    fun manualNextIndex(): Int? = if (size > 1) nextIndex() else null
+
     fun nextIndex(): Int = nextIndexFrom(_currentIndex.value)
 
     fun nextIndexFrom(index: Int): Int = if (playItems.isEmpty()) -1 else (index + 1) % playItems.size
