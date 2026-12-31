@@ -23,13 +23,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.Response
 import java.io.File
 import java.io.IOException
-import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
@@ -59,10 +56,10 @@ internal object CarUpdateDownloader {
         .readTimeout(30, TimeUnit.SECONDS)
         .followSslRedirects(false)
         .build()
+    private val transfer = CarUpdateTransfer(client)
     private val mutableState = MutableStateFlow(State())
     val state = mutableState.asStateFlow()
     private var job: Job? = null
-    @Volatile private var activeCall: Call? = null
 
     @Synchronized
     fun start(context: Context, info: UpdateInfo) {
@@ -126,8 +123,6 @@ internal object CarUpdateDownloader {
                     mutableState.value = mutableState.value.copy(phase = Phase.ERROR, bytesPerSecond = 0,
                         error = e.message?.take(180) ?: "下载失败")
                 }
-            } finally {
-                activeCall = null
             }
         }
         job?.start()
@@ -136,7 +131,7 @@ internal object CarUpdateDownloader {
     @Synchronized
     fun pause() {
         job?.cancel()
-        activeCall?.cancel()
+        transfer.cancelActiveCalls()
     }
 
     private suspend fun <T> retry(block: suspend () -> T): T {
@@ -153,70 +148,35 @@ internal object CarUpdateDownloader {
         error("下载失败")
     }
 
-    private fun response(request: Request): Response {
-        val call = client.newCall(request)
-        activeCall = call
-        return call.execute()
-    }
-
-    private fun fetchChecksum(url: String, name: String): String {
-        response(Request.Builder().url(url).header("Accept-Encoding", "identity").build()).use { res ->
+    private suspend fun fetchChecksum(url: String, name: String): String {
+        return transfer.request(Request.Builder().url(url).header("Accept-Encoding", "identity").build()) { res ->
             if (!res.isSuccessful) throw IOException("校验文件请求失败 HTTP ${res.code}")
             val source = res.body?.source() ?: throw IOException("校验文件为空")
             if (source.request(4097L)) error("校验文件过大")
             val lines = source.readUtf8().lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
             val tokens = lines.singleOrNull()?.split(Regex("\\s+")) ?: error("校验文件格式错误")
             require(tokens.size == 2 && tokens[1].removePrefix("*") == name && Regex("[0-9a-fA-F]{64}").matches(tokens[0])) { "校验文件格式错误" }
-            return tokens[0].lowercase()
+            tokens[0].lowercase()
         }
     }
 
     private suspend fun download(info: UpdateInfo, part: File) {
         val total = info.carApkSize
-        var offset = part.length()
-        if (offset == total) return
-        val request = Request.Builder().url(requireNotNull(info.carApkUrl)).header("Accept-Encoding", "identity")
-        if (offset > 0) request.header("Range", "bytes=$offset-")
-        response(request.build()).use { res ->
-            if (!res.isSuccessful) throw IOException("下载失败 HTTP ${res.code}")
-            if (res.code == 206) {
-                val range = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)").matchEntire(res.header("Content-Range").orEmpty())
-                    ?: throw IOException("服务器返回无效的续传范围")
-                if (range.groupValues[1].toLongOrNull() != offset || range.groupValues[3].toLongOrNull() != total ||
-                    range.groupValues[2].toLongOrNull() != total - 1) throw IOException("续传范围不匹配")
-            } else if (res.code == 200) {
-                offset = 0
-            } else {
-                throw IOException("不支持的下载响应")
-            }
-            val body = res.body ?: throw IOException("安装包响应为空")
-            if (body.contentLength() >= 0 && body.contentLength() != total - offset) throw IOException("安装包大小不匹配")
-            RandomAccessFile(part, "rw").use { file ->
-                file.setLength(offset)
-                file.seek(offset)
-                var received = offset
-                var sampleBytes = received
-                var sampleTime = SystemClock.elapsedRealtime()
+        var sampleBytes = part.length()
+        var sampleTime = SystemClock.elapsedRealtime()
+        mutableState.value = State(info.versionCode, Phase.DOWNLOADING, sampleBytes, total)
+        transfer.download(requireNotNull(info.carApkUrl), total, part) { received ->
+            val now = SystemClock.elapsedRealtime()
+            if (received < sampleBytes) {
+                // A server without Range support restarted the file from zero.
+                sampleBytes = received
+                sampleTime = now
                 mutableState.value = State(info.versionCode, Phase.DOWNLOADING, received, total)
-                body.byteStream().use { input ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        if (received + count > total) throw IOException("安装包大小超限")
-                        file.write(buffer, 0, count)
-                        received += count
-                        val now = SystemClock.elapsedRealtime()
-                        if (now - sampleTime >= 500 || received == total) {
-                            val speed = (received - sampleBytes) * 1000 / (now - sampleTime).coerceAtLeast(1)
-                            mutableState.value = State(info.versionCode, Phase.DOWNLOADING, received, total, speed)
-                            sampleBytes = received
-                            sampleTime = now
-                        }
-                    }
-                }
-                if (received != total) throw IOException("下载未完成，将自动重试")
+            } else if (now - sampleTime >= 500 || received == total) {
+                val speed = (received - sampleBytes) * 1000 / (now - sampleTime).coerceAtLeast(1)
+                mutableState.value = State(info.versionCode, Phase.DOWNLOADING, received, total, speed)
+                sampleBytes = received
+                sampleTime = now
             }
         }
     }
