@@ -1251,6 +1251,7 @@ fun MelodiaApp() {
                                 LocalMelodiaStatusBarConsumed provides (isPanelDocked || fixedCarNavigation || effectiveWindowSafety.matched),
                                 LocalCarTopNavigationVisible provides showCarTopNavigation,
                                 LocalCarNavigationLayout provides carPageLayout,
+                                com.lin0721.linmusic.feature.playlist.ui.LocalPlaylistPlayerDocked provides isPanelDocked,
                                 LocalCarHomeScroll provides homeScrolling,
                                 LocalCarTopSearchVisible provides (showCarTopNavigation && bottomBarLayout.any { it.visible && it.item == BottomBarItem.SEARCH }),
                                 LocalCarLibraryAction provides (if (carPageLayout) ({

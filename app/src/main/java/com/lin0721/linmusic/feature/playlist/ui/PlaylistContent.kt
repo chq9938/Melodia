@@ -143,14 +143,15 @@ fun PlaylistContent(
     isKugou: Boolean = false,
     platform: MusicPlatform = if (isKugou) MusicPlatform.KUGOU else MusicPlatform.NETEASE,
     overlayLikedHeart: Boolean = false,
-    resolveSongLink: ((Track) -> String?)? = null
+    resolveSongLink: ((Track) -> String?)? = null,
+    onShufflePlay: () -> Unit = onShuffleToggle
 ) {
     val motion = LocalUiMotion.current
     val isCarLayout = com.lin0721.linmusic.LocalCarNavigationLayout.current
     val density = LocalDensity.current
 
     val isDailyRecommend = playlist.id == -1L || playlist.id == -2L
-    // 搜索栏统一为 item 0，无需按是否每日推荐区分初始位置
+    val adaptive = isCarLayout && !isDailyRecommend
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
@@ -194,7 +195,7 @@ fun PlaylistContent(
             )
     }
     // 曲目行在 LazyColumn 里的起始下标：header + 视条件出现的胶囊行/日期行
-    val trackListStartIndex = 1 +
+    val trackListStartIndex = (if (adaptive) 0 else 1) +
         (if (canRemoveFromPlaylist && !isDailyRecommend) 1 else 0) +
         (if (playlist.id == -1L && showHistoryDatePicker) 1 else 0) +
         (if (playlist.id == -2L) 1 else 0)
@@ -217,7 +218,7 @@ fun PlaylistContent(
     // 获取系统状态栏高度
     val statusBarHeight = melodiaStatusBarTopPadding()
     // Overlay 总高度：状态栏 + 操作区(56dp)
-    val overlayHeight = TOP_BAR_HEIGHT + statusBarHeight
+    val overlayHeight = if (adaptive) 0.dp else TOP_BAR_HEIGHT + statusBarHeight
 
     var pendingLocateTrackId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(pendingLocateTrackId, filteredTracks) {
@@ -279,6 +280,9 @@ fun PlaylistContent(
         isDailyRecommend = isDailyRecommend
     )
     val searchFullyRevealed = searchBarRevealState.isOpen
+    LaunchedEffect(adaptive, searchFullyRevealed) {
+        if (adaptive && !searchFullyRevealed) searchQuery = ""
+    }
 
     // 搜索展开中拦截系统返回：先关搜索，不直接退出歌单页
     MelodiaBackHandler(
@@ -293,6 +297,34 @@ fun PlaylistContent(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
+        PlaylistFrame(
+            adaptive = adaptive,
+            selection = selectionUi.active,
+            info = { split, size ->
+                val plugin = com.lin0721.linmusic.core.plugin.isPluginCollectionId(playlist.id)
+                CarPlaylistInfo(
+                    split = split, coverSize = size, playlist = playlist, totalTrackCount = totalTrackCount,
+                    isSubscribed = isSubscribed, isOwnedPlaylist = canRemoveFromPlaylist,
+                    isLikedSongsPlaylistView = isLikedSongsPlaylistView,
+                    canSubscribe = canSubscribe ?: (!isLikedSongsPlaylistView && !canRemoveFromPlaylist && !plugin),
+                    canComment = canComment ?: !plugin, canShare = canShare ?: !plugin,
+                    overlayLikedHeart = overlayLikedHeart, isKugou = isKugou,
+                    onCreatorClick = onCreatorClick,
+                    onBack = { if (searchFullyRevealed) searchBarRevealState.close() else onBack() },
+                    onSubscribeClick = onSubscribeClick, onCommentsClick = onCommentsClick,
+                    onShareClick = onShareClick, onDownloadClick = onDownloadClick, onMoreClick = onMoreClick,
+                    onTop = { coroutineScope.launch { motion.scrollToItem(listState, 0) } }
+                )
+            },
+            controls = {
+                CarPlaylistControls(
+                    playing = isCurrentlyPlayingThis, shuffled = isShuffleActive,
+                    canPlay = playlist.tracks.isNotEmpty() || isCurrentlyPlayingThis,
+                    onPlay = onPlayAll, onShuffle = onShufflePlay,
+                    onSearch = { if (searchFullyRevealed) searchBarRevealState.close() else searchBarRevealState.open() }
+                )
+            }
+        ) {
         // ── 1. 滚动内容：整体随 revealPx 下移，让出顶部空间给搜索栏 ───────────
         LazyColumn(
             state          = listState,
@@ -302,7 +334,7 @@ fun PlaylistContent(
                 .nestedScroll(searchBarRevealState.connection)
         ) {
             // Item 0：全出血 Hero；搜索展开意图确定后淡出收起，让出空间给搜索结果
-            item(key = "header") {
+            if (!adaptive) item(key = "header") {
                 Box(modifier = Modifier.heightIn(min = 1.dp)) {
                     AnimatedVisibility(
                         visible = !searchFullyRevealed,
@@ -459,7 +491,11 @@ fun PlaylistContent(
         if (!isDailyRecommend) {
             SearchBarItem(
                 query              = searchQuery,
-                onQueryChange      = { searchQuery = it },
+                onQueryChange      = {
+                    searchQuery = it
+                    if (adaptive) listState.requestScrollToItem(0)
+                },
+                requestFocus       = adaptive && searchFullyRevealed,
                 topPadding         = overlayHeight,
                 backgroundColor    = dominantColor,
                 modifier           = Modifier
@@ -470,8 +506,10 @@ fun PlaylistContent(
             )
         }
 
+        }
+
         // ── 3. 固定 Overlay ───────────────────────────────────────────────
-        PlaylistTopBar(
+        if (!adaptive) PlaylistTopBar(
             title            = playlist.name,
             progressProvider = { if (searchFullyRevealed) 1f else progress },
             overlayHeight    = overlayHeight,
@@ -500,7 +538,7 @@ fun PlaylistContent(
         )
 
         // 未折叠时按钮直接在列表中可点击；仅滚动经过停靠线之后显示固定按钮。
-        if (!isDailyRecommend && !searchFullyRevealed && !selectionUi.active && shouldDockPlayButton) {
+        if (!adaptive && !isDailyRecommend && !searchFullyRevealed && !selectionUi.active && shouldDockPlayButton) {
             PlaylistDockedPlayButton(
                 dockedOffsetYProvider = { dockedYPx },
                 isCurrentlyPlayingThis = isCurrentlyPlayingThis,

@@ -710,6 +710,7 @@ fun PlaylistScreen(
                         },
                         isShuffleActive = isShuffleActive,
                         isCurrentlyPlayingThis = isCurrentlyPlayingThis,
+                        onShufflePlay = { viewModel.playAll(shuffle = true) },
                         onShuffleToggle = {
                             // 纯开关，不直接触发播放；复用全局播放模式，跟全屏播放器的随机按钮保持一致
                             viewModel.playerManager.toggleShuffle()
