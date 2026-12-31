@@ -18,7 +18,8 @@ import java.io.RandomAccessFile
 internal class CarUpdateTransfer(
     private val client: OkHttpClient,
     private val chunkSize: Int = 2 * 1024 * 1024,
-    private val parallelism: Int = 4
+    private val parallelism: Int = 4,
+    private val nanoTime: () -> Long = System::nanoTime
 ) {
     private val activeCalls = mutableSetOf<Call>()
 
@@ -54,7 +55,10 @@ internal class CarUpdateTransfer(
             // and obtains the GitHub CDN redirect URL without repeating the redirect for each segment.
             if (total - part.length() > chunkSize.toLong()) {
                 try {
-                    downloadInChunks(url, total, part, onProgress)
+                    val sequentialUrl = downloadInChunks(url, total, part, onProgress)
+                    if (sequentialUrl != null) {
+                        downloadSequentially(sequentialUrl, total, part, onProgress)
+                    }
                     return
                 } catch (_: IOException) {
                     currentCoroutineContext().ensureActive()
@@ -70,7 +74,13 @@ internal class CarUpdateTransfer(
         }
     }
 
-    private suspend fun downloadInChunks(url: String, total: Long, part: File, onProgress: (Long) -> Unit) {
+    // Return the resolved CDN URL when a measured single connection is faster than parallel ranges.
+    private suspend fun downloadInChunks(
+        url: String,
+        total: Long,
+        part: File,
+        onProgress: (Long) -> Unit
+    ): String? {
         RandomAccessFile(part, "rw").use { file ->
             file.seek(file.length())
             val probeEnd = minOf(total - 1, file.filePointer + minOf(chunkSize, 64 * 1024) - 1)
@@ -79,11 +89,28 @@ internal class CarUpdateTransfer(
             file.write(probe.bytes)
             onProgress(file.filePointer)
 
+            // Use actual APK bytes, not a synthetic speed test. Measure one chunk after redirect
+            // so the comparison does not count GitHub redirect latency against the single connection.
+            var singleBytesPerNano: Double? = null
+            if (total - file.filePointer >= (parallelism + 1L) * chunkSize) {
+                val start = file.filePointer
+                val startedAt = nanoTime()
+                var received = start
+                val sample = fetchRange(probe.url, start, start + chunkSize - 1, total) { count ->
+                    received += count
+                    onProgress(received)
+                }
+                currentCoroutineContext().ensureActive()
+                file.write(sample.bytes)
+                singleBytesPerNano = chunkSize.toDouble() / (nanoTime() - startedAt).coerceAtLeast(1)
+            }
+
             // Bound buffered data to four 2 MiB chunks, even on low-memory car head units.
             // Only write complete, validated segments in order so a pause can resume at file.length().
             while (file.filePointer < total) {
                 currentCoroutineContext().ensureActive()
                 val start = file.filePointer
+                val startedAt = if (singleBytesPerNano != null) nanoTime() else 0L
                 val progressLock = Any()
                 var received = start
                 fun reportBytes(count: Int) = synchronized(progressLock) {
@@ -110,8 +137,17 @@ internal class CarUpdateTransfer(
                         cancelActiveCalls()
                     }
                 }
+                // Keep parallel transfer only when it demonstrates a meaningful benefit.
+                // Compare once, after a full batch; avoid mode oscillation on a changing network.
+                singleBytesPerNano?.let { singleRate ->
+                    val parallelRate = (file.filePointer - start).toDouble() /
+                        (nanoTime() - startedAt).coerceAtLeast(1)
+                    if (parallelRate < singleRate * 1.10 && file.filePointer < total) return probe.url
+                }
+                singleBytesPerNano = null
             }
         }
+        return null
     }
 
     private data class RangeResult(val bytes: ByteArray, val url: String)

@@ -51,7 +51,11 @@ class CarUpdateTransferTest {
         }
     }
 
-    private fun transfer() = CarUpdateTransfer(OkHttpClient(), chunkSize = 32, parallelism = 4)
+    private fun transfer(nanoTime: (() -> Long)? = null): CarUpdateTransfer {
+        var tick = 0L
+        return CarUpdateTransfer(OkHttpClient(), chunkSize = 32, parallelism = 4,
+            nanoTime = nanoTime ?: { ++tick * 100L })
+    }
 
     @Test
     fun downloadsInParallelAndAssemblesInOrder() {
@@ -59,7 +63,7 @@ class CarUpdateTransferTest {
         val batch = CountDownLatch(4)
         withServer({ request ->
             val range = request.getHeader("Range")
-            if (range != null && range in setOf("bytes=32-63", "bytes=64-95", "bytes=96-127", "bytes=128-159")) {
+            if (range != null && range in setOf("bytes=64-95", "bytes=96-127", "bytes=128-159", "bytes=160-191")) {
                 batch.countDown()
                 if (!batch.await(5, TimeUnit.SECONDS)) return@withServer MockResponse().setResponseCode(500)
             }
@@ -112,12 +116,25 @@ class CarUpdateTransferTest {
     }
 
     @Test
+    fun switchesToSingleConnectionWhenParallelThroughputIsLower() {
+        val times = ArrayDeque(listOf(0L, 100L, 100L, 1000L))
+        withServer(::rangeResponse) { server, part ->
+            runBlocking {
+                transfer { times.removeFirst() }.download(server.url("/apk").toString(), data.size.toLong(), part) {}
+            }
+            assertArrayEquals(data, part.readBytes())
+            assertTrue(ranges.contains("bytes=192-"))
+            assertTrue(!ranges.contains("bytes=192-223"))
+        }
+    }
+
+    @Test
     fun cancellationPreservesPrefixAndAllowsResume() {
         val batchStarted = CountDownLatch(1)
         val downloader = transfer()
         withServer({ request ->
             val response = rangeResponse(request)
-            if (request.getHeader("Range") == "bytes=32-63" && batchStarted.count > 0) {
+            if (request.getHeader("Range") == "bytes=64-95" && batchStarted.count > 0) {
                 batchStarted.countDown()
                 response.setBodyDelay(5, TimeUnit.SECONDS)
             } else response
@@ -129,8 +146,8 @@ class CarUpdateTransferTest {
                 task.cancel()
                 downloader.cancelActiveCalls()
                 task.cancelAndJoin()
-                assertEquals(32L, part.length())
-                assertArrayEquals(data.copyOfRange(0, 32), part.readBytes())
+                assertEquals(64L, part.length())
+                assertArrayEquals(data.copyOfRange(0, 64), part.readBytes())
                 downloader.download(url, data.size.toLong(), part) {}
             }
             assertArrayEquals(data, part.readBytes())
