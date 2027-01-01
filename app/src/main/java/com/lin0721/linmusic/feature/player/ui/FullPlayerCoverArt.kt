@@ -67,7 +67,7 @@ fun FullPlayerCoverArt(
     playContext: String?,
     podcastRadioName: String = "",
     onClose: () -> Unit,
-    onMoreClick: () -> Unit = {},
+    onMoreClick: (() -> Unit)? = {},
     previousCoverUrl: String? = null,
     nextCoverUrl: String? = null,
     onSwipeToPrevious: () -> Unit = {},
@@ -265,7 +265,7 @@ fun FullPlayerCoverArt(
 fun FullPlayerSourceBar(
     playContext: String?,
     onClose: () -> Unit,
-    onMoreClick: () -> Unit,
+    onMoreClick: (() -> Unit)?,
     onToggleSidebarFullscreen: (() -> Unit)?,
     isSidebarFullscreen: Boolean,
     onFullscreenLyricsClick: (() -> Unit)? = null,
@@ -303,7 +303,12 @@ fun FullPlayerSourceBar(
                 // 左侧有切换按钮且右侧无全屏按钮时补等宽留白，播放来源标题保持居中
                 Spacer(modifier = Modifier.width(32.dp + SidebarToggleGap))
             }
-            FullPlayerMoreButton(onMoreClick)
+            if (onMoreClick != null) {
+                FullPlayerMoreButton(onMoreClick)
+            } else {
+                // 保持播放来源居中；隐藏的按钮不保留点击区域。
+                Spacer(modifier = Modifier.size(32.dp))
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.lin0721.linmusic.feature.player.ui
 
 import com.lin0721.linmusic.core.preferences.PlayerButton
+import com.lin0721.linmusic.core.preferences.PlayerButtonLayout
 import android.media.AudioDeviceInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -148,6 +149,11 @@ fun LazyListScope.fullPlayerPlaybackSection(
         }
     }
 
+    // 车机底部已显示同一歌曲菜单时，隐藏重复的顶部入口。
+    // 自定义工具行关闭“更多”后恢复顶部入口，避免菜单不可达。
+    val hideDuplicateMore = compactCarHeader && PlayerButton.MORE.key in
+        PlayerButtonLayout.resolveActionButtons(emptyList(), playerButtonLayout)
+
     item(key = "cover") {
         FullPlayerItemEnterAnimation {
             FullPlayerCoverArt(
@@ -155,7 +161,7 @@ fun LazyListScope.fullPlayerPlaybackSection(
                 playContext = playContext,
                 podcastRadioName = podcast.radioName,
                 onClose = onClose,
-                onMoreClick = onMoreClick,
+                onMoreClick = if (hideDuplicateMore) null else onMoreClick,
                 previousCoverUrl = previousCoverUrl,
                 nextCoverUrl = nextCoverUrl,
                 onSwipeToPrevious = onSwipeToPrevious,
