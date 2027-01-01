@@ -287,7 +287,7 @@ class SettingsViewModel(
 
     val logLevel = settingsPreferences.logLevel.asState(if (BuildConfig.DEBUG) "DEBUG" else "WARN")
 
-    val autoCheckUpdateEnabled = settingsPreferences.carAutoCheckUpdateEnabled.asState(false)
+    val autoCheckUpdateEnabled = settingsPreferences.carAutoCheckUpdateEnabled.asState(true)
 
     val allowPrereleaseChannel = settingsPreferences.allowPrereleaseChannel.asState(false)
 

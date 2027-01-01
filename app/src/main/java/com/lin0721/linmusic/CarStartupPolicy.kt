@@ -14,3 +14,6 @@ internal fun carPanelGapPixels(targetPixels: Float, progress: Float): Int =
 
 internal fun carArtworkCanStart(preparing: Boolean, panelMoving: Boolean, scrolling: Boolean, feedReady: Boolean): Boolean =
     !preparing && !panelMoving && !scrolling && feedReady
+
+internal fun carAutoUpdatePromptReady(pending: Boolean, enabled: Boolean, preparing: Boolean, homeAvailable: Boolean, interacting: Boolean): Boolean =
+    pending && enabled && !preparing && homeAvailable && !interacting

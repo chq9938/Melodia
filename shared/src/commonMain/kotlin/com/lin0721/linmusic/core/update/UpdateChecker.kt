@@ -34,7 +34,11 @@ class UpdateChecker(
     private val _isDialogVisible = MutableStateFlow(false)
     val isDialogVisible: StateFlow<Boolean> = _isDialogVisible.asStateFlow()
 
-    // 自动检查只展示横幅，点击横幅再弹详情
+    // 车机自动检查先保存待提示状态，由首页在启动遮罩结束后消费。非车机仍保留横幅。
+    private val _autoPromptPending = MutableStateFlow(false)
+    val autoPromptPending: StateFlow<Boolean> = _autoPromptPending.asStateFlow()
+
+    // 自动检查横幅
     private val _isBannerVisible = MutableStateFlow(false)
     val isBannerVisible: StateFlow<Boolean> = _isBannerVisible.asStateFlow()
 
@@ -44,7 +48,7 @@ class UpdateChecker(
 
     private var checkJob: Job? = null
 
-    // 手动检查发现新版本直接弹窗；自动检查默认只亮横幅，showDialogOnAutoFound 为 true 时也弹窗
+    // 手动检查直接弹窗；车机自动检查由首页消费，避免在启动页或滑动过程中弹窗。
     fun checkForUpdate(manual: Boolean, showDialogOnAutoFound: Boolean = false) {
         if (checkJob?.isActive == true) {
             if (manual) _messages.tryEmit(com.lin0721.linmusic.core.i18n.AppI18n.current.coreUi.updateCheckingToast)
@@ -63,6 +67,7 @@ class UpdateChecker(
                 .onSuccess { info ->
                     if (info == null) {
                         _availableUpdate.value = null
+                        _autoPromptPending.value = false
                         _isBannerVisible.value = false
                         if (manual) _messages.tryEmit(com.lin0721.linmusic.core.i18n.AppI18n.current.coreUi.updateAlreadyLatestToast)
                         return@onSuccess
@@ -71,7 +76,12 @@ class UpdateChecker(
                     if (!manual && info.versionName == ignoredTag) return@onSuccess
                     _availableUpdate.value = info
                     _isBannerVisible.value = !carChannel
-                    if (manual || (!carChannel && showDialogOnAutoFound)) _isDialogVisible.value = true
+                    if (manual || (!carChannel && showDialogOnAutoFound)) {
+                        _autoPromptPending.value = false
+                        _isDialogVisible.value = true
+                    } else if (carChannel && showDialogOnAutoFound && !_isDialogVisible.value) {
+                        _autoPromptPending.value = true
+                    }
                 }
                 .onFailure { e ->
                     AppLogger.e(TAG, "检查更新失败", e)
@@ -86,20 +96,29 @@ class UpdateChecker(
         _isDialogVisible.value = false
         _isBannerVisible.value = false
         _availableUpdate.value = null
+        _autoPromptPending.value = false
     }
 
     // "稍后"：收起弹窗与横幅，保留可用更新供设置页与小红点提示
     fun dismiss() {
+        _autoPromptPending.value = false
         _isDialogVisible.value = false
         _isBannerVisible.value = false
     }
 
     fun showDialog() {
+        _autoPromptPending.value = false
         if (_availableUpdate.value != null) _isDialogVisible.value = true
+    }
+
+    // Consume once per automatic discovery. Later/dismiss will not reopen it this session.
+    fun showPendingAutoDialog() {
+        if (_autoPromptPending.value) showDialog()
     }
 
     // 仅收起弹窗，保留横幅
     fun hideDialog() {
+        _autoPromptPending.value = false
         _isDialogVisible.value = false
     }
 }

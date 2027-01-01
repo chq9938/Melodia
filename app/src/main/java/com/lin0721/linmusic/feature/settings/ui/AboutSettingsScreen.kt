@@ -106,7 +106,7 @@ fun AboutSettingsView(viewModel: SettingsViewModel) {
                 HorizontalDivider(color = MelodiaColors.Divider)
                 SettingsSwitchRow(
                     title = accountAbout.autoCheckUpdateTitle,
-                    subtitle = "启动时静默检查，不弹窗、不显示横幅",
+                    subtitle = "启动时自动检查，有新版时在首页提示升级",
                     checked = autoCheckUpdateEnabled,
                     onCheckedChange = { viewModel.updateAutoCheckUpdateEnabled(it) }
                 )

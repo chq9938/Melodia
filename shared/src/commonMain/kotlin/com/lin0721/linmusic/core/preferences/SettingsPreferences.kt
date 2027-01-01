@@ -1024,7 +1024,7 @@ class SettingsPreferences(
     }
 
     val carAutoCheckUpdateEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_CAR_AUTO_CHECK_UPDATE] ?: false
+        prefs[KEY_CAR_AUTO_CHECK_UPDATE] ?: true
     }
 
     suspend fun saveCarAutoCheckUpdateEnabled(enabled: Boolean) {

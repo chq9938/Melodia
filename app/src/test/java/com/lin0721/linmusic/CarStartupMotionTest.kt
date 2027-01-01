@@ -23,6 +23,15 @@ class CarStartupMotionTest {
         assertEquals(0, carPanelGapPixels(-1f, 1f))
     }
 
+    @Test fun autoUpdateWaitsForHomeButRespectsExplicitDisableAndInteraction() {
+        assertFalse(carAutoUpdatePromptReady(false, true, false, true, false))
+        assertFalse(carAutoUpdatePromptReady(true, false, false, true, false))
+        assertFalse(carAutoUpdatePromptReady(true, true, true, true, false))
+        assertFalse(carAutoUpdatePromptReady(true, true, false, false, false))
+        assertFalse(carAutoUpdatePromptReady(true, true, false, true, true))
+        assertTrue(carAutoUpdatePromptReady(true, true, false, true, false))
+    }
+
     @Test fun artworkNeverStartsDuringLaunchDockMotionOrGestures() {
         assertFalse(carArtworkCanStart(true, false, false, true))
         assertFalse(carArtworkCanStart(false, true, false, true))

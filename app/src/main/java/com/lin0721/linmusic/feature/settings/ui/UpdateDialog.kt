@@ -99,7 +99,7 @@ fun UpdateDialog(
                     progress.phase == CarUpdateDownloader.Phase.VERIFYING -> "校验中"
                     progress.phase == CarUpdateDownloader.Phase.PAUSED -> "继续下载"
                     progress.phase == CarUpdateDownloader.Phase.ERROR -> "重新下载"
-                    else -> "下载更新"
+                    else -> "立即升级"
                 }, color = primary, fontWeight = FontWeight.Bold)
             }
         },

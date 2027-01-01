@@ -1,7 +1,7 @@
 name: Car audio APK
 on:
   push:
-    branches: [car-audio-effects, car-v1.7.16-dev]
+    branches: [car-audio-effects]
   workflow_dispatch:
 permissions:
   contents: write

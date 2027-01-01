@@ -193,11 +193,11 @@ class MelodiaApplication : Application() {
         mediaClaim.start()
         LeapmotorSteeringControl(this, localPlayerManager, onKeyReceived = mediaClaim::publishNow).register()
 
-        // 延迟几秒后台检查更新，避开启动关键路径；进程生命周期内只检查这一次
+        // 启动动画后段并行检查车机版本，结果由首页空闲时弹窗；不阻塞首屏渲染。
         CoroutineScope(Dispatchers.IO).launch {
             launch { updateChecker.messages.collect(ToastManager::showToast) }
-            delay(8000)
-            updateChecker.checkForUpdate(manual = false)
+            delay(850)
+            updateChecker.checkForUpdate(manual = false, showDialogOnAutoFound = true)
         }
         // 启动局域网联动客户端、Wi-Fi 监听、双向遥控协调器与系统输出路由协调器（开关关闭时保持静默）
         lanLinkAndroidClient.start()

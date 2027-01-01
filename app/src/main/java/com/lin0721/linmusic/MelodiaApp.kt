@@ -1490,6 +1490,7 @@ fun MelodiaApp() {
                 val anchoredLeft = isPanelAtStart == (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Ltr)
                 // 播放器卡片底部始终避开车机导航栏；全屏歌词保持原有独立行为。
                 val lyricsEdgeToEdge = isLyricsFullScreen && (useFullBounds || tabletEdgeToEdgeCards)
+                val panelRadius = InfoCardRadius
                 val panelExtendStatusBar = useFullBounds || tabletExtendStatusBar
                 Box(
                     modifier = Modifier
@@ -1531,7 +1532,7 @@ fun MelodiaApp() {
                                 val miniBottom = size.height - MelodiaSpacing.sm.toPx()
                                 val miniTop = miniBottom - ExpandedBottomBarHeight.toPx()
                                 val revealRadius = PanelRiseStartRadius.toPx() +
-                                    (InfoCardRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
+                                    (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 clip = true
                                 val gap = if (useFullBounds) MelodiaSpacing.sm.toPx() * (1f-expand) else 0f
                                 val hidden = if (useFullBounds) (size.width - panelWidth.toPx()).coerceAtLeast(0f) * (1f-expand) else 0f
@@ -1920,10 +1921,19 @@ fun MelodiaApp() {
         // 5. 全局自定义 Toast 提示
         MelodiaToastHost(toastMessage = toastMessage, modifier = Modifier.zIndex(10f))
 
-        // 6. 全局更新弹窗，由更新横幅或设置页手动检查打开
+        // 6. 全局更新弹窗：自动检查在首页且启动/播放过渡结束后消费，手动检查不受此限制
         val updateChecker: UpdateChecker = koinInject()
         val availableUpdate by updateChecker.availableUpdate.collectAsStateWithLifecycle()
         val isUpdateDialogVisible by updateChecker.isDialogVisible.collectAsStateWithLifecycle()
+        val pendingAutoUpdate by updateChecker.autoPromptPending.collectAsStateWithLifecycle()
+        val automaticUpdatesEnabled by settingsPreferences.carAutoCheckUpdateEnabled.collectAsStateWithLifecycle(initialValue = true)
+        val homeCanPrompt = navigation.currentScreen == Screen.Home && !isLoginScreenVisible &&
+            !showSidebarWebLogin && !playerSheet.isOpen && !sidebar.isOpen && !isLyricsFullScreen && !isPanelFullscreen
+        val autoPromptReady = carAutoUpdatePromptReady(pendingAutoUpdate, automaticUpdatesEnabled,
+            preparingStartup, homeCanPrompt, homeScrolling.value || panelMotionActive)
+        LaunchedEffect(autoPromptReady) {
+            if (autoPromptReady) updateChecker.showPendingAutoDialog()
+        }
         val shownUpdate = availableUpdate
         if (isUpdateDialogVisible && shownUpdate != null) {
             UpdateDialog(
