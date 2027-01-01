@@ -128,7 +128,7 @@ private fun visibleHomeCards(): Float {
 }
 
 private fun shelfWidth(containerWidth: Dp, visibleCards: Float): Dp =
-    ((containerWidth - HomeEdgePadding - HomeCardGap * visibleCards.toInt()) / visibleCards)
+    ((containerWidth - HomeEdgePadding - HomeCardGap * (visibleCards - 0.3f)) / visibleCards)
         .coerceAtLeast(MinCardWidth)
 
 @Composable

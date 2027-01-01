@@ -20,9 +20,17 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
+import com.lin0721.linmusic.LocalCarNavigationLayout
+import com.lin0721.linmusic.LocalCarPanelWidthMotion
+import com.lin0721.linmusic.CarPanelWidthMotion
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lin0721.linmusic.core.ui.components.LikedHeartCoverOverlay
@@ -52,6 +60,11 @@ fun RecentPlaySection(
     modifier: Modifier = Modifier
 ) {
     if (items.isEmpty()) return
+    val motion = LocalCarPanelWidthMotion.current
+    if (LocalCarNavigationLayout.current && motion != null) {
+        CarRecentPlayGrid(items, onClick, modifier, motion)
+        return
+    }
 
     val windowSizeClass = LocalMelodiaWindowSizeClass.current
     val orientationClass = LocalMelodiaOrientationClass.current
@@ -92,6 +105,81 @@ fun RecentPlaySection(
             // 残行补齐等宽占位，避免最后一行被拉宽
             repeat((columns - shownItems.size % columns) % columns) {
                 Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+// The recent-play grid also changes column count as the dock opens. Calculate both
+// endpoint grids and interpolate each card, rather than switching FlowRow columns
+// on a single frame. No extra lookahead pass or duplicate cards.
+@Composable
+private fun CarRecentPlayGrid(
+    items: List<HomeSectionCard>,
+    onClick: (HomeSectionCard) -> Unit,
+    modifier: Modifier,
+    motion: CarPanelWidthMotion
+) {
+    val configuration = LocalConfiguration.current
+    val landscape = configuration.screenWidthDp >= configuration.screenHeightDp
+    val compactEnd = configuration.screenWidthDp - motion.reservedWidthDp < 600f
+    val startColumns = if (landscape) 4 else 3
+    val endColumns = if (compactEnd) 2 else 3
+    val startCount = minOf(items.size, startColumns * (if (landscape) 2 else 3))
+    val endCount = minOf(items.size, endColumns * (if (compactEnd) 4 else 3))
+    val count = maxOf(startCount, endCount)
+    val endHeight = if (compactEnd) RowHeightCompact else RowHeightExpanded
+    val endGap = if (compactEnd) ItemGapCompact else ItemGapExpanded
+    Layout(
+        modifier = modifier.fillMaxWidth().padding(top = MelodiaSpacing.sm)
+            .padding(horizontal = HomeEdgePadding).clipToBounds(),
+        content = {
+            items.take(count).forEachIndexed { index, item ->
+                key(item.kind, item.entityId, index) {
+                    // Endpoint constraints supplied by the layout determine actual card height.
+                    RecentPlayRow(item, RowHeightExpanded, false, onClick = { onClick(item) })
+                }
+            }
+        }
+    ) { measurables, constraints ->
+        val p = motion.progress().coerceIn(0f, 1f)
+        val available = constraints.maxWidth
+        val reserved = motion.reservedWidthDp.dp.toPx()
+        val fullWidth = available + reserved * p
+        val dockWidth = (fullWidth - reserved).coerceAtLeast(0f)
+        val aGap = ItemGapExpanded.toPx()
+        val bGap = endGap.toPx()
+        val aHeight = RowHeightExpanded.toPx()
+        val bHeight = endHeight.toPx()
+        val aWidth = ((fullWidth - aGap * (startColumns - 1)) / startColumns).coerceAtLeast(0f)
+        val bWidth = ((dockWidth - bGap * (endColumns - 1)) / endColumns).coerceAtLeast(0f)
+        fun blend(a: Float, b: Float): Float = a + (b - a) * p
+        fun rows(n: Int, columns: Int): Int = (n + columns - 1) / columns
+        fun gridHeight(n: Int, columns: Int, height: Float, gap: Float): Float {
+            val r = rows(n, columns)
+            return r * height + (r - 1).coerceAtLeast(0) * gap
+        }
+        val cellWidth = blend(aWidth, bWidth).roundToInt().coerceAtLeast(0)
+        val cellHeight = blend(aHeight, bHeight).roundToInt().coerceAtLeast(0)
+        val height = blend(gridHeight(startCount, startColumns, aHeight, aGap),
+            gridHeight(endCount, endColumns, bHeight, bGap)).roundToInt()
+                .coerceIn(constraints.minHeight, constraints.maxHeight)
+        val children = measurables.map { it.measure(Constraints.fixed(cellWidth, cellHeight)) }
+        layout(available, height) {
+            children.forEachIndexed { index, child ->
+                val alpha = when {
+                    index >= startCount -> p
+                    index >= endCount -> 1f - p
+                    else -> 1f
+                }
+                if (alpha > 0f) {
+                    val x = blend(index % startColumns * (aWidth + aGap),
+                        index % endColumns * (bWidth + bGap)).roundToInt()
+                    val y = blend(index / startColumns * (aHeight + aGap),
+                        index / endColumns * (bHeight + bGap)).roundToInt()
+                    if (alpha >= 1f) child.placeRelative(x, y)
+                    else child.placeRelativeWithLayer(x, y) { this.alpha = alpha }
+                }
             }
         }
     }
