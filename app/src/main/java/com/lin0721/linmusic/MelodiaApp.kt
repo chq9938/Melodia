@@ -254,7 +254,7 @@ private sealed interface PanelFullscreenIntent {
     data object CancelToFullscreen : PanelFullscreenIntent
 }
 
-// 面板生长时的可见区域：宽度不变，只裁上下边界；底部延伸至手势条时底角随进度收平
+// 面板生长时只裁剪可见区域；从迷你条圆角平滑过渡到完整直角矩形。
 private class PanelRevealShape(
     private val leftEdge: Float,
     private val rightEdge: Float,
@@ -1460,7 +1460,6 @@ fun MelodiaApp() {
                 val stillExpanded by remember(panelFullscreen) { derivedStateOf { panelFullscreen.value > 0f } }
                 val useFullBounds = isPanelFullscreen || stillExpanded
                 val anchoredLeft = isPanelAtStart == (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Ltr)
-                val panelRadius = InfoCardRadius
                 val panelEdgeToEdge = useFullBounds || tabletEdgeToEdgeCards
                 val panelExtendStatusBar = useFullBounds || tabletExtendStatusBar
                 Box(
@@ -1507,13 +1506,8 @@ fun MelodiaApp() {
                                 val miniBottomInset = if (panelEdgeToEdge) carNavigationBarBottom.toPx() else 0f
                                 val miniBottom = size.height - miniBottomInset - MelodiaSpacing.sm.toPx()
                                 val miniTop = miniBottom - ExpandedBottomBarHeight.toPx()
-                                val topRadius = PanelRiseStartRadius.toPx() +
-                                    (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
-                                val bottomRadius = if (tabletEdgeToEdgeCards) {
-                                    PanelRiseStartRadius.toPx() * (1f - progress) + panelRadius.toPx() * progress * expand
-                                } else {
-                                    PanelRiseStartRadius.toPx() + (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
-                                }
+                                // 展开后恢复完整矩形，侧栏切到全屏也不再产生圆角。
+                                val revealRadius = PanelRiseStartRadius.toPx() * (1f - progress)
                                 clip = true
                                 val gap = if (useFullBounds) MelodiaSpacing.sm.toPx() * (1f-expand) else 0f
                                 val hidden = if (useFullBounds) (size.width - panelWidth.toPx()).coerceAtLeast(0f) * (1f-expand) else 0f
@@ -1523,8 +1517,8 @@ fun MelodiaApp() {
                                     rightEdge = if (anchoredLeft) size.width-hidden else size.width,
                                     top = miniTop * (1f - progress) + topGap * progress,
                                     bottom = miniBottom + (size.height - bottomGap - miniBottom) * progress,
-                                    topRadius = topRadius,
-                                    bottomRadius = bottomRadius
+                                    topRadius = revealRadius,
+                                    bottomRadius = revealRadius
                                 )
                                 alpha = (progress / PanelRiseFadeFraction).coerceAtMost(1f)
                             }
