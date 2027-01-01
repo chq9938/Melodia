@@ -254,7 +254,7 @@ private sealed interface PanelFullscreenIntent {
     data object CancelToFullscreen : PanelFullscreenIntent
 }
 
-// 面板生长时只裁剪可见区域；从迷你条圆角平滑过渡到完整直角矩形。
+// 面板生长时只裁剪可见区域；从迷你条圆角平滑过渡到完整圆角卡片。
 private class PanelRevealShape(
     private val leftEdge: Float,
     private val rightEdge: Float,
@@ -1451,8 +1451,8 @@ fun MelodiaApp() {
                 )
             }
 
-            // 平板常驻播放面板：浮在内容区之上的卡片，避开状态栏，靠屏幕边一侧与迷你条同样留 sm 边距。
-            // 卡片底边在未延伸至手势条时与迷你条底边只差 sm，延伸时容器贴底而迷你条仍让出手势条；
+            // 平板常驻播放面板：浮在内容区之上的卡片，靠屏幕边一侧与迷你条同样留 sm 边距。
+            // 播放器卡片底部停在导航栏安全区域上方，底边保持完整圆角；
             // 内容按卡片全高布局，只动画裁剪区域，避免 FullPlayerScreen 逐帧重排。
             // 展开期间只在图层读取进度，内容按目标尺寸测量一次
             if ((isPanelShown || panelPrepared || isPanelExpanded) && usePanel) {
@@ -1460,7 +1460,8 @@ fun MelodiaApp() {
                 val stillExpanded by remember(panelFullscreen) { derivedStateOf { panelFullscreen.value > 0f } }
                 val useFullBounds = isPanelFullscreen || stillExpanded
                 val anchoredLeft = isPanelAtStart == (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Ltr)
-                val panelEdgeToEdge = useFullBounds || tabletEdgeToEdgeCards
+                // 播放器卡片底部始终避开车机导航栏；全屏歌词保持原有独立行为。
+                val lyricsEdgeToEdge = isLyricsFullScreen && (useFullBounds || tabletEdgeToEdgeCards)
                 val panelExtendStatusBar = useFullBounds || tabletExtendStatusBar
                 Box(
                     modifier = Modifier
@@ -1480,7 +1481,7 @@ fun MelodiaApp() {
                         .onSizeChanged { panelMeasured = it.width > 0 && it.height > 0 }
                         .padding(
                             top = if (isLyricsFullScreen || panelExtendStatusBar) 0.dp else carStatusBarTop,
-                            bottom = if (isLyricsFullScreen || panelEdgeToEdge) 0.dp else carNavigationBarBottom
+                            bottom = if (isLyricsFullScreen) 0.dp else carNavigationBarBottom
                         )
                         .layout { measurable, constraints ->
                             val full = isLyricsFullScreen || useFullBounds
@@ -1501,13 +1502,11 @@ fun MelodiaApp() {
                                 val expand = panelFullscreen.value.coerceIn(0f, 1f)
                                 val topGap = if (useFullBounds && !tabletExtendStatusBar)
                                     carStatusBarTop.toPx() * (1f - expand) else 0f
-                                val bottomGap = if (useFullBounds && !tabletEdgeToEdgeCards)
-                                    carNavigationBarBottom.toPx() * (1f - expand) else 0f
-                                val miniBottomInset = if (panelEdgeToEdge) carNavigationBarBottom.toPx() else 0f
-                                val miniBottom = size.height - miniBottomInset - MelodiaSpacing.sm.toPx()
+                                // 外层已为导航栏留出安全区，裁剪动画不重复扣除底部高度。
+                                val miniBottom = size.height - MelodiaSpacing.sm.toPx()
                                 val miniTop = miniBottom - ExpandedBottomBarHeight.toPx()
-                                // 展开后恢复完整矩形，侧栏切到全屏也不再产生圆角。
-                                val revealRadius = PanelRiseStartRadius.toPx() * (1f - progress)
+                                val revealRadius = PanelRiseStartRadius.toPx() +
+                                    (InfoCardRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 clip = true
                                 val gap = if (useFullBounds) MelodiaSpacing.sm.toPx() * (1f-expand) else 0f
                                 val hidden = if (useFullBounds) (size.width - panelWidth.toPx()).coerceAtLeast(0f) * (1f-expand) else 0f
@@ -1516,7 +1515,7 @@ fun MelodiaApp() {
                                     leftEdge = if (anchoredLeft) 0f else hidden,
                                     rightEdge = if (anchoredLeft) size.width-hidden else size.width,
                                     top = miniTop * (1f - progress) + topGap * progress,
-                                    bottom = miniBottom + (size.height - bottomGap - miniBottom) * progress,
+                                    bottom = miniBottom + (size.height - miniBottom) * progress,
                                     topRadius = revealRadius,
                                     bottomRadius = revealRadius
                                 )
@@ -1585,12 +1584,9 @@ fun MelodiaApp() {
 
                         fullscreenWidth = contentLayerWidth,
                         isPlayerVisible = isPanelVisible && !showRecognition && !showSidebarWebLogin,
-                        edgeToEdgeCards = panelEdgeToEdge,
-                        bottomFrostHeight = if (panelEdgeToEdge && !isLyricsFullScreen)
-                            carNavigationBarBottom + 24.dp else 0.dp,
+                        edgeToEdgeCards = lyricsEdgeToEdge,
                         extendIntoStatusBar = panelExtendStatusBar && !isLyricsFullScreen,
                         topStatusBarSafety = if (panelExtendStatusBar && !isLyricsFullScreen) carStatusBarTop else 0.dp,
-                        bottomNavigationSafety = if (panelEdgeToEdge && !isLyricsFullScreen) carNavigationBarBottom else 0.dp,
                         onLyricsFullScreenChange = { isLyricsFullScreen = it }
                     )
                 }
