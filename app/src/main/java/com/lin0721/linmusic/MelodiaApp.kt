@@ -82,6 +82,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
@@ -518,23 +519,39 @@ fun MelodiaApp() {
         else -> orientationClass == MelodiaOrientationClass.Landscape
     }
     val isPanelVisible = usePanel && isPanelExpanded
-    // 面板展开分两段：rise 从迷你条位置向上长到全高（浮在内容区之上）；长满后内容区在面板遮挡下一帧切换为
-    // 让位态（宽度、页面密度、卡片边距、底栏长度同时到位）。收起时先在面板遮挡下切回全宽，再让面板缩回迷你条
+    // 同一 rise 进度控制面板可见高度与内容区让位宽度，消除两段式过渡。
     val panelRise = remember { Animatable(0f) }
     var panelPrepared by remember { mutableStateOf(false) }
     var panelMeasured by remember { mutableStateOf(false) }
-    var panelEverOpened by remember { mutableStateOf(false) }
     val homeScrolling = remember { mutableStateOf(false) }
-    // Do not precompose the player alongside the cold home load. Once the
-    // feed is available and stationary, prepare the panel at its final size.
-    LaunchedEffect(usePanel, currentTrack != null) {
-        if (!usePanel || currentTrack == null) return@LaunchedEffect
-        viewModel.uiState.first { it !is HomeUiState.Loading }
-        snapshotFlow { homeScrolling.value }.collectLatest { scrolling ->
-            if (!scrolling && !panelPrepared) {
-                delay(1200)
-                panelPrepared = true
+    val startup = LocalCarStartupPreparation.current
+    val preparingStartup = startup?.active == true
+    // Prepare the player behind the logo; later restoration waits for idle.
+    LaunchedEffect(usePanel, currentTrack != null, preparingStartup) {
+        if (!usePanel || currentTrack == null || panelPrepared) return@LaunchedEffect
+        if (preparingStartup) {
+            panelPrepared = true
+        } else {
+            viewModel.uiState.first { it !is HomeUiState.Loading }
+            snapshotFlow { homeScrolling.value }.collectLatest { scrolling ->
+                if (!scrolling && !panelPrepared) {
+                    delay(500)
+                    panelPrepared = true
+                }
             }
+        }
+    }
+    LaunchedEffect(preparingStartup, usePanel, currentTrack != null, panelMeasured) {
+        if (preparingStartup && startup != null) {
+            if (usePanel && currentTrack != null && panelMeasured) delay(220)
+            startup.panelReady = !usePanel || currentTrack == null || panelMeasured
+        }
+    }
+    LaunchedEffect(preparingStartup, navigation.currentScreen, windowSizeClass, isLoginScreenVisible, showSidebarWebLogin) {
+        if (preparingStartup && startup != null &&
+            (windowSizeClass != MelodiaWindowSizeClass.Expanded ||
+                navigation.currentScreen != Screen.Home || isLoginScreenVisible || showSidebarWebLogin)) {
+            startup.homeReady = true
         }
     }
     var isPanelDocked by remember { mutableStateOf(false) }
@@ -579,7 +596,6 @@ fun MelodiaApp() {
                     isPanelDocked = false
                     panelPrepared = false
                     panelMeasured = false
-                    panelEverOpened = false
                     panelRise.snapTo(0f)
                 }
                 PanelRiseIntent.Close -> {
@@ -597,17 +613,16 @@ fun MelodiaApp() {
                         withTimeoutOrNull(250L) { snapshotFlow { panelMeasured }.first { it } }
                         withFrameNanos { }
                     }
-                    panelRise.animateTo(1f, latestMotion.spec(PanelRiseSpec))
-                    panelEverOpened = true
                     isPanelDocked = true
+                    panelRise.animateTo(1f, latestMotion.spec(PanelRiseSpec))
                 }
                 is PanelRiseIntent.Seek -> {
                     panelRise.snapTo(intent.value)
                 }
                 PanelRiseIntent.CancelToOpen -> {
                     try {
-                        panelRise.animateTo(1f, latestMotion.spec(PanelRiseSpec))
                         isPanelDocked = true
+                        panelRise.animateTo(1f, latestMotion.spec(PanelRiseSpec))
                     } finally {
                         if (riseBackPhase == PanelBackPhase.Canceling) {
                             riseBackPhase = PanelBackPhase.Idle
@@ -623,6 +638,7 @@ fun MelodiaApp() {
         if (usePanel && playerSheet.isOpen) playerSheet.animateTo(false, 0f)
     }
     val isPanelShown by remember { derivedStateOf { panelRise.value > 0f } }
+    val panelMotionActive by remember { derivedStateOf { panelRise.isRunning || panelRise.value in 0.001f..0.999f } }
 
     // 单一协程串行消费面板全屏/侧栏切换与返回跟手进度，避免被打断在半路
     LaunchedEffect(panelFullscreen) {
@@ -1210,14 +1226,20 @@ fun MelodiaApp() {
                 // 面板展开时画布压暗一档，靠缝隙处的明度差勾出两张卡片轮廓
                 .background(if (isPanelDocked) MelodiaColors.CanvasFill else MelodiaColors.ShellFill)
         ) {
-            // 双卡片模式下靠屏幕边一侧只留 sm，靠面板一侧让出面板宽度 + 两侧间距
-            val edgeGap = if (isPanelDocked) MelodiaSpacing.sm else 0.dp
-            val panelGap = if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 2 else 0.dp
+            // Read rise at layout time; both spacers follow the same eased progress as the player.
+            val edgeGap = MelodiaSpacing.sm
+            val panelGap = panelWidth + MelodiaSpacing.sm * 2
+            fun Modifier.panelGapWidth(target: Dp): Modifier = layout { measurable, constraints ->
+                val px = carPanelGapPixels(target.toPx(), panelRise.value)
+                    .coerceIn(0, constraints.maxWidth)
+                val placeable = measurable.measure(constraints.copy(minWidth = px, maxWidth = px))
+                layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+            }
             Row(modifier = Modifier.fillMaxSize()) {
                 Spacer(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(if (isPanelAtStart) panelGap else edgeGap)
+                        .panelGapWidth(if (isPanelAtStart) panelGap else edgeGap)
                 )
                 val edgeToEdgeCards = isPanelDocked && tabletEdgeToEdgeCards
                 val edgeToEdgeStatus = isPanelDocked && tabletExtendStatusBar
@@ -1232,7 +1254,7 @@ fun MelodiaApp() {
                 val homeBottomLayoutInset = if (extendCarHome || isPanelDocked) 0.dp else carNavigationBarBottom
                 val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
                 val expectedFooterHeight = when {
-                    !isPanelDocked && currentTrack != null && miniPlayerSuppressor.requestCount == 0 && !isLoginScreenVisible && !showSidebarWebLogin -> ExpandedBottomBarHeight + MelodiaSpacing.sm + safeBottomInside
+                    !isPanelDocked && !isPanelShown && currentTrack != null && miniPlayerSuppressor.requestCount == 0 && !isLoginScreenVisible && !showSidebarWebLogin -> ExpandedBottomBarHeight + MelodiaSpacing.sm + safeBottomInside
                     else -> safeBottomInside
                 }
                 val fixedFooterHeight = maxOf(expectedFooterHeight, bottomOverlayHeight)
@@ -1279,6 +1301,12 @@ fun MelodiaApp() {
                                 LocalCarNavigationLayout provides carPageLayout,
                                 com.lin0721.linmusic.feature.playlist.ui.LocalPlaylistPlayerDocked provides isPanelDocked,
                                 LocalCarHomeScroll provides homeScrolling,
+                                LocalCarPanelMotionActive provides panelMotionActive,
+                                LocalCarPanelWidthMotion provides (if (usePanel) remember(panelWidth) {
+                                    CarPanelWidthMotion(
+                                        progress = { panelRise.value }, reservedWidthDp = (panelWidth + MelodiaSpacing.sm * 3).value
+                                    )
+                                } else null),
                                 LocalCarTopSearchVisible provides (showCarTopNavigation && bottomBarLayout.any { it.visible && it.item == BottomBarItem.SEARCH }),
                                 LocalCarLibraryAction provides (if (carPageLayout) ({
                                     val target = if (browsePlatform == MusicPlatform.LOCAL) Screen.LocalPlaylists else Screen.Library
@@ -1380,7 +1408,7 @@ fun MelodiaApp() {
                             currentScreen = navigation.currentScreen,
                             isLoginScreenVisible = isLoginScreenVisible || showSidebarWebLogin,
                             isMiniPlayerHidden = miniPlayerSuppressor.requestCount > 0,
-                            isPanelDocked = isPanelDocked,
+                            isPanelDocked = isPanelDocked || isPanelShown,
                             currentTrack = currentTrack,
                             isPlaying = miniPlayerShowPause,
                             currentPositionProvider = currentPositionProvider,
@@ -1447,7 +1475,7 @@ fun MelodiaApp() {
                 Spacer(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(if (isPanelAtStart) edgeGap else panelGap)
+                        .panelGapWidth(if (isPanelAtStart) edgeGap else panelGap)
                 )
             }
 
@@ -1469,13 +1497,10 @@ fun MelodiaApp() {
                         // Measure at the final geometry, even before the first reveal,
                         // but do not place hidden content (no drawing or touch target).
                         .layout { measurable, constraints ->
-                            if (panelEverOpened && !isPanelExpanded && !isPanelShown) {
-                                layout(0, 0) { }
-                            } else {
-                                val placeable = measurable.measure(constraints)
-                                layout(placeable.width, placeable.height) {
-                                    if (isPanelShown) placeable.placeRelative(0, 0)
-                                }
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                // Keep the tree measured; never draw or hit-test a closed panel.
+                                if (isPanelShown) placeable.placeRelative(0, 0)
                             }
                         }
                         .onSizeChanged { panelMeasured = it.width > 0 && it.height > 0 }
@@ -1584,6 +1609,7 @@ fun MelodiaApp() {
 
                         fullscreenWidth = contentLayerWidth,
                         isPlayerVisible = isPanelVisible && !showRecognition && !showSidebarWebLogin,
+                        panelMotionActive = panelMotionActive,
                         edgeToEdgeCards = lyricsEdgeToEdge,
                         extendIntoStatusBar = panelExtendStatusBar && !isLyricsFullScreen,
                         topStatusBarSafety = if (panelExtendStatusBar && !isLyricsFullScreen) carStatusBarTop else 0.dp,

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +51,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import coil3.imageLoader
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.withFrameNanos
+import com.lin0721.linmusic.CarStartupPreparation
+import com.lin0721.linmusic.CAR_HOME_WARM_TIMEOUT_MS
+import com.lin0721.linmusic.LocalCarPanelWidthMotion
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.flow.collectLatest
 import coil3.compose.AsyncImage
 import coil3.request.crossfade
@@ -98,6 +109,16 @@ internal val HomeSectionSpacing = MelodiaSpacing.lg
 private fun visibleHomeCards(): Float {
     val windowSizeClass = LocalMelodiaWindowSizeClass.current
     val orientationClass = LocalMelodiaOrientationClass.current
+    val motion = LocalCarPanelWidthMotion.current
+    if (LocalCarNavigationLayout.current && motion != null) {
+        val configuration = LocalConfiguration.current
+        val start = if (configuration.screenWidthDp >= configuration.screenHeightDp)
+            VISIBLE_CARDS_EXPANDED_LANDSCAPE else VISIBLE_CARDS_EXPANDED_PORTRAIT
+        val end = if (configuration.screenWidthDp - motion.reservedWidthDp >= 600f)
+            VISIBLE_CARDS_EXPANDED_PORTRAIT else VISIBLE_CARDS_COMPACT
+        val p = motion.progress().coerceIn(0f, 1f)
+        return start + (end - start) * p
+    }
     return when {
         windowSizeClass == MelodiaWindowSizeClass.Expanded && orientationClass == MelodiaOrientationClass.Landscape ->
             VISIBLE_CARDS_EXPANDED_LANDSCAPE
@@ -146,13 +167,17 @@ fun HomeShelfSection(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(top = HomeSectionSpacing)) {
         val cardWidth = rememberHomeCardWidth(maxWidth)
-        val decodeSize = homeCoverDecodeSize(cardWidth, SHELF_COVER_DECODE_SIZE_PX)
+        // Keep request keys fixed through the dock reflow; do not re-decode on each width change.
+        val decodeSize = SHELF_COVER_DECODE_SIZE_PX
+        val rowState = rememberLazyListState()
+        TrackHomeHorizontalScroll(rowState)
         Column(modifier = Modifier.fillMaxWidth()) {
             HomeSectionTitle(
                 text = shelf.title,
                 modifier = Modifier.padding(horizontal = HomeEdgePadding)
             )
             LazyRow(
+                state = rowState,
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = HomeEdgePadding),
                 horizontalArrangement = Arrangement.spacedBy(HomeCardGap)
@@ -316,7 +341,8 @@ fun HomeShelfLoadingMore() {
 internal fun homeCoverDecodeSize(renderWidth: Dp, maxSize: Int): Int {
     if (!LocalCarNavigationLayout.current) return maxSize
     val pixels = with(LocalDensity.current) { renderWidth.roundToPx() }
-    return decodeBucket(pixels, maxSize)
+    // A card keeps its original decode bucket through panel width changes.
+    return remember(maxSize, LocalDensity.current) { decodeBucket(pixels, maxSize) }
 }
 
 private fun decodeBucket(pixels: Int, maxSize: Int): Int {
@@ -328,11 +354,7 @@ private fun decodeBucket(pixels: Int, maxSize: Int): Int {
 internal fun HomeFeedCover(url: String, description: String?, decodeSize: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val request = remember(context, url, decodeSize) {
-        ImageRequest.Builder(context)
-            .data(url.withCoverParam("${decodeSize}y${decodeSize}"))
-            .size(decodeSize)
-            .crossfade(false)
-            .build()
+        homeFeedImageRequest(context, url, decodeSize)
     }
     var loaded by remember(request) { mutableStateOf(false) }
     Box(modifier) {
@@ -350,14 +372,55 @@ internal fun HomeFeedCover(url: String, description: String?, decodeSize: Int, m
     }
 }
 
+private fun homeFeedImageRequest(context: android.content.Context, url: String, size: Int): ImageRequest =
+    ImageRequest.Builder(context)
+        .data(url.withCoverParam("${size}y${size}"))
+        .size(size)
+        .crossfade(false)
+        .build()
+
+// Warm visible and adjacent shelves while the logo still covers the page.
+// The same exact Coil request is used by the real card. Two workers and a
+// deadline keep weak networks or very long feeds from delaying entry.
+@Composable
+internal fun WarmCarStartupShelves(
+    list: LazyListState, sections: List<HomeSection>, feedReady: Boolean,
+    startup: CarStartupPreparation
+) {
+    val context = LocalContext.current
+    val count = visibleHomeCards().toInt() + 2
+    LaunchedEffect(startup, feedReady, sections, count) {
+        if (!feedReady || startup.homeReady) return@LaunchedEffect
+        withTimeoutOrNull(CAR_HOME_WARM_TIMEOUT_MS) {
+            val first = if (sections.isNotEmpty()) {
+                snapshotFlow { list.layoutInfo.visibleItemsInfo.firstOrNull()?.index }.first { it != null } ?: 0
+            } else 0
+            val urls = sections.drop(first.coerceAtLeast(0))
+                .filterIsInstance<HomeSection.Shelf>().take(3)
+                .flatMap { it.cards.take(count) }.map { it.coverUrl }
+                .filter { it.isNotBlank() }.distinct()
+            coroutineScope {
+                (0..1).map { worker ->
+                    async {
+                        urls.filterIndexed { index, _ -> index % 2 == worker }.forEach { url ->
+                            context.imageLoader.execute(homeFeedImageRequest(context, url, SHELF_COVER_DECODE_SIZE_PX))
+                        }
+                    }
+                }.awaitAll()
+            }
+        }
+        withFrameNanos { }
+        startup.homeReady = true
+    }
+}
+
 // Stay one shelf ahead at most. Cancel queued work on scroll, feed change or background.
 @Composable
 internal fun WarmNextShelf(list: LazyListState, sections: List<HomeSection>) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     val count = visibleHomeCards()
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(list, sections, density, count, owner, context) {
+    LaunchedEffect(list, sections, count, owner, context) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var hasWarmed = false
             snapshotFlow {
@@ -370,19 +433,11 @@ internal fun WarmNextShelf(list: LazyListState, sections: List<HomeSection>) {
                 val shelf = sections.getOrNull(target.first) as? HomeSection.Shelf ?: return@collectLatest
                 delay(if (hasWarmed) 320L else 900L)
                 hasWarmed = true
-                val pixels = with(density) { shelfWidth(target.second.toDp(), count).roundToPx() }
-                val size = decodeBucket(pixels, SHELF_COVER_DECODE_SIZE_PX)
                 val loader = context.imageLoader
                 for (card in shelf.cards.take(count.toInt() + 1)) {
                     val url = card.coverUrl
                     if (url.isBlank()) continue
-                    loader.execute(ImageRequest.Builder(context)
-                        .data(url.withCoverParam("${size}y${size}"))
-                        .size(size)
-                        .scale(coil3.size.Scale.FILL)
-                        .precision(coil3.size.Precision.INEXACT)
-                        .crossfade(false)
-                        .build())
+                    loader.execute(homeFeedImageRequest(context, url, SHELF_COVER_DECODE_SIZE_PX))
                     delay(32)
                 }
             }

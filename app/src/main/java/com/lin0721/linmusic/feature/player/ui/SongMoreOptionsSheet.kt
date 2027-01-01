@@ -130,11 +130,14 @@ fun SongMoreOptionsSheet(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var showBackgroundPicker by remember { mutableStateOf(false) }
+    val isCarLandscape = LocalConfiguration.current.screenWidthDp >= 600 &&
+        LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MelodiaColors.Background,
+        sheetMaxWidth = if (isCarLandscape) 440.dp else 640.dp,
         shape = BottomSheetShape,
         dragHandle = { MelodiaDragHandle() },
         contentWindowInsets = { carModalWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) }
@@ -152,14 +155,14 @@ fun SongMoreOptionsSheet(
             }
         }
 
-        val maxSheetContentHeight = (LocalConfiguration.current.screenHeightDp * 0.85f).dp
+        val maxSheetContentHeight = (LocalConfiguration.current.screenHeightDp *
+            (if (isCarLandscape) 0.72f else 0.85f)).dp
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = maxSheetContentHeight)
                 .nestedScroll(nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
                 .padding(bottom = MelodiaSpacing.md)
         ) {
             // 头部：封面 + 歌曲名 + 歌手名

@@ -180,6 +180,7 @@ fun FullPlayerScreen(
     sidebarFullscreenProgress: (() -> Float)? = null,
     fullscreenContentWidth: Dp = Dp.Unspecified,
     isPlayerVisible: Boolean = isPlayerOpen,
+    panelMotionActive: Boolean = false,
     onLyricsFullScreenChange: (Boolean) -> Unit = {},
     onLyricsControlsVisibilityChange: (Boolean) -> Unit = {}
 ) {
@@ -231,6 +232,7 @@ fun FullPlayerScreen(
             sidebarFullscreenProgress = sidebarFullscreenProgress,
             fullscreenContentWidth = fullscreenContentWidth,
             isPlayerVisible = isPlayerVisible,
+            panelMotionActive = panelMotionActive,
             onLyricsFullScreenChange = onLyricsFullScreenChange,
             onLyricsControlsVisibilityChange = onLyricsControlsVisibilityChange,
             dynamicCoverProgress = dynamicCoverProgress,
@@ -296,6 +298,7 @@ private fun FullPlayerScreenContent(
     sidebarFullscreenProgress: (() -> Float)? = null,
     fullscreenContentWidth: Dp = Dp.Unspecified,
     isPlayerVisible: Boolean = isPlayerOpen,
+    panelMotionActive: Boolean = false,
     onLyricsFullScreenChange: (Boolean) -> Unit = {},
     onLyricsControlsVisibilityChange: (Boolean) -> Unit = {},
     dynamicCoverProgress: Animatable<Float, AnimationVector1D>,
@@ -922,8 +925,9 @@ private fun FullPlayerScreenContent(
         // 动态封面激活与插件布局均无需缩小方形封面；过渡期间冻结内缩值避免首帧跳变
         enabled = pluginFullLayout?.hostContent != false && (fitCoverToViewport || fitCoverAboveNavigationBar),
         bottomReservePx = with(density) { ((if (fitCoverAboveNavigationBar) navigationBarBottomPadding else 0.dp) + carDockClearance).toPx() },
-        paused = pauseStaticLayoutMetrics,
-        smoothCarFit = cleanCarDock
+        paused = pauseStaticLayoutMetrics || (cleanCarDock && panelMotionActive),
+        smoothCarFit = cleanCarDock,
+        animateCorrection = isPlayerVisible
     )
     val coverExtraInset = with(density) { coverFitInsetPx.toDp() }
     // 竖屏全屏：铺开到位后竖排列表放宽到卡片宽度的一定比例并居中，这一帧重排用一次轻微淡入盖住

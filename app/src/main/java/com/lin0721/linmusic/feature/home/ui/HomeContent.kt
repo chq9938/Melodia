@@ -21,6 +21,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.foundation.lazy.LazyListState
+import com.lin0721.linmusic.LocalCarStartupPreparation
+import com.lin0721.linmusic.LocalCarPanelMotionActive
+import com.lin0721.linmusic.CAR_ARTWORK_IDLE_MS
+import com.lin0721.linmusic.carArtworkCanStart
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LookaheadScope
@@ -76,16 +90,35 @@ fun HomeContent(
     val listState = rememberLazyListState()
     val isCarLayout = LocalCarNavigationLayout.current
     val feed = (uiState as? HomeUiState.Success)?.data
+    val startup = LocalCarStartupPreparation.current
+    val preparing = startup?.active == true
+    val panelMoving = LocalCarPanelMotionActive.current
+    val horizontalRows = remember { mutableStateMapOf<Any, Boolean>() }
+    val horizontalScrolling by remember { derivedStateOf { horizontalRows.values.any { it } } }
+    var artworkIdle by remember { mutableStateOf(false) }
+    LaunchedEffect(preparing, panelMoving, listState.isScrollInProgress, horizontalScrolling, feed != null) {
+        artworkIdle = false
+        if (carArtworkCanStart(preparing, panelMoving, listState.isScrollInProgress || horizontalScrolling, feed != null)) {
+            delay(CAR_ARTWORK_IDLE_MS)
+            artworkIdle = true
+        }
+    }
     val sweep = remember { androidx.compose.runtime.mutableFloatStateOf(-55f) }
     val (quickReveal, cardReveal) = if (isCarLayout) {
-        rememberFeedReveal(uiState is HomeUiState.Loading, feed != null, listState)
+        rememberFeedReveal(uiState is HomeUiState.Loading && !preparing, feed != null, listState)
     } else Modifier to Modifier
-    if (isCarLayout && feed != null) WarmNextShelf(listState, sections)
+    if (isCarLayout && preparing && startup != null) {
+        WarmCarStartupShelves(listState, sections,
+            uiState is HomeUiState.Error || feed?.browsePlatform == MusicPlatform.LOCAL ||
+                (feed != null && sections.isNotEmpty()), startup)
+    } else if (isCarLayout && feed != null && !panelMoving && !horizontalScrolling) {
+        WarmNextShelf(listState, sections)
+    }
     val homeScrolling = LocalCarHomeScroll.current
     LaunchedEffect(listState, homeScrolling, isCarLayout) {
         if (!isCarLayout || homeScrolling == null) return@LaunchedEffect
         try {
-            snapshotFlow { listState.isScrollInProgress }
+            snapshotFlow { listState.isScrollInProgress || horizontalRows.values.any { it } }
                 .distinctUntilChanged()
                 .collect { homeScrolling.value = it }
         } finally {
@@ -98,7 +131,7 @@ fun HomeContent(
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize()
     ) {
-        HomeFeedLayout(isCarLayout, sweep) {
+        HomeFeedLayout(isCarLayout, sweep, horizontalRows) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -194,7 +227,7 @@ fun HomeContent(
                                             onRadarClick = { onPlaylistClick(it, false) },
                                             onRoamingClick = onRoamingClick,
                                             showForYou = showForYou && section.platform == MusicPlatform.NETEASE,
-                                            allowArtworkMotion = !isCarLayout || !listState.isScrollInProgress
+                                            allowArtworkMotion = !isCarLayout || artworkIdle
                                         )
                                     }
 
@@ -233,8 +266,8 @@ fun HomeContent(
     // uiState 是入参而非 State，闭包会一直捕获创建时那一份，翻页将永远触发不了。
     val canLoadMore = feed != null && feed.browsePlatform == MusicPlatform.NETEASE && feed.hasMore && !feed.isLoadingMore && feed.loadMoreError == null
 
-    LaunchedEffect(listState, canLoadMore) {
-        if (!canLoadMore) return@LaunchedEffect
+    LaunchedEffect(listState, canLoadMore, preparing, panelMoving, horizontalScrolling) {
+        if (!canLoadMore || preparing || panelMoving || horizontalScrolling) return@LaunchedEffect
         snapshotFlow {
             val info = listState.layoutInfo
             val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
@@ -248,12 +281,33 @@ fun HomeContent(
 
 // 车机布局固定，不需要预测布局的额外测量；非车机仍保留原来的排版动画。
 @Composable
-private fun HomeFeedLayout(isCarLayout: Boolean, sweep: androidx.compose.runtime.MutableFloatState, content: @Composable () -> Unit) {
+private fun HomeFeedLayout(
+    isCarLayout: Boolean, sweep: androidx.compose.runtime.MutableFloatState,
+    horizontalRows: SnapshotStateMap<Any, Boolean>, content: @Composable () -> Unit
+) {
     if (isCarLayout) {
-        CompositionLocalProvider(LocalHomeSweep provides sweep) { content() }
+        CompositionLocalProvider(LocalHomeSweep provides sweep, LocalHomeHorizontalRows provides horizontalRows) { content() }
     } else {
         LookaheadScope {
             CompositionLocalProvider(LocalHomeLookaheadScope provides this) { content() }
+        }
+    }
+}
+
+// Track every visible horizontal row independently so one idle row cannot cancel
+// another row's active gesture. No pointer interception or changes to scrolling.
+private val LocalHomeHorizontalRows = compositionLocalOf<SnapshotStateMap<Any, Boolean>?> { null }
+
+@Composable
+internal fun TrackHomeHorizontalScroll(state: LazyListState) {
+    val rows = LocalHomeHorizontalRows.current ?: return
+    val key = remember(state) { Any() }
+    DisposableEffect(rows, key) {
+        onDispose { rows.remove(key) }
+    }
+    LaunchedEffect(rows, key, state) {
+        snapshotFlow { state.isScrollInProgress }.distinctUntilChanged().collect { moving ->
+            if (moving) rows[key] = true else rows.remove(key)
         }
     }
 }

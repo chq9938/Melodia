@@ -258,6 +258,7 @@ internal fun ForYouSection(
     }
 
     val rowState = rememberLazyListState()
+    TrackHomeHorizontalScroll(rowState)
     Column(modifier = modifier) {
         HomeSectionTitle(text = S.home.forYouSectionTitle, modifier = Modifier.padding(contentPadding))
         LazyRow(
@@ -579,20 +580,28 @@ private fun RadarCardVisual(
             val innerRadius = size.width * (88f / REF_CARD_PX) * 0.5f
             val ringStroke = Stroke(width = 1.5.dp.toPx())
             val ringColor = Color.White.copy(alpha = 0.20f)
-            val sweepBrush = Brush.sweepGradient(
-                0f to Color.White.copy(alpha = 0.28f),
-                (70f / 360f) to Color.Transparent,
-                1f to Color.Transparent,
-                center = center
-            )
             onDrawBehind {
                 drawCircle(color = ringColor, radius = outerRadius, center = center, style = ringStroke)
                 drawCircle(color = ringColor, radius = innerRadius, center = center, style = ringStroke)
-                rotate(degrees = sweepAngle.floatValue, pivot = center) {
-                    drawCircle(brush = sweepBrush, radius = outerRadius, center = center)
-                }
             }
         })
+        // Independent cached scan layer; the rings and cover do not redraw with the angle.
+        Spacer(Modifier.fillMaxSize()
+            .graphicsLayer {
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 60f / REF_CARD_PX)
+                rotationZ = sweepAngle.floatValue
+            }
+            .drawWithCache {
+                val center = Offset(size.width * 0.5f, size.height * (60f / REF_CARD_PX))
+                val radius = size.width * (124f / REF_CARD_PX) * 0.5f
+                val brush = Brush.sweepGradient(
+                    0f to Color.White.copy(alpha = 0.28f),
+                    (70f / 360f) to Color.Transparent,
+                    1f to Color.Transparent,
+                    center = center
+                )
+                onDrawBehind { drawCircle(brush = brush, radius = radius, center = center) }
+            })
 
         ForYouCoverSlot(
             coverUrl = coverUrl,

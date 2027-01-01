@@ -18,19 +18,38 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 private fun ease(x: Float): Float {
     val t = x.coerceIn(0f, 1f)
     return t*t*(3f-2f*t)
 }
 
+// The launch overlay owns a short, bounded preparation window. No network request
+// may keep the user behind the logo indefinitely.
+@Stable
+internal class CarStartupPreparation(initiallyActive: Boolean) {
+    var active by mutableStateOf(initiallyActive)
+    var homeReady by mutableStateOf(!initiallyActive)
+    var panelReady by mutableStateOf(!initiallyActive)
+    val ready: Boolean get() = carStartupReady(homeReady, panelReady)
+}
+
+internal val LocalCarStartupPreparation = compositionLocalOf<CarStartupPreparation?> { null }
+internal val LocalCarPanelMotionActive = compositionLocalOf { false }
+internal data class CarPanelWidthMotion(val progress: () -> Float, val reservedWidthDp: Float)
+internal val LocalCarPanelWidthMotion = compositionLocalOf<CarPanelWidthMotion?> { null }
+
 // Based on the short edge, independent of the user's interface scale.
 @Composable
-internal fun CarLaunch(contentReady: Boolean, onIntroComplete: () -> Unit) {
+internal fun CarLaunch(contentReady: Boolean, warmReady: Boolean, onIntroComplete: () -> Unit, onFinished: () -> Unit) {
     var visible by remember { mutableStateOf(true) }
     if (!visible) return
     val clock = remember { Animatable(0f) }
     val latestReady by rememberUpdatedState(contentReady)
+    val latestWarmReady by rememberUpdatedState(warmReady)
+    val latestFinished by rememberUpdatedState(onFinished)
+    var skipRequested by remember { mutableStateOf(false) }
     val latestIntroComplete by rememberUpdatedState(onIntroComplete)
     LaunchedEffect(Unit) {
         // The mark and word have finished moving at 580 ms. Construct the main
@@ -39,9 +58,13 @@ internal fun CarLaunch(contentReady: Boolean, onIntroComplete: () -> Unit) {
         latestIntroComplete()
         delay(380)
         snapshotFlow { latestReady }.first { it }
+        withTimeoutOrNull(CAR_STARTUP_WARM_TIMEOUT_MS) {
+            snapshotFlow { latestWarmReady || skipRequested }.first { it }
+        }
         clock.snapTo(960f)
         clock.animateTo(1200f, tween(240, easing = LinearEasing))
         visible = false
+        latestFinished()
     }
     BoxWithConstraints(
         Modifier.fillMaxSize().zIndex(20f)
@@ -49,7 +72,7 @@ internal fun CarLaunch(contentReady: Boolean, onIntroComplete: () -> Unit) {
             .background(Color.Black)
             .clickable(remember { MutableInteractionSource() }, null) {
                 latestIntroComplete()
-                visible = false
+                skipRequested = true
             },
         contentAlignment = Alignment.Center
     ) {

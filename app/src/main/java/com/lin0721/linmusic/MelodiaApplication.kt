@@ -183,7 +183,7 @@ class MelodiaApplication : Application() {
 
         // 依赖 WorkManager，须在其初始化之后
         appScope.launch {
-            delay(3000)
+            delay(5000)
             widgetAvailabilityController.start()
             recognitionWidgetUpdater.start()
         }

@@ -43,7 +43,8 @@ fun rememberCoverFitInsetPx(
     enabled: Boolean,
     bottomReservePx: Float = 0f,
     paused: Boolean = false,
-    smoothCarFit: Boolean = false
+    smoothCarFit: Boolean = false,
+    animateCorrection: Boolean = true
 ): Float {
     // A phone/other panel's cached pixels are not valid for this car viewport.
     var insetPx by remember(smoothCarFit) {
@@ -52,7 +53,7 @@ fun rememberCoverFitInsetPx(
     val visualInset = if (smoothCarFit) {
         animateFloatAsState(
             targetValue = insetPx,
-            animationSpec = LocalUiMotion.current.tween<Float>(180),
+            animationSpec = LocalUiMotion.current.tween<Float>(if (animateCorrection) 180 else 0),
             label = "car_cover_fit"
         ).value
     } else insetPx
@@ -60,14 +61,14 @@ fun rememberCoverFitInsetPx(
     if (paused) return visualInset
 
     val density = LocalDensity.current
-    LaunchedEffect(listState, density, bottomReservePx) {
+    LaunchedEffect(listState, density, bottomReservePx, animateCorrection) {
         val minEdgePx = with(density) { CoverMinEdge.toPx() }
         val defaultPaddingPx = with(density) { MelodiaSpacing.lg.toPx() }
         val reservePx = with(density) { FitReserve.toPx() }
         val hysteresisPx = with(density) { FitHysteresis.toPx() }
         val probeStepPx = with(density) { AnchorProbeStep.toPx() }
         snapshotFlow { listState.layoutInfo }.collectLatest {
-            delay(SETTLE_DELAY_MS)
+            delay(if (smoothCarFit && !animateCorrection) 80L else SETTLE_DELAY_MS)
             if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) return@collectLatest
             val info = listState.layoutInfo
             val items = info.visibleItemsInfo

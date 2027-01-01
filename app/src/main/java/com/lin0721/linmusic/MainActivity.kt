@@ -217,9 +217,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             var allowMainContent by remember { mutableStateOf(!showLaunch) }
             var mainContentReady by remember { mutableStateOf(false) }
+            val startup = remember { CarStartupPreparation(showLaunch) }
             if (showLaunch) CarLaunch(
                 contentReady = mainContentReady,
-                onIntroComplete = { allowMainContent = true }
+                warmReady = startup.ready,
+                onIntroComplete = { allowMainContent = true },
+                onFinished = { startup.active = false }
             )
             val currentStrings by AppI18n.stringsFlow.collectAsState()
             val themeFlow = remember { settingsPreferences.themeSettings.catch { emit(ThemeSettings()) } }
@@ -273,6 +276,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             CompositionLocalProvider(
+                LocalCarStartupPreparation provides startup,
                 LocalStrings provides currentStrings,
                 LocalLyricsHighFrameRate provides lyricsHighFrameRate,
                 LocalCarFrameMonitor provides carFrameMonitor,
@@ -308,6 +312,10 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) {
                         withFrameNanos { }
                         withFrameNanos { }
+                        if (onboardingCompleted != true) {
+                            startup.homeReady = true
+                            startup.panelReady = true
+                        }
                         mainContentReady = true
                     }
                     PluginConfirmDialog(pluginCommands.confirmations)

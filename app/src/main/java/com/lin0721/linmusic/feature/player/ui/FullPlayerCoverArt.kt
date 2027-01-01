@@ -99,7 +99,6 @@ fun FullPlayerCoverArt(
     isDynamicCoverPlaying: Boolean = false,
     onDynamicCoverPlaybackFailed: (String) -> Unit = {}
 ) {
-    var headerPixels by remember { mutableIntStateOf(0) }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -119,7 +118,6 @@ fun FullPlayerCoverArt(
                 .then(if (compactCarHeader) Modifier.heightIn(min = CarTopNavigationHeight) else Modifier)
                 .zIndex(1f)
                 .onSizeChanged {
-                    headerPixels = it.height
                     onSourceBarHeightChanged(it.height)
                 }
                 .padding(horizontal = MelodiaSpacing.lg)
@@ -217,7 +215,7 @@ fun FullPlayerCoverArt(
                         StyledPlayerCover(wide = isSidebarFullscreen,
                             topExtension = if (compactCarHeader) {
                                 com.lin0721.linmusic.core.ui.theme.melodiaStatusBarTopPadding() +
-                                    with(androidx.compose.ui.platform.LocalDensity.current) { headerPixels.toDp() } + 12.dp
+                                    CarTopNavigationHeight + 12.dp
                             } else 0.dp,
                             coverUrl = coverUrl,
                             previousCoverUrl = previousCoverUrl,

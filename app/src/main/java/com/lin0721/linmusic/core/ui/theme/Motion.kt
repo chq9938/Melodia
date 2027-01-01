@@ -23,8 +23,8 @@ const val ContentSwitchDurationMs = 300
 // 全屏页滑入滑出（如网页登录页覆盖/退出）
 const val ScreenSlideDurationMs = 320
 
-// 平板常驻播放面板：先从迷你条位置向上长到全高，再在面板遮挡下一帧切换内容区让位，收起时倒序
-val PanelRiseSpec = tween<Float>(300, easing = FastOutSlowInEasing)
+// 平板常驻播放面板：升起与首页让位共用同一 360ms 进度。
+val PanelRiseSpec = tween<Float>(360, easing = FastOutSlowInEasing)
 
 // 平板竖屏全屏播放页内容列放宽那一帧重排一次，用一次轻微淡入盖住：从 PanelReflowFadeFromAlpha 回到不透明
 const val PanelReflowFadeFromAlpha = 0.5f
