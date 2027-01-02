@@ -741,7 +741,7 @@ private fun ForYouCoverSlot(
                         }
                     },
                     modifier = Modifier.fillMaxSize().graphicsLayer {
-                        alpha = if (stage == HomeCoverStage.Fresh && effects?.fadeEnabled == true)
+                        this.alpha = if (stage == HomeCoverStage.Fresh && effects?.fadeEnabled == true)
                             reveal.value else 1f
                     }
                 )
