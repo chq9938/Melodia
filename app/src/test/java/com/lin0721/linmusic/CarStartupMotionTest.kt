@@ -32,6 +32,18 @@ class CarStartupMotionTest {
         assertTrue(carAutoUpdatePromptReady(true, true, false, true, false))
     }
 
+    @Test fun localSkeletonSweepAndCoverFadeRespectStartupAndGestures() {
+        assertFalse(carCoverSweepAllowed(true, false, false, true))
+        assertFalse(carCoverSweepAllowed(false, true, false, true))
+        assertFalse(carCoverSweepAllowed(false, false, true, true))
+        assertFalse(carCoverSweepAllowed(false, false, false, false))
+        assertTrue(carCoverSweepAllowed(false, false, false, true))
+        assertFalse(carCoverFadeAllowed(true, false, true))
+        assertFalse(carCoverFadeAllowed(false, true, true))
+        assertFalse(carCoverFadeAllowed(false, false, false))
+        assertTrue(carCoverFadeAllowed(false, false, true))
+    }
+
     @Test fun artworkNeverStartsDuringLaunchDockMotionOrGestures() {
         assertFalse(carArtworkCanStart(true, false, false, true))
         assertFalse(carArtworkCanStart(false, true, false, true))

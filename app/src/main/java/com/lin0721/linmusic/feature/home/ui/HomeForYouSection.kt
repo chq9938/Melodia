@@ -693,14 +693,17 @@ private fun ForYouCoverSlot(
     val trimmedUrl = coverUrl.trim()
     val decodeSize = homeCoverDecodeSize(coverDisplaySize, 400)
     var attempt by remember(trimmedUrl) { mutableIntStateOf(0) }
-    var isLoaded by remember(trimmedUrl) { mutableStateOf(false) }
-    var isError by remember(trimmedUrl) { mutableStateOf(false) }
-    val showCover = trimmedUrl.isNotEmpty() && isLoaded && !isError
+    var stage by remember(trimmedUrl, decodeSize) { mutableStateOf(HomeCoverStage.Loading) }
+    val effects = LocalHomeCoverPresentation.current
+    val reveal = rememberHomeCoverReveal(stage)
+    val isError = stage == HomeCoverStage.Error
+    val showCover = trimmedUrl.isNotEmpty() &&
+        (stage == HomeCoverStage.Cached || stage == HomeCoverStage.Fresh)
 
     LaunchedEffect(trimmedUrl, isError, attempt) {
         if (trimmedUrl.isNotEmpty() && isError && attempt < FOR_YOU_COVER_MAX_RETRIES) {
             delay(FOR_YOU_COVER_RETRY_BASE_DELAY_MS * (attempt + 1))
-            isError = false
+            stage = HomeCoverStage.Loading
             attempt += 1
         }
     }
@@ -713,6 +716,9 @@ private fun ForYouCoverSlot(
             .background(TranslucentWhiteFallback)
     ) {
         if (trimmedUrl.isNotEmpty()) {
+            if (stage == HomeCoverStage.Loading && effects != null) {
+                HomeCoverSkeleton(Modifier.matchParentSize())
+            }
             // Coil 对相同的 ImageRequest 不会重新加载，按 attempt 重建节点以触发重试
             key(trimmedUrl, attempt) {
                 val request = remember(context, trimmedUrl, decodeSize) {
@@ -728,18 +734,16 @@ private fun ForYouCoverSlot(
                     contentScale = ContentScale.Crop,
                     onState = { state ->
                         when (state) {
-                            is AsyncImagePainter.State.Success -> {
-                                isLoaded = true
-                                isError = false
-                            }
-                            is AsyncImagePainter.State.Error -> {
-                                isLoaded = false
-                                isError = true
-                            }
+                            is AsyncImagePainter.State.Success -> stage = homeCoverStage(state.result.dataSource)
+                            is AsyncImagePainter.State.Error -> stage = HomeCoverStage.Error
+                            is AsyncImagePainter.State.Loading -> stage = HomeCoverStage.Loading
                             else -> Unit
                         }
                     },
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        alpha = if (stage == HomeCoverStage.Fresh && effects?.fadeEnabled == true)
+                            reveal.value else 1f
+                    }
                 )
             }
         }

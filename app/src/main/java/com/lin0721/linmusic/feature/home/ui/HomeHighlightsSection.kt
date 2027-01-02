@@ -260,16 +260,19 @@ internal fun DailySpotlightCard(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SubcomposeAsyncImage(
-                model = coverUrl.withCoverParam("200y200"),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(SpotlightCoverSize)
-                    .clip(RoundedCornerShape(4.dp)),
-                contentScale = ContentScale.Crop,
-                loading = { CoverPlaceholder() },
-                error = { CoverPlaceholder() }
-            )
+            if (LocalHomeCoverPresentation.current != null) {
+                HomeFeedCover(coverUrl, null, 200,
+                    Modifier.size(SpotlightCoverSize).clip(RoundedCornerShape(4.dp)))
+            } else {
+                SubcomposeAsyncImage(
+                    model = coverUrl.withCoverParam("200y200"),
+                    contentDescription = null,
+                    modifier = Modifier.size(SpotlightCoverSize).clip(RoundedCornerShape(4.dp)),
+                    contentScale = ContentScale.Crop,
+                    loading = { CoverPlaceholder() },
+                    error = { CoverPlaceholder() }
+                )
+            }
             Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(
                     text = h.dailyRecommendTitle,

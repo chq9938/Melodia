@@ -28,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -356,17 +358,31 @@ internal fun HomeFeedCover(url: String, description: String?, decodeSize: Int, m
     val request = remember(context, url, decodeSize) {
         homeFeedImageRequest(context, url, decodeSize)
     }
-    var loaded by remember(request) { mutableStateOf(false) }
+    var stage by remember(request) { mutableStateOf(HomeCoverStage.Loading) }
+    val effects = LocalHomeCoverPresentation.current
+    val reveal = rememberHomeCoverReveal(stage)
+    val revealing by remember(reveal) { derivedStateOf { reveal.value < .999f } }
     Box(modifier) {
-        if (!loaded || url.isBlank()) CoverPlaceholder()
+        when {
+            url.isBlank() || stage == HomeCoverStage.Error -> CoverPlaceholder()
+            stage == HomeCoverStage.Loading && effects != null ->
+                HomeCoverSkeleton(Modifier.matchParentSize())
+            stage == HomeCoverStage.Loading -> CoverPlaceholder()
+            stage == HomeCoverStage.Fresh && effects?.fadeEnabled == true && revealing ->
+                HomeCoverSkeleton(Modifier.matchParentSize(), waiting = false)
+        }
         if (url.isNotBlank()) {
             AsyncImage(
                 model = request,
                 contentDescription = description,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    alpha = if (stage == HomeCoverStage.Fresh && effects?.fadeEnabled == true)
+                        reveal.value else 1f
+                },
                 contentScale = ContentScale.Crop,
-                onSuccess = { loaded = true },
-                onError = { loaded = false }
+                onLoading = { stage = HomeCoverStage.Loading },
+                onSuccess = { stage = homeCoverStage(it.result.dataSource) },
+                onError = { stage = HomeCoverStage.Error }
             )
         }
     }

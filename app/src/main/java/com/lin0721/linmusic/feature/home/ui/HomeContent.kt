@@ -104,6 +104,9 @@ fun HomeContent(
         }
     }
     val sweep = remember { androidx.compose.runtime.mutableFloatStateOf(-55f) }
+    val coverPresentation = if (isCarLayout) rememberHomeCoverPresentation(
+        preparing, panelMoving, listState.isScrollInProgress || horizontalScrolling
+    ) else null
     val (quickReveal, cardReveal) = if (isCarLayout) {
         rememberFeedReveal(uiState is HomeUiState.Loading && !preparing, feed != null, listState)
     } else Modifier to Modifier
@@ -131,7 +134,7 @@ fun HomeContent(
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize()
     ) {
-        HomeFeedLayout(isCarLayout, sweep, horizontalRows) {
+        HomeFeedLayout(isCarLayout, sweep, horizontalRows, coverPresentation) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -283,10 +286,15 @@ fun HomeContent(
 @Composable
 private fun HomeFeedLayout(
     isCarLayout: Boolean, sweep: androidx.compose.runtime.MutableFloatState,
-    horizontalRows: SnapshotStateMap<Any, Boolean>, content: @Composable () -> Unit
+    horizontalRows: SnapshotStateMap<Any, Boolean>, coverPresentation: HomeCoverPresentation?,
+    content: @Composable () -> Unit
 ) {
     if (isCarLayout) {
-        CompositionLocalProvider(LocalHomeSweep provides sweep, LocalHomeHorizontalRows provides horizontalRows) { content() }
+        CompositionLocalProvider(
+            LocalHomeSweep provides sweep,
+            LocalHomeHorizontalRows provides horizontalRows,
+            LocalHomeCoverPresentation provides coverPresentation
+        ) { content() }
     } else {
         LookaheadScope {
             CompositionLocalProvider(LocalHomeLookaheadScope provides this) { content() }

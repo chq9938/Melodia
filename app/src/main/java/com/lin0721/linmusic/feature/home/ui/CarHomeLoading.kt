@@ -1,7 +1,6 @@
 package com.lin0721.linmusic.feature.home.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -14,9 +13,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.lin0721.linmusic.core.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -55,19 +51,8 @@ internal fun CarHomeSkeleton(list: LazyListState, quick: Boolean, highlights: Bo
         visible = true
     }
     if (!visible) return
-    val phase = remember { Animatable(0f) }
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(owner, list.isScrollInProgress) {
-        if (list.isScrollInProgress) return@LaunchedEffect
-        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                phase.snapTo(0f)
-                phase.animateTo(1f, tween(1600, easing = LinearEasing))
-                // Yield even if system animation scale is zero.
-                delay(100)
-            }
-        }
-    }
+    val effects = LocalHomeCoverPresentation.current
+    RegisterHomeCoverLoading(true)
     val expanded = LocalMelodiaWindowSizeClass.current == MelodiaWindowSizeClass.Expanded
     val landscape = LocalMelodiaOrientationClass.current == MelodiaOrientationClass.Landscape
     val compact = LocalMelodiaWindowSizeClass.current == MelodiaWindowSizeClass.Compact
@@ -86,12 +71,14 @@ internal fun CarHomeSkeleton(list: LazyListState, quick: Boolean, highlights: Bo
         Canvas(Modifier.fillMaxWidth().height(cardsY + card)) {
             val w = size.width
             if (w <= 0f) return@Canvas
-            val x = (phase.value * 1.7f - .35f) * w
             val base = ink.copy(alpha = .105f)
-            val brush = Brush.linearGradient(
-                listOf(base, ink.copy(alpha = .22f), base),
-                Offset(x - w * .2f, 0f), Offset(x + w * .2f, size.height * .12f)
-            )
+            val brush = if (effects?.sweepEnabled == true && !list.isScrollInProgress) {
+                val x = (effects.clock.phase.value * 1.7f - .35f) * w
+                Brush.linearGradient(
+                    listOf(base, ink.copy(alpha = .22f), base),
+                    Offset(x - w * .2f, 0f), Offset(x + w * .2f, size.height * .12f)
+                )
+            } else SolidColor(base)
             fun block(left: Float, y: Float, width: Float, height: Float) {
                 if (width > 0f) drawRoundRect(brush, Offset(left, y), Size(width, height), CornerRadius(6.dp.toPx()))
             }
