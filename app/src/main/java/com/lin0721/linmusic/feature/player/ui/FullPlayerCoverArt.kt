@@ -35,6 +35,7 @@ import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import com.lin0721.linmusic.CarTopNavigationHeight
 import com.lin0721.linmusic.carArtworkTopExtensionPixels
+import com.lin0721.linmusic.carSourceHeaderSideWidthDp
 import com.lin0721.linmusic.core.ui.theme.melodiaStatusBarTopPadding
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.player.playSourceText
@@ -274,7 +275,7 @@ fun FullPlayerCoverArt(
     }
 }
 
-// 播放来源标题栏：侧栏/全屏切换、收起、播放来源、全屏歌词、更多
+// 播放来源标题栏：收起、播放来源、全屏歌词、更多、侧栏/全屏切换
 @Composable
 fun FullPlayerSourceBar(
     playContext: String?,
@@ -287,12 +288,25 @@ fun FullPlayerSourceBar(
     onPlaylistClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val carHeader = onToggleSidebarFullscreen != null
+    val sideWidth = carSourceHeaderSideWidthDp(
+        hasLyrics = onFullscreenLyricsClick != null,
+        hasMore = onMoreClick != null
+    ).dp
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FullPlayerCollapseButtons(onClose, onToggleSidebarFullscreen, isSidebarFullscreen)
+        if (carHeader) {
+            // Reserve the same width as the right tool group, but only the
+            // close button is interactive on the left.
+            Box(Modifier.width(sideWidth), contentAlignment = Alignment.CenterStart) {
+                FullPlayerCloseButton(onClose, Modifier.size(48.dp))
+            }
+        } else {
+            FullPlayerCollapseButtons(onClose, null, isSidebarFullscreen)
+        }
         FullPlayerSourceLabel(
             playContext = playContext,
             podcastRadioName = podcastRadioName,
@@ -313,21 +327,58 @@ fun FullPlayerSourceBar(
                     )
                 }
                 Spacer(modifier = Modifier.width(SidebarToggleGap))
-            } else if (onToggleSidebarFullscreen != null) {
-                // 左侧有切换按钮且右侧无全屏按钮时补等宽留白，播放来源标题保持居中
-                Spacer(modifier = Modifier.width(32.dp + SidebarToggleGap))
             }
             if (onMoreClick != null) {
                 FullPlayerMoreButton(onMoreClick)
-            } else {
-                // 保持播放来源居中；隐藏的按钮不保留点击区域。
+                if (carHeader) Spacer(Modifier.width(SidebarToggleGap))
+            } else if (!carHeader) {
+                // Keep the original non-sidebar header layout.
                 Spacer(modifier = Modifier.size(32.dp))
+            }
+            if (onToggleSidebarFullscreen != null) {
+                FullPlayerSidebarToggleButton(
+                    onClick = onToggleSidebarFullscreen,
+                    isSidebarFullscreen = isSidebarFullscreen,
+                    modifier = Modifier.size(48.dp)
+                )
             }
         }
     }
 }
 
-// 侧栏 / 全屏切换与收起按钮；插件布局的 collapseButton 也用它
+@Composable
+private fun FullPlayerSidebarToggleButton(
+    onClick: () -> Unit,
+    isSidebarFullscreen: Boolean,
+    modifier: Modifier
+) {
+    val isPanelAtStart = LocalMelodiaPlayerPanelAtStart.current
+    val coreStrings = S.player.core
+    MelodiaIconButton(onClick = onClick, modifier = modifier) {
+        // The icon follows the dock's side, independently of button placement.
+        Icon(
+            MelodiaIcons.Sidebar,
+            contentDescription = if (isSidebarFullscreen) coreStrings.collapseSidebarDesc else coreStrings.expandFullscreenDesc,
+            tint = MelodiaColors.TextPrimary,
+            modifier = Modifier.size(24.dp)
+                .graphicsLayer { scaleX = if (isPanelAtStart) -1f else 1f }
+        )
+    }
+}
+
+@Composable
+private fun FullPlayerCloseButton(onClose: () -> Unit, modifier: Modifier) {
+    MelodiaIconButton(onClick = onClose, modifier = modifier) {
+        Icon(
+            MelodiaIcons.ChevronDown,
+            contentDescription = null,
+            tint = MelodiaColors.TextPrimary,
+            modifier = Modifier.size(32.dp)
+        )
+    }
+}
+
+// 插件布局没有宿主标题栏时，保留原有独立收起/切换按钮组。
 @Composable
 fun FullPlayerCollapseButtons(
     onClose: () -> Unit,
@@ -335,41 +386,16 @@ fun FullPlayerCollapseButtons(
     isSidebarFullscreen: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val isPanelAtStart = LocalMelodiaPlayerPanelAtStart.current
-    val coreStrings = S.player.core
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (onToggleSidebarFullscreen != null) {
-            MelodiaIconButton(
+            FullPlayerSidebarToggleButton(
                 onClick = onToggleSidebarFullscreen,
-                modifier = Modifier
-                    .size(32.dp)
-                    .offset(x = (-4).dp)
-            ) {
-                // 图标里的侧栏画在右侧，面板停靠左侧时水平翻转
-                Icon(
-                    if (isSidebarFullscreen) MelodiaIcons.Sidebar else MelodiaIcons.Sidebar,
-                    contentDescription = if (isSidebarFullscreen) coreStrings.collapseSidebarDesc else coreStrings.expandFullscreenDesc,
-                    tint = MelodiaColors.TextPrimary,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .graphicsLayer { scaleX = if (isPanelAtStart) -1f else 1f }
-                )
-            }
+                isSidebarFullscreen = isSidebarFullscreen,
+                modifier = Modifier.size(32.dp).offset(x = (-4).dp)
+            )
             Spacer(modifier = Modifier.width(SidebarToggleGap))
         }
-        MelodiaIconButton(
-            onClick = onClose,
-            modifier = Modifier
-                .size(32.dp)
-                .offset(x = (-4).dp)
-        ) {
-            Icon(
-                MelodiaIcons.ChevronDown,
-                contentDescription = null,
-                tint = MelodiaColors.TextPrimary,
-                modifier = Modifier.size(32.dp)
-            )
-        }
+        FullPlayerCloseButton(onClose, Modifier.size(32.dp).offset(x = (-4).dp))
     }
 }
 

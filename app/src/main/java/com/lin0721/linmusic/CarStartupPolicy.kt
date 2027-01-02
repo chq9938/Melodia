@@ -51,3 +51,7 @@ internal fun carDockOuterGap(immersive: Boolean, normalGap: Float): Float =
 // Use actual header height and individually rounded inset/spacer pixels, as laid out.
 internal fun carArtworkTopExtensionPixels(statusInset: Int, headerHeight: Int, minimumHeaderHeight: Int, spacerHeight: Int): Int =
     statusInset.coerceAtLeast(0) + maxOf(headerHeight, minimumHeaderHeight, 0) + spacerHeight.coerceAtLeast(0)
+
+// One 48dp dock action plus the existing 32dp actions and their 4dp gaps.
+internal fun carSourceHeaderSideWidthDp(hasLyrics: Boolean, hasMore: Boolean): Int =
+    48 + (if (hasLyrics) 36 else 0) + (if (hasMore) 36 else 0)

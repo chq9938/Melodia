@@ -1,6 +1,7 @@
 package com.lin0721.linmusic.feature.player.ui
 
 import com.lin0721.linmusic.core.preferences.PlayerButton
+import com.lin0721.linmusic.core.preferences.PlayerButtonLayout
 import android.widget.Toast
 import com.lin0721.linmusic.core.aiguide.AiGuideConfig
 import com.lin0721.linmusic.core.aiguide.AiGuideConfigStore
@@ -1499,7 +1500,9 @@ private fun FullPlayerScreenContent(
                         playContext = playContext,
                         podcastRadioName = podcast.radioName,
                         onClose = onClose,
-                        onMoreClick = { showMoreOptionsSheet = true },
+                        onMoreClick = if (onToggleSidebarFullscreen != null && pluginWideLayout == null &&
+                            PlayerButton.MORE.key in PlayerButtonLayout.resolveActionButtons(emptyList(), playerButtonLayout)
+                        ) null else ({ showMoreOptionsSheet = true }),
                         onToggleSidebarFullscreen = onToggleSidebarFullscreen,
                         isSidebarFullscreen = isSidebarFullscreen,
                         onFullscreenLyricsClick = { openFullScreenLyrics(false) },

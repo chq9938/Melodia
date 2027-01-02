@@ -72,6 +72,13 @@ class CarStartupMotionTest {
         assertEquals(0, carArtworkTopExtensionPixels(-1, -1, -1, -1))
     }
 
+    @Test fun carSourceHeaderReservesEqualSpaceForOptionalRightActions() {
+        assertEquals(48, carSourceHeaderSideWidthDp(false, false))
+        assertEquals(84, carSourceHeaderSideWidthDp(true, false))
+        assertEquals(84, carSourceHeaderSideWidthDp(false, true))
+        assertEquals(120, carSourceHeaderSideWidthDp(true, true))
+    }
+
     @Test fun normalImmersiveLayoutKeepsSystemBarsVisible() {
         assertFalse(carSystemBarsHidden(false, true, true))
         assertFalse(carSystemBarsHidden(false, false, false))
