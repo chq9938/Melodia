@@ -64,6 +64,14 @@ class CarStartupMotionTest {
         assertEquals(368, carPanelGapPixels(reserved, 1f))
     }
 
+    @Test fun artworkTopExtensionFollowsMeasuredHeaderAndInset() {
+        assertEquals(250, carArtworkTopExtensionPixels(96, 130, 112, 24))
+        assertEquals(232, carArtworkTopExtensionPixels(96, 0, 112, 24))
+        assertEquals(232, carArtworkTopExtensionPixels(96, 100, 112, 24))
+        assertEquals(154, carArtworkTopExtensionPixels(0, 130, 112, 24))
+        assertEquals(0, carArtworkTopExtensionPixels(-1, -1, -1, -1))
+    }
+
     @Test fun normalImmersiveLayoutKeepsSystemBarsVisible() {
         assertFalse(carSystemBarsHidden(false, true, true))
         assertFalse(carSystemBarsHidden(false, false, false))

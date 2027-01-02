@@ -73,25 +73,28 @@ internal fun StyledPlayerCover(
     previousKey: Any?, nextKey: Any?, contentScale: ContentScale, shape: Shape, elevation: Dp,
     modifier: Modifier, onCancelPending: () -> Boolean, queueTarget: SwipeQueueTarget?,
     onLongClick: ((CoverPreviewBounds?) -> Unit)?, contentPadding: Dp = 0.dp,
-    gesturesEnabled: Boolean = true, primaryOverlay: (@Composable () -> Unit)? = null
+    gesturesEnabled: Boolean = true, topExtensionPxProvider: (() -> Int)? = null,
+    primaryOverlay: (@Composable () -> Unit)? = null
 ) {
     val preferences = koinInject<SettingsPreferences>()
     val options by preferences.carCoverOptions.collectAsState(CarCoverOptions())
     val kind = options.artwork
-    val mask = remember(kind,wide,contentPadding,topExtension) {
+    val extendsToHeader = topExtension > 0.dp || topExtensionPxProvider != null
+    val mask = remember(kind, wide, contentPadding, topExtension, topExtensionPxProvider) {
         // Expand the bitmap's crop, not the gesture slot. Preserve its lower edge
         // and the measured height of every control below it.
-        val expand = if (kind == CarArtwork.IMMERSIVE && topExtension > 0.dp) {
+        val expand = if (kind == CarArtwork.IMMERSIVE && extendsToHeader) {
             Modifier.layout { measurable, constraints ->
                 val w = constraints.maxWidth
                 val h = constraints.maxHeight
                 val side = contentPadding.roundToPx()
-                val extra = topExtension.roundToPx() + 2
+                val extra = maxOf(topExtension.roundToPx(), topExtensionPxProvider?.invoke() ?: 0) +
+                    maxOf(2, 1.dp.roundToPx())
                 val child = measurable.measure(Constraints.fixed(w + 2*side, h + extra))
                 layout(w,h) { child.place(-side,-extra) }
             }
         } else Modifier
-        expand.then(artMask(kind,wide,topExtension > 0.dp))
+        expand.then(artMask(kind, wide, extendsToHeader))
     }
     SwipeToSkipCover(coverUrl,previousCoverUrl,nextCoverUrl,onConfirmPrevious,onConfirmNext,currentKey,
         modifier = modifier, previousKey = previousKey, nextKey = nextKey, contentScale = contentScale,

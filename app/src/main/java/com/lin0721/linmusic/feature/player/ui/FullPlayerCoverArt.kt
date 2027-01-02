@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import com.lin0721.linmusic.CarTopNavigationHeight
+import com.lin0721.linmusic.carArtworkTopExtensionPixels
+import com.lin0721.linmusic.core.ui.theme.melodiaStatusBarTopPadding
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.player.playSourceText
 import com.lin0721.linmusic.core.ui.components.CoverPreviewBounds
@@ -99,6 +102,21 @@ fun FullPlayerCoverArt(
     isDynamicCoverPlaying: Boolean = false,
     onDynamicCoverPlaybackFailed: (String) -> Unit = {}
 ) {
+    val sourceBarHeight = remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val statusTop = if (compactCarHeader) melodiaStatusBarTopPadding() else 0.dp
+    // Read measured header height during artwork layout, not composition. A taller
+    // source label must extend the image without moving the playback controls.
+    val artworkTopExtension: (() -> Int)? = remember(compactCarHeader, density, statusTop) {
+        if (compactCarHeader) {
+            { with(density) {
+                carArtworkTopExtensionPixels(
+                    statusTop.roundToPx(), sourceBarHeight.intValue,
+                    CarTopNavigationHeight.roundToPx(), 12.dp.roundToPx()
+                )
+            } }
+        } else null
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -118,6 +136,7 @@ fun FullPlayerCoverArt(
                 .then(if (compactCarHeader) Modifier.heightIn(min = CarTopNavigationHeight) else Modifier)
                 .zIndex(1f)
                 .onSizeChanged {
+                    sourceBarHeight.intValue = it.height
                     onSourceBarHeightChanged(it.height)
                 }
                 .padding(horizontal = MelodiaSpacing.lg)
@@ -213,10 +232,7 @@ fun FullPlayerCoverArt(
                             }
                     ) {
                         StyledPlayerCover(wide = isSidebarFullscreen,
-                            topExtension = if (compactCarHeader) {
-                                com.lin0721.linmusic.core.ui.theme.melodiaStatusBarTopPadding() +
-                                    CarTopNavigationHeight + 12.dp
-                            } else 0.dp,
+                            topExtensionPxProvider = artworkTopExtension,
                             coverUrl = coverUrl,
                             previousCoverUrl = previousCoverUrl,
                             nextCoverUrl = nextCoverUrl,

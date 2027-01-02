@@ -47,3 +47,7 @@ internal fun carSystemBarsHidden(lyricsFullscreen: Boolean, dock: Boolean, lyric
 // In immersive layout only the gap between cards remains; the outer edge is flush.
 internal fun carDockOuterGap(immersive: Boolean, normalGap: Float): Float =
     if (immersive) 0f else normalGap.coerceAtLeast(0f)
+
+// Use actual header height and individually rounded inset/spacer pixels, as laid out.
+internal fun carArtworkTopExtensionPixels(statusInset: Int, headerHeight: Int, minimumHeaderHeight: Int, spacerHeight: Int): Int =
+    statusInset.coerceAtLeast(0) + maxOf(headerHeight, minimumHeaderHeight, 0) + spacerHeight.coerceAtLeast(0)
