@@ -56,6 +56,14 @@ class CarStartupMotionTest {
         assertEquals(1f, carDockMiniAlpha(.2f) + carDockPanelAlpha(.2f), 0.001f)
     }
 
+    @Test fun immersiveDockEliminatesOuterGutter() {
+        assertEquals(0f, carDockOuterGap(true, 8f), 0.001f)
+        assertEquals(8f, carDockOuterGap(false, 8f), 0.001f)
+        assertEquals(0f, carDockOuterGap(false, -8f), 0.001f)
+        val reserved = 360f + 8f + 2f * carDockOuterGap(true, 8f)
+        assertEquals(368, carPanelGapPixels(reserved, 1f))
+    }
+
     @Test fun normalImmersiveLayoutKeepsSystemBarsVisible() {
         assertFalse(carSystemBarsHidden(false, true, true))
         assertFalse(carSystemBarsHidden(false, false, false))

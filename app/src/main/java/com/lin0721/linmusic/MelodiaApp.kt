@@ -1227,8 +1227,11 @@ fun MelodiaApp() {
                 .background(if (isPanelDocked) MelodiaColors.CanvasFill else MelodiaColors.ShellFill)
         ) {
             // Read rise at layout time; both spacers follow the same eased progress as the player.
-            val edgeGap = MelodiaSpacing.sm
-            val panelGap = panelWidth + MelodiaSpacing.sm * 2
+            // The immersive dock is flush to the outer screen edge, not a white canvas gutter.
+            // Keep the inner gap and reserve exactly the same width for the home reflow.
+            val edgeGap = carDockOuterGap(extendTop && extendBottom, MelodiaSpacing.sm.value).dp
+            val panelGap = panelWidth + edgeGap + MelodiaSpacing.sm
+            val reservedDockWidth = panelGap + edgeGap
             fun Modifier.panelGapWidth(target: Dp): Modifier = layout { measurable, constraints ->
                 val px = carPanelGapPixels(target.toPx(), panelRise.value)
                     .coerceIn(0, constraints.maxWidth)
@@ -1288,7 +1291,7 @@ fun MelodiaApp() {
                     ) {
                         // 页面密度按内容区宽度判定；底栏与面板属于外壳，仍按整屏宽度，不在此覆盖范围内
                         ProvideMelodiaContentSizeClass(
-                            reservedWidth = if (isPanelDocked) panelWidth + MelodiaSpacing.sm * 3 else 0.dp
+                            reservedWidth = if (isPanelDocked) reservedDockWidth else 0.dp
                         ) {
                             CompositionLocalProvider(
                                 LocalMelodiaStatusBarConsumed provides (isPanelDocked || fixedCarNavigation || effectiveWindowSafety.matched),
@@ -1297,9 +1300,9 @@ fun MelodiaApp() {
                                 com.lin0721.linmusic.feature.playlist.ui.LocalPlaylistPlayerDocked provides isPanelDocked,
                                 LocalCarHomeScroll provides homeScrolling,
                                 LocalCarPanelMotionActive provides panelMotionActive,
-                                LocalCarPanelWidthMotion provides (if (usePanel) remember(panelWidth) {
+                                LocalCarPanelWidthMotion provides (if (usePanel) remember(reservedDockWidth) {
                                     CarPanelWidthMotion(
-                                        progress = { panelRise.value }, reservedWidthDp = (panelWidth + MelodiaSpacing.sm * 3).value
+                                        progress = { panelRise.value }, reservedWidthDp = reservedDockWidth.value
                                     )
                                 } else null),
                                 LocalCarTopSearchVisible provides (showCarTopNavigation && bottomBarLayout.any { it.visible && it.item == BottomBarItem.SEARCH }),
@@ -1502,7 +1505,7 @@ fun MelodiaApp() {
                     onDeviceClick = onMiniDeviceClick,
                     modifier = Modifier
                         .align(if (isPanelAtStart) Alignment.BottomStart else Alignment.BottomEnd)
-                        .padding(horizontal = MelodiaSpacing.sm)
+                        .padding(horizontal = edgeGap)
                         .padding(bottom = carNavigationBarBottom + MelodiaSpacing.sm)
                         .width(panelWidth)
                         .height(ExpandedBottomBarHeight)
@@ -1510,7 +1513,7 @@ fun MelodiaApp() {
                 )
             }
 
-            // 平板常驻播放面板：浮在内容区之上的卡片，靠屏幕边一侧与迷你条同样留 sm 边距。
+            // 平板常驻播放面板与迷你条共用外侧边距，沉浸模式无外侧留白。
             // 沉浸卡片延伸至系统栏后方，四角保持完整圆角，操作控件单独避让系统栏；
             // 内容按卡片全高布局，整体平移并裁剪在安全区域内，避免 FullPlayerScreen 逐帧重排。
             // 展开期间只在图层读取进度，内容按目标尺寸测量一次
@@ -1544,7 +1547,7 @@ fun MelodiaApp() {
                         .clipToBounds()
                         .layout { measurable, constraints ->
                             val full = isLyricsFullScreen || useFullBounds
-                            val edge = if (full) 0 else MelodiaSpacing.sm.roundToPx().coerceAtMost(constraints.maxWidth)
+                            val edge = if (full) 0 else edgeGap.roundToPx().coerceAtMost(constraints.maxWidth)
                             val width = if (full) constraints.maxWidth else panelWidth.roundToPx().coerceAtMost(constraints.maxWidth - edge)
                             val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
                             layout(width + edge, constraints.maxHeight) {
@@ -1566,7 +1569,7 @@ fun MelodiaApp() {
                                 val revealRadius = PanelRiseStartRadius.toPx() +
                                     (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 clip = true
-                                val gap = if (useFullBounds) MelodiaSpacing.sm.toPx() * (1f-expand) else 0f
+                                val gap = if (useFullBounds) edgeGap.toPx() * (1f-expand) else 0f
                                 val hidden = if (useFullBounds) (size.width - panelWidth.toPx()).coerceAtLeast(0f) * (1f-expand) else 0f
                                 translationX = if (anchoredLeft) gap else -gap
                                 shape = PanelRevealShape(

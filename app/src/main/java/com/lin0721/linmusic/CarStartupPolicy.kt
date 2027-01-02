@@ -43,3 +43,7 @@ internal fun carRecentGridAlpha(progress: Float): Float =
 // Immersive layout never hides the visible OEM bars. Full-screen lyrics remains independent.
 internal fun carSystemBarsHidden(lyricsFullscreen: Boolean, dock: Boolean, lyricsControlsVisible: Boolean): Boolean =
     lyricsFullscreen && (dock || !lyricsControlsVisible)
+
+// In immersive layout only the gap between cards remains; the outer edge is flush.
+internal fun carDockOuterGap(immersive: Boolean, normalGap: Float): Float =
+    if (immersive) 0f else normalGap.coerceAtLeast(0f)

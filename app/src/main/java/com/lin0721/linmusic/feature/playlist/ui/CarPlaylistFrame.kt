@@ -104,8 +104,11 @@ internal fun CarPlaylistInfo(
     val p = S.playlist
     var details by remember(playlist.id) { mutableStateOf(false) }
     val back: @Composable () -> Unit = {
-        IconButton(onClick = onBack) {
-            Icon(MelodiaIcons.ChevronLeft, S.common.back, Modifier.size(30.dp))
+        // Do not inherit an arbitrary LocalContentColor from the page's shell.
+        // Reserve a fixed touch target in both the compact and split headers.
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(MelodiaIcons.ChevronLeft, S.common.back, Modifier.size(30.dp),
+                tint = MaterialTheme.colorScheme.onSurface)
         }
     }
     val cover: @Composable () -> Unit = {
@@ -124,12 +127,13 @@ internal fun CarPlaylistInfo(
     val title: @Composable () -> Unit = {
         val creator = playlist.creator
         Text(playlist.name, Modifier.clickable(onClick = onTop), fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = if (split) 20.sp else 18.sp, maxLines = if (split) 2 else 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (creator != null && creator.nickname.isNotBlank()) {
                 Text(creator.nickname, Modifier.weight(1f, fill = false)
                     .clickable(enabled = !isKugou && creator.userId > 0L) { onCreatorClick(creator.userId) },
-                    fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(8.dp))
             }
             Text(p.trackCountSummary(totalTrackCount, if (split) playlist.playCount.takeIf { it > 0 }?.let { p.formatCompactPlayCount(it) } else null), color = MaterialTheme.colorScheme.onSurfaceVariant,
