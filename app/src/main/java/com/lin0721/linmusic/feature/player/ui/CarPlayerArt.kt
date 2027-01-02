@@ -15,6 +15,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import com.lin0721.linmusic.carArtworkSharpAlpha
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,8 +45,11 @@ private fun artMask(kind: CarArtwork, wide: Boolean, shadeHeader: Boolean = fals
     CarArtwork.IMMERSIVE -> Modifier.graphicsLayer {
         compositingStrategy = CompositingStrategy.Offscreen
     }.drawWithCache {
-        val down = Brush.verticalGradient(0f to Color.Black, .54f to Color.Black,
-            .82f to Color.Black.copy(alpha=.5f), 1f to Color.Transparent)
+        val stops = Array(33) { index ->
+            val fraction = index / 32f
+            fraction to Color.Black.copy(alpha = carArtworkSharpAlpha(fraction))
+        }
+        val down = Brush.verticalGradient(*stops)
         // Reveal the shared player background gradually. Finish before the clip
         // edge so the last pixels (including the header tint) are fully clear.
         val side = if (wide) {
@@ -80,7 +85,8 @@ internal fun StyledPlayerCover(
     val options by preferences.carCoverOptions.collectAsState(CarCoverOptions())
     val kind = options.artwork
     val extendsToHeader = topExtension > 0.dp || topExtensionPxProvider != null
-    val mask = remember(kind, wide, contentPadding, topExtension, topExtensionPxProvider) {
+    val crop = LocalCarArtworkCrop.current
+    val mask = remember(kind, wide, contentPadding, topExtension, topExtensionPxProvider, crop) {
         // Expand the bitmap's crop, not the gesture slot. Preserve its lower edge
         // and the measured height of every control below it.
         val expand = if (kind == CarArtwork.IMMERSIVE && extendsToHeader) {
@@ -92,7 +98,7 @@ internal fun StyledPlayerCover(
                     maxOf(2, 1.dp.roundToPx())
                 val child = measurable.measure(Constraints.fixed(w + 2*side, h + extra))
                 layout(w,h) { child.place(-side,-extra) }
-            }
+            }.then(if (crop != null) Modifier.onSizeChanged { crop.heightPx.intValue = it.height } else Modifier)
         } else Modifier
         expand.then(artMask(kind, wide, extendsToHeader))
     }

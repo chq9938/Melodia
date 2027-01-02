@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,6 +74,7 @@ fun PlayerDockPanel(
     ) {
         CompositionLocalProvider(
             LocalCoverWindow provides CoverWindow(panelWidth, fullscreenProgress),
+            LocalCarArtworkCrop provides remember { CarArtworkCrop() },
             LocalMelodiaStatusBarConsumed provides !extendIntoStatusBar,
             LocalMelodiaStatusBarSafety provides topStatusBarSafety,
             LocalMelodiaNavigationBarConsumed provides !edgeToEdgeCards,

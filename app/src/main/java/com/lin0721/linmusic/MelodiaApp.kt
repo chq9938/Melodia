@@ -181,6 +181,7 @@ import com.lin0721.linmusic.feature.player.ui.PlayerDockPanel
 import com.lin0721.linmusic.core.ui.theme.PanelCollapseSpec
 import com.lin0721.linmusic.core.ui.theme.PanelFullscreenSpec
 import com.lin0721.linmusic.core.ui.theme.PanelRiseSpec
+import com.lin0721.linmusic.core.ui.theme.PanelFallSpec
 import com.lin0721.linmusic.core.ui.theme.rememberMelodiaPlayerPanelWidth
 import com.lin0721.linmusic.core.ui.theme.ProvideMelodiaContentSizeClass
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaNavigationBarConsumed
@@ -600,8 +601,9 @@ fun MelodiaApp() {
                 PanelRiseIntent.Close -> {
                     riseBackPhase = PanelBackPhase.Idle
                     isPanelFullscreen = false
+                    // Keep the existing page/card inset state until the closing surface settles.
+                    panelRise.animateTo(0f, latestMotion.spec(PanelFallSpec))
                     isPanelDocked = false
-                    panelRise.animateTo(0f, latestMotion.spec(PanelRiseSpec))
                 }
                 PanelRiseIntent.Open -> {
                     riseBackPhase = PanelBackPhase.Idle
@@ -639,6 +641,8 @@ fun MelodiaApp() {
     val isPanelShown by remember { derivedStateOf { panelRise.value > 0f } }
     val showDockMini by remember(panelRise) { derivedStateOf { carDockMiniAlpha(panelRise.value) > 0f } }
     val panelMotionActive by remember { derivedStateOf { panelRise.isRunning || panelRise.value in 0.001f..0.999f } }
+    // Switch responsive density once, at the same midpoint as the recent-play grid.
+    val panelLayoutDocked by remember(panelRise) { derivedStateOf { panelRise.value >= .5f } }
 
     // 单一协程串行消费面板全屏/侧栏切换与返回跟手进度，避免被打断在半路
     LaunchedEffect(panelFullscreen) {
@@ -1291,7 +1295,7 @@ fun MelodiaApp() {
                     ) {
                         // 页面密度按内容区宽度判定；底栏与面板属于外壳，仍按整屏宽度，不在此覆盖范围内
                         ProvideMelodiaContentSizeClass(
-                            reservedWidth = if (isPanelDocked) reservedDockWidth else 0.dp
+                            reservedWidth = if (panelLayoutDocked) reservedDockWidth else 0.dp
                         ) {
                             CompositionLocalProvider(
                                 LocalMelodiaStatusBarConsumed provides (isPanelDocked || fixedCarNavigation || effectiveWindowSafety.matched),
@@ -1348,7 +1352,8 @@ fun MelodiaApp() {
                                         Modifier.weight(1f).fillMaxWidth().then(
                                             if (extendCarHome && carNavigationBarBottom > 0.dp) {
                                                 if (isPanelDocked) Modifier.navigationEdgeFrost(
-                                                    carNavigationBarBottom + 24.dp, MelodiaColors.NavigationBar, scrolling = homeScrolling
+                                                    carNavigationBarBottom + 24.dp, MelodiaColors.NavigationBar,
+                                                    allowBlur = !panelMotionActive, scrolling = homeScrolling
                                                 ) else Modifier.navigationEdgeFrost(
                                                     carNavigationBarBottom + 32.dp, MelodiaColors.NavigationBar,
                                                     allowBlur = false, maxTintAlpha = 0.26f
@@ -1515,7 +1520,7 @@ fun MelodiaApp() {
 
             // 平板常驻播放面板与迷你条共用外侧边距，沉浸模式无外侧留白。
             // 沉浸卡片延伸至系统栏后方，四角保持完整圆角，操作控件单独避让系统栏；
-            // 内容按卡片全高布局，整体平移并裁剪在安全区域内，避免 FullPlayerScreen 逐帧重排。
+            // 内容按卡片全高布局，从迷你条位置连续展开圆角裁剪区域，封面本身不平移。
             // 展开期间只在图层读取进度，内容按目标尺寸测量一次
             if ((isPanelShown || panelPrepared || isPanelExpanded) && usePanel) {
                 // 收回结束后再恢复停靠区的系统栏占位。
@@ -1562,10 +1567,12 @@ fun MelodiaApp() {
                             } else {
                                 val progress = panelRise.value.coerceIn(0f, 1f)
                                 val expand = panelFullscreen.value.coerceIn(0f, 1f)
-                                // Slide the already measured surface upwards from the mini card.
-                                // Unlike a growing crop, its artwork travels with the rest of the content.
+                                // Morph the clipped surface from the mini card's actual safe-bottom
+                                // rectangle to the final bounds without moving/rescaling its content.
                                 val miniBottomInset = if (panelExtendBottom) carNavigationBarBottom + MelodiaSpacing.sm else 0.dp
-                                translationY = carDockTravelPixels(size.height, ExpandedBottomBarHeight.toPx(), progress, miniBottomInset.toPx())
+                                val revealTop = carDockRevealTop(size.height, ExpandedBottomBarHeight.toPx(), progress, miniBottomInset.toPx())
+                                val revealBottom = carDockRevealBottom(size.height, miniBottomInset.toPx(), progress)
+                                translationY = 0f
                                 val revealRadius = PanelRiseStartRadius.toPx() +
                                     (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 clip = true
@@ -1575,8 +1582,8 @@ fun MelodiaApp() {
                                 shape = PanelRevealShape(
                                     leftEdge = if (anchoredLeft) 0f else hidden,
                                     rightEdge = if (anchoredLeft) size.width-hidden else size.width,
-                                    top = 0f,
-                                    bottom = size.height,
+                                    top = revealTop.coerceAtMost(revealBottom),
+                                    bottom = revealBottom,
                                     topRadius = revealRadius,
                                     bottomRadius = revealRadius
                                 )

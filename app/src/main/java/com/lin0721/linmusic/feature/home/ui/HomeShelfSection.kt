@@ -136,7 +136,11 @@ private fun shelfWidth(containerWidth: Dp, visibleCards: Float): Dp =
 @Composable
 internal fun rememberHomeCardWidth(containerWidth: Dp): Dp {
     val target = shelfWidth(containerWidth, visibleHomeCards())
-    if (LocalCarNavigationLayout.current) return target
+    if (LocalCarNavigationLayout.current) {
+        val panel = LocalCarPanelWidthMotion.current
+        val moving = panel?.progress()?.let { it > 0f && it < 1f } == true
+        return com.lin0721.linmusic.carHomeCardWidthDp(target.value, moving).dp
+    }
     val width by animateDpAsState(
         targetValue = target,
         animationSpec = uiTween(LayoutReflowDurationMs, easing = FastOutSlowInEasing),

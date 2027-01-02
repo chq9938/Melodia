@@ -44,16 +44,32 @@ class CarStartupMotionTest {
         assertTrue(carCoverFadeAllowed(false, false, true))
     }
 
-    @Test fun dockSlideAndMiniHandoffShareOneProgress() {
-        assertEquals(520f, carDockTravelPixels(600f, 80f, 0f), 0.001f)
-        assertEquals(260f, carDockTravelPixels(600f, 80f, .5f), 0.001f)
-        assertEquals(0f, carDockTravelPixels(600f, 80f, 1f), 0.001f)
-        assertEquals(420f, carDockTravelPixels(600f, 80f, 0f, 100f), 0.001f)
-        assertEquals(0f, carDockTravelPixels(600f, 80f, 1f, 100f), 0.001f)
-        assertEquals(0f, carDockTravelPixels(20f, 80f, 0f), 0.001f)
+    @Test fun dockRevealAndMiniHandoffShareOneProgress() {
+        assertEquals(520f, carDockRevealTop(600f, 80f, 0f), 0.001f)
+        assertEquals(260f, carDockRevealTop(600f, 80f, .5f), 0.001f)
+        assertEquals(0f, carDockRevealTop(600f, 80f, 1f), 0.001f)
+        assertEquals(420f, carDockRevealTop(600f, 80f, 0f, 100f), 0.001f)
+        assertEquals(500f, carDockRevealBottom(600f, 100f, 0f), 0.001f)
+        assertEquals(550f, carDockRevealBottom(600f, 100f, .5f), 0.001f)
+        assertEquals(600f, carDockRevealBottom(600f, 100f, 1f), 0.001f)
+        assertEquals(0f, carDockRevealTop(20f, 80f, 0f), 0.001f)
         assertEquals(1f, carDockMiniAlpha(0f), 0.001f)
         assertEquals(0f, carDockMiniAlpha(1f), 0.001f)
         assertEquals(1f, carDockMiniAlpha(.2f) + carDockPanelAlpha(.2f), 0.001f)
+        for (i in 0..100) {
+            val progress = i / 100f
+            assertTrue(carDockRevealBottom(600f, 100f, progress) >= carDockRevealTop(600f, 80f, progress, 100f))
+            if (i > 0) assertTrue(carDockPanelAlpha(progress) >= carDockPanelAlpha((i-1)/100f))
+        }
+    }
+
+    @Test fun artworkMaskIsSmoothAndHomeWidthSettlesExactly() {
+        assertEquals(1f, carArtworkSharpAlpha(.40f), .001f)
+        assertEquals(.5f, carArtworkSharpAlpha(.69f), .001f)
+        assertEquals(0f, carArtworkSharpAlpha(.98f), .001f)
+        for (i in 1..100) assertTrue(carArtworkSharpAlpha(i/100f) <= carArtworkSharpAlpha((i-1)/100f))
+        assertEquals(126f, carHomeCardWidthDp(125.4f, true), .001f)
+        assertEquals(125.4f, carHomeCardWidthDp(125.4f, false), .001f)
     }
 
     @Test fun immersiveDockEliminatesOuterGutter() {

@@ -26,12 +26,31 @@ internal fun carCoverFadeAllowed(preparing: Boolean, panelMoving: Boolean, motio
 internal fun carAutoUpdatePromptReady(pending: Boolean, enabled: Boolean, preparing: Boolean, homeAvailable: Boolean, interacting: Boolean): Boolean =
     pending && enabled && !preparing && homeAvailable && !interacting
 
-// Dock content is measured once at its final size and slides within the safe viewport.
-internal fun carDockTravelPixels(height: Float, miniHeight: Float, progress: Float, miniBottomInset: Float = 0f): Float =
-    (height - miniHeight - miniBottomInset.coerceAtLeast(0f)).coerceAtLeast(0f) * (1f - progress.coerceIn(0f, 1f))
+// Bottom-anchored reveal, measured at the settled player size. The artwork itself
+// never translates vertically or scales during an open/close transition.
+internal fun carDockRevealBottom(height: Float, miniBottomInset: Float, progress: Float): Float =
+    (height.coerceAtLeast(0f) - miniBottomInset.coerceIn(0f, height.coerceAtLeast(0f)) *
+        (1f - progress.coerceIn(0f, 1f))).coerceAtLeast(0f)
+
+internal fun carDockRevealTop(height: Float, miniHeight: Float, progress: Float, miniBottomInset: Float = 0f): Float =
+    (height - miniHeight.coerceAtLeast(0f) - miniBottomInset.coerceAtLeast(0f))
+        .coerceAtLeast(0f) * (1f - progress.coerceIn(0f, 1f))
+
+internal fun carSmoothStep(value: Float): Float {
+    val t = value.coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
 
 internal fun carDockPanelAlpha(progress: Float): Float =
-    (progress.coerceIn(0f, 1f) / .42f).coerceAtMost(1f)
+    carSmoothStep((progress - .06f) / .52f)
+
+// Start and finish a soft artwork blend with zero slope; no visible hard knee.
+internal fun carArtworkSharpAlpha(fraction: Float): Float =
+    1f - carSmoothStep((fraction - .40f) / .58f)
+
+// A small layout bucket avoids re-measuring shelf text on sub-dp width changes.
+internal fun carHomeCardWidthDp(width: Float, moving: Boolean): Float =
+    if (moving) (width / 2f).roundToInt() * 2f else width
 
 internal fun carDockMiniAlpha(progress: Float): Float = 1f - carDockPanelAlpha(progress)
 

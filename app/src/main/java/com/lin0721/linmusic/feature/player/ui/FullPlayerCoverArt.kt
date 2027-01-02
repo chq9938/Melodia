@@ -322,7 +322,7 @@ fun FullPlayerSourceBar(
                     Icon(
                         MelodiaIcons.Fullscreen,
                         contentDescription = S.player.core.fullscreenLyricsDesc,
-                        tint = MelodiaColors.TextPrimary,
+                        tint = LocalCarArtworkCrop.current?.headerColor?.value ?: MelodiaColors.TextPrimary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -359,7 +359,7 @@ private fun FullPlayerSidebarToggleButton(
         Icon(
             MelodiaIcons.Sidebar,
             contentDescription = if (isSidebarFullscreen) coreStrings.collapseSidebarDesc else coreStrings.expandFullscreenDesc,
-            tint = MelodiaColors.TextPrimary,
+            tint = LocalCarArtworkCrop.current?.headerColor?.value ?: MelodiaColors.TextPrimary,
             modifier = Modifier.size(24.dp)
                 .graphicsLayer { scaleX = if (isPanelAtStart) -1f else 1f }
         )
@@ -372,7 +372,7 @@ private fun FullPlayerCloseButton(onClose: () -> Unit, modifier: Modifier) {
         Icon(
             MelodiaIcons.ChevronDown,
             contentDescription = null,
-            tint = MelodiaColors.TextPrimary,
+            tint = LocalCarArtworkCrop.current?.headerColor?.value ?: MelodiaColors.TextPrimary,
             modifier = Modifier.size(32.dp)
         )
     }
@@ -448,7 +448,8 @@ fun FullPlayerSourceLabel(
         ) {
             Text(
                 text = sourceText,
-                color = MelodiaColors.TextPrimary.copy(alpha = 0.6f),
+                color = LocalCarArtworkCrop.current?.headerColor?.value?.copy(alpha = 0.78f)
+                    ?: MelodiaColors.TextPrimary.copy(alpha = 0.6f),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
@@ -458,7 +459,7 @@ fun FullPlayerSourceLabel(
             if (detailText != null) {
                 Text(
                     text = "“$detailText”",
-                    color = MelodiaColors.TextPrimary,
+                    color = LocalCarArtworkCrop.current?.headerColor?.value ?: MelodiaColors.TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -480,7 +481,7 @@ fun FullPlayerMoreButton(onMoreClick: () -> Unit, modifier: Modifier = Modifier)
         Icon(
             MelodiaIcons.MoreVert,
             contentDescription = null,
-            tint = MelodiaColors.TextPrimary,
+            tint = LocalCarArtworkCrop.current?.headerColor?.value ?: MelodiaColors.TextPrimary,
             modifier = Modifier.size(24.dp)
         )
     }
