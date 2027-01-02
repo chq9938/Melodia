@@ -44,6 +44,24 @@ class CarStartupMotionTest {
         assertTrue(carCoverFadeAllowed(false, false, true))
     }
 
+    @Test fun dockSlideAndMiniHandoffShareOneProgress() {
+        assertEquals(520f, carDockTravelPixels(600f, 80f, 0f), 0.001f)
+        assertEquals(260f, carDockTravelPixels(600f, 80f, .5f), 0.001f)
+        assertEquals(0f, carDockTravelPixels(600f, 80f, 1f), 0.001f)
+        assertEquals(0f, carDockTravelPixels(20f, 80f, 0f), 0.001f)
+        assertEquals(1f, carDockMiniAlpha(0f), 0.001f)
+        assertEquals(0f, carDockMiniAlpha(1f), 0.001f)
+        assertEquals(1f, carDockMiniAlpha(.2f) + carDockPanelAlpha(.2f), 0.001f)
+    }
+
+    @Test fun recentGridSwitchesOnlyWhenInvisible() {
+        assertFalse(carRecentGridAtEnd(.49f))
+        assertTrue(carRecentGridAtEnd(.5f))
+        assertEquals(0f, carRecentGridAlpha(.5f), 0.001f)
+        assertEquals(1f, carRecentGridAlpha(0f), 0.001f)
+        assertEquals(1f, carRecentGridAlpha(1f), 0.001f)
+    }
+
     @Test fun artworkNeverStartsDuringLaunchDockMotionOrGestures() {
         assertFalse(carArtworkCanStart(true, false, false, true))
         assertFalse(carArtworkCanStart(false, true, false, true))

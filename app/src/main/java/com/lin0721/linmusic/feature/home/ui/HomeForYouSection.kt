@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.home.ui
 
+import com.lin0721.linmusic.LocalCarNavigationLayout
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
@@ -324,7 +326,7 @@ private fun ForYouCard(
             when (val artwork = entry.artwork) {
                 is ForYouArtwork.Daily -> {
                     HomeFeedCover(url = artwork.coverUrl, description = null,
-                        decodeSize = homeCoverDecodeSize(cardWidth * 0.58f, 400),
+                        decodeSize = if (LocalCarNavigationLayout.current) 400 else homeCoverDecodeSize(cardWidth * 0.58f, 400),
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = cardWidth * 0.09f)
                             .size(cardWidth * 0.58f).clip(RoundedCornerShape(6.dp)))
                     Box(Modifier.align(Alignment.CenterEnd).padding(end = 5.dp)
@@ -691,7 +693,7 @@ private fun ForYouCoverSlot(
 ) {
     val context = LocalContext.current
     val trimmedUrl = coverUrl.trim()
-    val decodeSize = homeCoverDecodeSize(coverDisplaySize, 400)
+    val decodeSize = if (LocalCarNavigationLayout.current) 400 else homeCoverDecodeSize(coverDisplaySize, 400)
     var attempt by remember(trimmedUrl) { mutableIntStateOf(0) }
     var stage by remember(trimmedUrl, decodeSize) { mutableStateOf(HomeCoverStage.Loading) }
     val effects = LocalHomeCoverPresentation.current

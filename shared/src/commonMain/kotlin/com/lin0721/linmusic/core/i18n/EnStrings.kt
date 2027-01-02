@@ -448,8 +448,6 @@ object EnStrings : MelodiaStrings {
         override val systemImmersiveSubtitle = "Hide system status and navigation bars; swipe from edges to reveal"
         override val systemEdgeToEdgeCardsTitle = "Extend UI to Navigation Bar"
         override val systemEdgeToEdgeCardsSubtitle = "Extend the card background behind the navigation bar while keeping controls clear"
-        override val systemExtendStatusBarTitle = "Extend UI to Status Bar"
-        override val systemExtendStatusBarSubtitle = "Extend the card background behind the status bar when the player panel is expanded"
         override val lyricsHighFrameRateTitle = "High Frame Rate Lyrics"
         override val lyricsHighFrameRateSubtitle = "On: follow display refresh rate; off: about 30 FPS, retaining word-by-word lyrics"
 
@@ -570,7 +568,6 @@ object EnStrings : MelodiaStrings {
             SettingsSearchEntryText("system_clipboard_link", "SYSTEM", 1, "Detect Clipboard Links", "clipboard link url netease song playlist album artist"),
             SettingsSearchEntryText("system_immersive", "SYSTEM", 2, "Immersive Mode", "status bar navigation bar fullscreen tablet"),
             SettingsSearchEntryText("system_edge_to_edge_cards", "SYSTEM", 2, "Extend UI to Navigation Bar", "gesture bar navigation bar bottom edge to edge tablet"),
-            SettingsSearchEntryText("system_extend_status_bar", "SYSTEM", 2, "Extend UI to Status Bar", "top status bar edge to edge tablet"),
             SettingsSearchEntryText("system_plugins", "SYSTEM", 3, "Plugins", "extensions commands plugin directory"),
 
             SettingsSearchEntryText("about_check_update", "ABOUT", 0, "Check for Updates", "version github beta prerelease auto"),

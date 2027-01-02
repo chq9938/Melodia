@@ -441,8 +441,6 @@ object ZhCnStrings : MelodiaStrings {
         override val systemImmersiveSubtitle = "隐藏系统状态栏与导航栏，边缘滑动呼出"
         override val systemEdgeToEdgeCardsTitle = "界面延伸至底部导航栏"
         override val systemEdgeToEdgeCardsSubtitle = "播放面板展开时，卡片背景延伸至底部导航栏下方，操作按钮避开系统栏"
-        override val systemExtendStatusBarTitle = "界面延伸至状态栏"
-        override val systemExtendStatusBarSubtitle = "播放面板展开时，卡片背景延伸至顶部状态栏下方"
         override val lyricsHighFrameRateTitle = "歌词高帧率动画"
         override val lyricsHighFrameRateSubtitle = "开启后跟随屏幕帧率；关闭后约30 FPS，保留逐字歌词"
 
@@ -563,7 +561,6 @@ object ZhCnStrings : MelodiaStrings {
             SettingsSearchEntryText("system_clipboard_link", "SYSTEM", 1, "自动识别剪贴板链接", "剪贴板 链接 外链 网易云 歌曲 歌单 专辑 歌手"),
             SettingsSearchEntryText("system_immersive", "SYSTEM", 2, "全局沉浸", "状态栏 导航栏 全屏 平板"),
             SettingsSearchEntryText("system_edge_to_edge_cards", "SYSTEM", 2, "界面延伸至底部导航栏", "卡片延伸至手势条 小白条 手势条 导航栏 底部 延伸 平板"),
-            SettingsSearchEntryText("system_extend_status_bar", "SYSTEM", 2, "界面延伸至状态栏", "顶部 状态栏 沉浸 延伸"),
             SettingsSearchEntryText("system_plugins", "SYSTEM", 3, "插件", "扩展 命令 插件页面 目录"),
 
             SettingsSearchEntryText("about_check_update", "ABOUT", 0, "检查更新", "版本 github 测试版 beta 自动检查"),

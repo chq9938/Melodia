@@ -167,7 +167,6 @@ class SettingsPreferences(
         private val KEY_TABLET_IMMERSIVE_MODE = booleanPreferencesKey("tablet_immersive_mode")
         // 平板双卡片延伸至手势条，默认 false
         private val KEY_TABLET_EDGE_TO_EDGE_CARDS = booleanPreferencesKey("tablet_edge_to_edge_cards")
-        private val KEY_TABLET_EXTEND_STATUS_BAR = booleanPreferencesKey("tablet_extend_status_bar")
         // 界面缩放百分比，默认 100
         private val KEY_UI_SCALE_PERCENT = intPreferencesKey("ui_scale_percent")
         // 主题模式与深浅两套主色，默认深色网易红
@@ -878,14 +877,6 @@ class SettingsPreferences(
         dataStore.edit { prefs ->
             prefs[KEY_TABLET_EDGE_TO_EDGE_CARDS] = enabled
         }
-    }
-
-    val tabletExtendStatusBar: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_TABLET_EXTEND_STATUS_BAR] ?: carUiDefaults
-    }
-
-    suspend fun saveTabletExtendStatusBar(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[KEY_TABLET_EXTEND_STATUS_BAR] = enabled }
     }
 
     // 界面缩放百分比 Flow

@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import com.lin0721.linmusic.LocalCarNavigationLayout
 import com.lin0721.linmusic.LocalCarPanelWidthMotion
 import com.lin0721.linmusic.CarPanelWidthMotion
+import com.lin0721.linmusic.carRecentGridAtEnd
+import com.lin0721.linmusic.carRecentGridAlpha
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -110,9 +112,9 @@ fun RecentPlaySection(
     }
 }
 
-// The recent-play grid also changes column count as the dock opens. Calculate both
-// endpoint grids and interpolate each card, rather than switching FlowRow columns
-// on a single frame. No extra lookahead pass or duplicate cards.
+// Reflow the existing nodes between two non-overlapping grids. Crossed paths are
+// never placed on screen: fade only the recent grid at the midpoint and retain a
+// smooth section height to avoid making the following shelves jump.
 @Composable
 private fun CarRecentPlayGrid(
     items: List<HomeSectionCard>,
@@ -144,39 +146,37 @@ private fun CarRecentPlayGrid(
     ) { measurables, constraints ->
         val p = motion.progress().coerceIn(0f, 1f)
         val available = constraints.maxWidth
-        val reserved = motion.reservedWidthDp.dp.toPx()
-        val fullWidth = available + reserved * p
-        val dockWidth = (fullWidth - reserved).coerceAtLeast(0f)
         val aGap = ItemGapExpanded.toPx()
         val bGap = endGap.toPx()
         val aHeight = RowHeightExpanded.toPx()
         val bHeight = endHeight.toPx()
-        val aWidth = ((fullWidth - aGap * (startColumns - 1)) / startColumns).coerceAtLeast(0f)
-        val bWidth = ((dockWidth - bGap * (endColumns - 1)) / endColumns).coerceAtLeast(0f)
         fun blend(a: Float, b: Float): Float = a + (b - a) * p
         fun rows(n: Int, columns: Int): Int = (n + columns - 1) / columns
         fun gridHeight(n: Int, columns: Int, height: Float, gap: Float): Float {
             val r = rows(n, columns)
             return r * height + (r - 1).coerceAtLeast(0) * gap
         }
-        val cellWidth = blend(aWidth, bWidth).roundToInt().coerceAtLeast(0)
-        val cellHeight = blend(aHeight, bHeight).roundToInt().coerceAtLeast(0)
         val height = blend(gridHeight(startCount, startColumns, aHeight, aGap),
             gridHeight(endCount, endColumns, bHeight, bGap)).roundToInt()
-                .coerceIn(constraints.minHeight, constraints.maxHeight)
+            .coerceIn(constraints.minHeight, constraints.maxHeight)
+        val endGrid = carRecentGridAtEnd(p)
+        val columns = if (endGrid) endColumns else startColumns
+        val shownCount = if (endGrid) endCount else startCount
+        val rowCount = rows(shownCount, columns).coerceAtLeast(1)
+        val gap = blend(aGap, bGap).roundToInt().coerceAtLeast(0)
+        val cellWidth = ((available - gap * (columns - 1)) / columns).coerceAtLeast(0)
+        val cellHeight = minOf(
+            blend(aHeight, bHeight).roundToInt(),
+            (height - gap * (rowCount - 1)) / rowCount
+        ).coerceAtLeast(0)
+        val reflows = startColumns != endColumns || startCount != endCount
+        val alpha = if (reflows) carRecentGridAlpha(p) else 1f
         val children = measurables.map { it.measure(Constraints.fixed(cellWidth, cellHeight)) }
         layout(available, height) {
-            children.forEachIndexed { index, child ->
-                val alpha = when {
-                    index >= startCount -> p
-                    index >= endCount -> 1f - p
-                    else -> 1f
-                }
-                if (alpha > 0f) {
-                    val x = blend(index % startColumns * (aWidth + aGap),
-                        index % endColumns * (bWidth + bGap)).roundToInt()
-                    val y = blend(index / startColumns * (aHeight + aGap),
-                        index / endColumns * (bHeight + bGap)).roundToInt()
+            if (alpha > 0f) {
+                children.take(shownCount).forEachIndexed { index, child ->
+                    val x = index % columns * (cellWidth + gap)
+                    val y = index / columns * (cellHeight + gap)
                     if (alpha >= 1f) child.placeRelative(x, y)
                     else child.placeRelativeWithLayer(x, y) { this.alpha = alpha }
                 }

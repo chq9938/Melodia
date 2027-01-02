@@ -305,7 +305,6 @@ fun SystemSettingsView(viewModel: SettingsViewModel, appearanceOnly: Boolean = f
     val sectionTitles = SettingsSubMenu.SYSTEM.localizedSectionTitles()
     val tabletImmersiveMode by viewModel.tabletImmersiveMode.collectAsStateWithLifecycle()
     val isExpanded = rememberMelodiaWindowSizeClass() == MelodiaWindowSizeClass.Expanded
-    val tabletExtendStatusBar by viewModel.tabletExtendStatusBar.collectAsStateWithLifecycle()
     val tabletEdgeToEdgeCards by viewModel.tabletEdgeToEdgeCards.collectAsStateWithLifecycle()
     val pluginRepository = koinInject<PluginRepository>()
 
@@ -318,13 +317,6 @@ fun SystemSettingsView(viewModel: SettingsViewModel, appearanceOnly: Boolean = f
                             subtitle = settingsStrings.systemImmersiveSubtitle,
                             checked = tabletImmersiveMode,
                             onCheckedChange = { viewModel.updateTabletImmersiveMode(it) }
-                        )
-                        HorizontalDivider(color = MelodiaColors.Divider)
-                        SettingsSwitchRow(
-                            title = settingsStrings.systemExtendStatusBarTitle,
-                            subtitle = settingsStrings.systemExtendStatusBarSubtitle,
-                            checked = tabletExtendStatusBar,
-                            onCheckedChange = { viewModel.updateTabletExtendStatusBar(it) }
                         )
                         HorizontalDivider(color = MelodiaColors.Divider)
                         SettingsSwitchRow(
