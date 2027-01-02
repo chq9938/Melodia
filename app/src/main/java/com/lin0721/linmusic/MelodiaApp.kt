@@ -297,6 +297,7 @@ fun MelodiaApp() {
     val isPanelAtStart = sidePlayerPosition == SettingsPreferences.SIDE_PLAYER_POSITION_LEFT
     val tabletImmersiveMode by settingsPreferences.tabletImmersiveMode.collectAsStateWithLifecycle(initialValue = false)
     val tabletEdgeToEdgeCards by settingsPreferences.tabletEdgeToEdgeCards.collectAsStateWithLifecycle(initialValue = true)
+    val tabletExtendStatusBar by settingsPreferences.tabletExtendStatusBar.collectAsStateWithLifecycle(initialValue = true)
     val sidebarMessageEnabled by settingsPreferences.sidebarMessageEnabled.collectAsStateWithLifecycle(initialValue = true)
     val showSongVipBadge by settingsPreferences.showSongVipBadge.collectAsStateWithLifecycle(initialValue = true)
     val browsePlatform by viewModel.browsePlatform.collectAsStateWithLifecycle()
@@ -701,11 +702,11 @@ fun MelodiaApp() {
     }
 
     val isTabletImmersive = windowSizeClass == MelodiaWindowSizeClass.Expanded && tabletImmersiveMode
-    val shouldHideSystemBars = isTabletImmersive || if (usePanel) {
-        isLyricsFullScreen
-    } else {
-        isLyricsFullScreen && !isLyricsControlsVisible
-    }
+    val extendTop = isTabletImmersive || tabletExtendStatusBar
+    val extendBottom = isTabletImmersive || tabletEdgeToEdgeCards
+    // Global immersive layout extends the background, not the system-bar visibility.
+    // Only the independent full-screen lyrics mode may hide the bars.
+    val shouldHideSystemBars = carSystemBarsHidden(isLyricsFullScreen, usePanel, isLyricsControlsVisible)
 
     // Insets are physical pixels converted to the currently scaled Compose density once.
     // Use the measured 96/160px profile as a minimum, even when the player is minimized.
@@ -1240,15 +1241,16 @@ fun MelodiaApp() {
                         .fillMaxHeight()
                         .panelGapWidth(if (isPanelAtStart) panelGap else edgeGap)
                 )
-                val edgeToEdgeCards = isPanelDocked && tabletEdgeToEdgeCards
+                val edgeToEdgeCards = isPanelDocked && extendBottom
                 val fixedCarNavigation = windowSizeClass == MelodiaWindowSizeClass.Expanded
+                val extendCarTop = fixedCarNavigation && extendTop
                 val carPageLayout = fixedCarNavigation && !isLoginScreenVisible && !showSidebarWebLogin
                 val showCarTopNavigation = carPageLayout && carTopNavigationEnabled &&
                     (navigation.currentScreen != Screen.Home || browsePlatform != MusicPlatform.NETEASE)
                 // Home's mini-player is a real overlay: never shorten the feed viewport by its height.
                 // The extension preference only decides whether to draw underneath the OEM system bar.
                 val carHomeOverlay = carPageLayout && navigation.currentScreen == Screen.Home && browsePlatform != MusicPlatform.LOCAL
-                val extendCarHome = carHomeOverlay && tabletEdgeToEdgeCards
+                val extendCarHome = carHomeOverlay && extendBottom
                 val homeBottomLayoutInset = if (extendCarHome) 0.dp else carNavigationBarBottom
                 val safeBottomInside = if (isPanelDocked && !edgeToEdgeCards) 0.dp else carNavigationBarBottom
                 val expectedFooterHeight = when {
@@ -1265,15 +1267,11 @@ fun MelodiaApp() {
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .then(if (fixedCarNavigation) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+                            .then(if (fixedCarNavigation && !extendCarTop) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
                             .then(
                                 if (isPanelDocked) {
-                                    val cardShape = RoundedCornerShape(
-                                        topStart = InfoCardRadius,
-                                        topEnd = InfoCardRadius,
-                                        bottomStart = if (edgeToEdgeCards) 0.dp else InfoCardRadius,
-                                        bottomEnd = if (edgeToEdgeCards) 0.dp else InfoCardRadius
-                                    )
+                                    // Keep all four original rounded corners, including the extended edge.
+                                    val cardShape = RoundedCornerShape(InfoCardRadius)
                                     // 背景独立延伸；内部控件保留系统栏安全距离
                                     Modifier
                                         .padding(
@@ -1318,7 +1316,7 @@ fun MelodiaApp() {
                                 // Fixed navigation occupies normal layout space above the page, not an overlay.
                                 Column(
                                     modifier = Modifier.fillMaxSize()
-                                        .then(if (!fixedCarNavigation && effectiveWindowSafety.matched && !isPanelDocked) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+                                        .then(if (extendCarTop || (!fixedCarNavigation && effectiveWindowSafety.matched && !isPanelDocked)) Modifier.padding(top = carStatusBarTop).consumeWindowInsets(WindowInsets.statusBars) else Modifier)
                                         .then(
                                             when {
                                                 carHomeOverlay -> Modifier.padding(bottom = homeBottomLayoutInset)
@@ -1513,7 +1511,7 @@ fun MelodiaApp() {
             }
 
             // 平板常驻播放面板：浮在内容区之上的卡片，靠屏幕边一侧与迷你条同样留 sm 边距。
-            // 播放器卡片底部停在导航栏安全区域上方，底边保持完整圆角；
+            // 沉浸卡片延伸至系统栏后方，四角保持完整圆角，操作控件单独避让系统栏；
             // 内容按卡片全高布局，整体平移并裁剪在安全区域内，避免 FullPlayerScreen 逐帧重排。
             // 展开期间只在图层读取进度，内容按目标尺寸测量一次
             if ((isPanelShown || panelPrepared || isPanelExpanded) && usePanel) {
@@ -1521,8 +1519,10 @@ fun MelodiaApp() {
                 val stillExpanded by remember(panelFullscreen) { derivedStateOf { panelFullscreen.value > 0f } }
                 val useFullBounds = isPanelFullscreen || stillExpanded
                 val anchoredLeft = isPanelAtStart == (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Ltr)
-                // 播放器卡片底部始终避开车机导航栏；全屏歌词保持原有独立行为。
-                val lyricsEdgeToEdge = isLyricsFullScreen && (useFullBounds || tabletEdgeToEdgeCards)
+                // Normal dock keeps the system bars visible; only the backgrounds extend.
+                val panelExtendTop = extendTop && !isLyricsFullScreen
+                val panelExtendBottom = extendBottom && !isLyricsFullScreen
+                val lyricsEdgeToEdge = isLyricsFullScreen && (useFullBounds || extendBottom)
                 val panelRadius = InfoCardRadius
                 Box(
                     modifier = Modifier
@@ -1538,8 +1538,8 @@ fun MelodiaApp() {
                         }
                         .onSizeChanged { panelMeasured = it.width > 0 && it.height > 0 }
                         .padding(
-                            top = if (isLyricsFullScreen) 0.dp else carStatusBarTop,
-                            bottom = if (isLyricsFullScreen) 0.dp else carNavigationBarBottom + MelodiaSpacing.sm
+                            top = if (isLyricsFullScreen || panelExtendTop) 0.dp else carStatusBarTop,
+                            bottom = if (isLyricsFullScreen || panelExtendBottom) 0.dp else carNavigationBarBottom + MelodiaSpacing.sm
                         )
                         .clipToBounds()
                         .layout { measurable, constraints ->
@@ -1561,7 +1561,8 @@ fun MelodiaApp() {
                                 val expand = panelFullscreen.value.coerceIn(0f, 1f)
                                 // Slide the already measured surface upwards from the mini card.
                                 // Unlike a growing crop, its artwork travels with the rest of the content.
-                                translationY = carDockTravelPixels(size.height, ExpandedBottomBarHeight.toPx(), progress)
+                                val miniBottomInset = if (panelExtendBottom) carNavigationBarBottom + MelodiaSpacing.sm else 0.dp
+                                translationY = carDockTravelPixels(size.height, ExpandedBottomBarHeight.toPx(), progress, miniBottomInset.toPx())
                                 val revealRadius = PanelRiseStartRadius.toPx() +
                                     (panelRadius.toPx() - PanelRiseStartRadius.toPx()) * progress
                                 clip = true
@@ -1642,7 +1643,11 @@ fun MelodiaApp() {
                         fullscreenWidth = contentLayerWidth,
                         isPlayerVisible = isPanelVisible && !showRecognition && !showSidebarWebLogin,
                         panelMotionActive = panelMotionActive,
-                        edgeToEdgeCards = lyricsEdgeToEdge,
+                        edgeToEdgeCards = panelExtendBottom || lyricsEdgeToEdge,
+                        extendIntoStatusBar = panelExtendTop,
+                        topStatusBarSafety = if (panelExtendTop) carStatusBarTop else 0.dp,
+                        bottomNavigationSafety = if (panelExtendBottom) carNavigationBarBottom else 0.dp,
+                        bottomFrostHeight = if (panelExtendBottom && carNavigationBarBottom > 0.dp) carNavigationBarBottom + 16.dp else 0.dp,
                         onLyricsFullScreenChange = { isLyricsFullScreen = it }
                     )
                 }

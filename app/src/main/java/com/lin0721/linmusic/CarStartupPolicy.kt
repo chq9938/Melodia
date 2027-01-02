@@ -27,8 +27,8 @@ internal fun carAutoUpdatePromptReady(pending: Boolean, enabled: Boolean, prepar
     pending && enabled && !preparing && homeAvailable && !interacting
 
 // Dock content is measured once at its final size and slides within the safe viewport.
-internal fun carDockTravelPixels(height: Float, miniHeight: Float, progress: Float): Float =
-    (height - miniHeight).coerceAtLeast(0f) * (1f - progress.coerceIn(0f, 1f))
+internal fun carDockTravelPixels(height: Float, miniHeight: Float, progress: Float, miniBottomInset: Float = 0f): Float =
+    (height - miniHeight - miniBottomInset.coerceAtLeast(0f)).coerceAtLeast(0f) * (1f - progress.coerceIn(0f, 1f))
 
 internal fun carDockPanelAlpha(progress: Float): Float =
     (progress.coerceIn(0f, 1f) / .42f).coerceAtMost(1f)
@@ -39,3 +39,7 @@ internal fun carDockMiniAlpha(progress: Float): Float = 1f - carDockPanelAlpha(p
 internal fun carRecentGridAtEnd(progress: Float): Boolean = progress >= .5f
 internal fun carRecentGridAlpha(progress: Float): Float =
     (kotlin.math.abs(progress.coerceIn(0f, 1f) - .5f) / .12f).coerceAtMost(1f)
+
+// Immersive layout never hides the visible OEM bars. Full-screen lyrics remains independent.
+internal fun carSystemBarsHidden(lyricsFullscreen: Boolean, dock: Boolean, lyricsControlsVisible: Boolean): Boolean =
+    lyricsFullscreen && (dock || !lyricsControlsVisible)

@@ -48,10 +48,20 @@ class CarStartupMotionTest {
         assertEquals(520f, carDockTravelPixels(600f, 80f, 0f), 0.001f)
         assertEquals(260f, carDockTravelPixels(600f, 80f, .5f), 0.001f)
         assertEquals(0f, carDockTravelPixels(600f, 80f, 1f), 0.001f)
+        assertEquals(420f, carDockTravelPixels(600f, 80f, 0f, 100f), 0.001f)
+        assertEquals(0f, carDockTravelPixels(600f, 80f, 1f, 100f), 0.001f)
         assertEquals(0f, carDockTravelPixels(20f, 80f, 0f), 0.001f)
         assertEquals(1f, carDockMiniAlpha(0f), 0.001f)
         assertEquals(0f, carDockMiniAlpha(1f), 0.001f)
         assertEquals(1f, carDockMiniAlpha(.2f) + carDockPanelAlpha(.2f), 0.001f)
+    }
+
+    @Test fun normalImmersiveLayoutKeepsSystemBarsVisible() {
+        assertFalse(carSystemBarsHidden(false, true, true))
+        assertFalse(carSystemBarsHidden(false, false, false))
+        assertTrue(carSystemBarsHidden(true, true, true))
+        assertTrue(carSystemBarsHidden(true, false, false))
+        assertFalse(carSystemBarsHidden(true, false, true))
     }
 
     @Test fun recentGridSwitchesOnlyWhenInvisible() {

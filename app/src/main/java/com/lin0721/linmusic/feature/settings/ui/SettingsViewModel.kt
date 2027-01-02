@@ -242,6 +242,7 @@ class SettingsViewModel(
     val tabletImmersiveMode = settingsPreferences.tabletImmersiveMode.asState(false)
 
     val tabletEdgeToEdgeCards = settingsPreferences.tabletEdgeToEdgeCards.asState(false)
+    val tabletExtendStatusBar = settingsPreferences.tabletExtendStatusBar.asState(false)
 
     val uiScalePercent = settingsPreferences.uiScalePercent.asState(settingsPreferences.defaultUiScalePercent)
     val themeSettings = settingsPreferences.themeSettings.asState(ThemeSettings())
@@ -608,6 +609,7 @@ class SettingsViewModel(
     fun updateTabletImmersiveMode(enabled: Boolean) = launchSave { settingsPreferences.saveTabletImmersiveMode(enabled) }
 
     fun updateTabletEdgeToEdgeCards(enabled: Boolean) = launchSave { settingsPreferences.saveTabletEdgeToEdgeCards(enabled) }
+    fun updateTabletExtendStatusBar(enabled: Boolean) = launchSave { settingsPreferences.saveTabletExtendStatusBar(enabled) }
 
     fun updateUiScalePercent(percent: Int) = launchSave { settingsPreferences.saveUiScalePercent(percent) }
 

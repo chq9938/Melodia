@@ -22,7 +22,7 @@ import com.lin0721.linmusic.core.ui.theme.LocalMelodiaStatusBarConsumed
 // Expanded 断点下的播放器展开态：默认铺在固定宽度的常驻侧栏卡片里与内容区左右并排，
 // 也可切换为铺满全屏的卡片（容器结构见 MelodiaApp.kt）。内容原样复用 FullPlayerScreen，onClose/onDragClose
 // 改成收起面板回迷你播放条，不走手机端"关闭播放器+可能重新拉起"那套导航记账机制。
-// 普通播放卡片始终避开状态栏及导航栏；独立全屏歌词保留原有行为
+// 沉浸卡片背景可延伸到系统栏，控件保留安全距离；独立全屏歌词保留原有行为
 @Composable
 fun PlayerDockPanel(
     panelWidth: Dp,
@@ -51,6 +51,8 @@ fun PlayerDockPanel(
     panelMotionActive: Boolean = false,
     edgeToEdgeCards: Boolean = false,
     bottomFrostHeight: Dp = 0.dp,
+    extendIntoStatusBar: Boolean = false,
+    topStatusBarSafety: Dp = 0.dp,
     bottomNavigationSafety: Dp = 0.dp,
     onLyricsFullScreenChange: (Boolean) -> Unit = {},
     onNavigateToPrivateChat: (Long) -> Unit = {},
@@ -64,15 +66,15 @@ fun PlayerDockPanel(
         modifier = Modifier
             .fillMaxSize()
             .then(if (bottomFrostHeight > 0.dp) Modifier.navigationEdgeFrost(
-                bottomFrostHeight, MelodiaColors.NavigationBar
+                bottomFrostHeight, MelodiaColors.NavigationBar, allowBlur = false
             ) else Modifier)
-            .consumeWindowInsets(WindowInsets.statusBars)
+            .then(if (!extendIntoStatusBar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
             .then(if (!edgeToEdgeCards) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
     ) {
         CompositionLocalProvider(
             LocalCoverWindow provides CoverWindow(panelWidth, fullscreenProgress),
-            LocalMelodiaStatusBarConsumed provides true,
-            LocalMelodiaStatusBarSafety provides 0.dp,
+            LocalMelodiaStatusBarConsumed provides !extendIntoStatusBar,
+            LocalMelodiaStatusBarSafety provides topStatusBarSafety,
             LocalMelodiaNavigationBarConsumed provides !edgeToEdgeCards,
             LocalMelodiaNavigationBarSafety provides bottomNavigationSafety
         ) {
